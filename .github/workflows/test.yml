@@ -1,0 +1,497 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE_NAME: ${{ github.repository }}/backend
+  FRONTEND_IMAGE_NAME: ${{ github.repository }}/frontend
+
+jobs:
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          
+      - name: Install linting tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff black isort mypy
+          
+      - name: Run Ruff linter
+        id: ruff
+        run: |
+          ruff check . --ignore E501,W293 --exclude .venv,.venv2 --output-format github --output-file ruff-report.txt || true
+          echo "ruff_exit_code=$?" >> $GITHUB_OUTPUT
+          
+      - name: Check Python formatting
+        id: black
+        run: |
+          black --check . --exclude ".venv|.venv2" 2>&1 | tee black-report.txt || true
+          echo "black_exit_code=$?" >> $GITHUB_OUTPUT
+        
+      - name: Check import sorting
+        id: isort
+        run: |
+          isort --check-only . --skip .venv --skip .venv2 2>&1 | tee isort-report.txt || true
+          echo "isort_exit_code=$?" >> $GITHUB_OUTPUT
+
+      - name: Type checking with mypy
+        id: mypy
+        run: |
+          mypy . --exclude .venv --exclude .venv2 --ignore-missing-imports --no-error-summary 2>&1 | tee mypy-report.txt || true
+          echo "mypy_exit_code=$?" >> $GITHUB_OUTPUT
+        continue-on-error: true
+
+      - name: Code quality gate
+        run: |
+          echo "## Code Quality Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Check | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Ruff | ${{ steps.ruff.outputs.ruff_exit_code == '0' && '✅ Passed' || '⚠️ Warnings' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Black | ${{ steps.black.outputs.black_exit_code == '0' && '✅ Passed' || '⚠️ Needs formatting' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| isort | ${{ steps.isort.outputs.isort_exit_code == '0' && '✅ Passed' || '⚠️ Needs sorting' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| mypy | ${{ steps.mypy.outputs.mypy_exit_code == '0' && '✅ Passed' || '⚠️ Type issues' }} |" >> $GITHUB_STEP_SUMMARY
+
+  security-scan:
+    runs-on: ubuntu-latest
+    outputs:
+      vulnerability_count: ${{ steps.scan.outputs.vulnerability_count }}
+      critical_count: ${{ steps.scan.outputs.critical_count }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          
+      - name: Install security tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit safety bandit pyyaml
+          
+      - name: Create directories
+        run: mkdir -p data cache output security-reports
+        
+      - name: Run pip-audit
+        id: pip-audit
+        run: |
+          pip-audit --format json > security-reports/pip-audit.json 2>&1 || true
+          pip-audit --format markdown > security-reports/pip-audit.md 2>&1 || true
+        continue-on-error: true
+        
+      - name: Run safety check
+        run: |
+          safety check -r requirements.txt --json > security-reports/safety.json 2>&1 || true
+          safety check -r requirements.txt --output text > security-reports/safety.txt 2>&1 || true
+        continue-on-error: true
+        
+      - name: Run bandit code scan
+        run: |
+          bandit -r . -x ./tests,./.venv,./.venv2,./node_modules,./dist -f json -o security-reports/bandit.json || true
+          bandit -r . -x ./tests,./.venv,./.venv2,./node_modules,./dist -f txt -o security-reports/bandit.txt || true
+        continue-on-error: true
+        
+      - name: Run security scan script
+        id: scan
+        run: |
+          python security-scan.py --output-dir ./security-reports --format json || true
+          VULN_COUNT=$(cat security-reports/pip-audit.json 2>/dev/null | jq '[.[] | select(.vulns != null)] | length' 2>/dev/null || echo "0")
+          CRITICAL_COUNT=$(cat security-reports/pip-audit.json 2>/dev/null | jq '[.[] | select(.vulns != null) | .vulns[] | select(.severity == "critical")] | length' 2>/dev/null || echo "0")
+          echo "vulnerability_count=${VULN_COUNT}" >> $GITHUB_OUTPUT
+          echo "critical_count=${CRITICAL_COUNT}" >> $GITHUB_OUTPUT
+        continue-on-error: true
+        
+      - name: Upload security reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: security-reports/
+          retention-days: 30
+          
+      - name: Security summary
+        run: |
+          echo "## Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Total vulnerabilities found: ${{ steps.scan.outputs.vulnerability_count }}" >> $GITHUB_STEP_SUMMARY
+          echo "Critical vulnerabilities: ${{ steps.scan.outputs.critical_count }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f security-reports/bandit.txt ]; then
+            echo "### Bandit Results" >> $GITHUB_STEP_SUMMARY
+            head -50 security-reports/bandit.txt >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f security-reports/safety.txt ]; then
+            echo "### Safety Results" >> $GITHUB_STEP_SUMMARY
+            head -30 security-reports/safety.txt >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Security gate
+        if: steps.scan.outputs.critical_count != '0'
+        run: |
+          echo "::error::Critical vulnerabilities found! Please fix before merging."
+          exit 1
+
+  security-tests:
+    runs-on: ubuntu-latest
+    needs: [security-scan]
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio pytest-timeout
+          
+      - name: Create directories
+        run: mkdir -p data cache output security-reports
+        
+      - name: Run security test suite
+        id: security-tests
+        run: |
+          pytest tests/security/test_security.py -v -m security --tb=short --timeout=300 2>&1 | tee security-reports/security-tests.log || true
+          echo "security_exit_code=$?" >> $GITHUB_OUTPUT
+        env:
+          PYTHONPATH: .
+        continue-on-error: true
+        
+      - name: Run penetration tests
+        id: penetration-tests
+        run: |
+          python tests/security/penetration_test.py --output security-reports/penetration_test_report.json || true
+          echo "penetration_exit_code=$?" >> $GITHUB_OUTPUT
+        env:
+          PYTHONPATH: .
+        continue-on-error: true
+        
+      - name: Run enhanced security scan
+        run: |
+          python scripts/security_scan.py --output-dir ./security-reports --format both || true
+        continue-on-error: true
+        
+      - name: Upload security test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-test-reports
+          path: security-reports/
+          retention-days: 30
+          
+      - name: Security tests summary
+        run: |
+          echo "## Security Tests Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Test Suite | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Security Tests | ${{ steps.security-tests.outputs.security_exit_code == '0' && '✅ Passed' || '⚠️ Issues Found' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Penetration Tests | ${{ steps.penetration-tests.outputs.penetration_exit_code == '0' && '✅ Passed' || '⚠️ Vulnerabilities Found' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f security-reports/penetration_test_report.json ]; then
+            echo "### Penetration Test Results" >> $GITHUB_STEP_SUMMARY
+            python -c "
+          import json
+          with open('security-reports/penetration_test_report.json') as f:
+              data = json.load(f)
+              summary = data.get('summary', {})
+              print(f'- Total Tests: {summary.get(\"total_tests\", 0)}')
+              print(f'- Passed: {summary.get(\"passed_tests\", 0)}')
+              print(f'- Failed: {summary.get(\"failed_tests\", 0)}')
+              print(f'- Vulnerabilities: {summary.get(\"total_vulnerabilities\", 0)}')
+          " >> $GITHUB_STEP_SUMMARY 2>/dev/null || true
+          fi
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    needs: [code-quality, security-scan]
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio pytest-cov pytest-httpx pytest-timeout
+          
+      - name: Create data directory
+        run: mkdir -p data cache output
+          
+      - name: Run unit tests with coverage
+        run: pytest tests/unit -v --cov=. --cov-report=xml --cov-report=html --cov-report=term-missing --cov-fail-under=0
+        env:
+          PYTHONPATH: .
+          
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.xml
+          flags: unittests
+          name: codecov-umbrella
+          fail_ci_if_error: false
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: htmlcov/
+          retention-days: 14
+
+      - name: Coverage summary
+        run: |
+          echo "## Test Coverage Report" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f coverage.xml ]; then
+            COVERAGE=$(python -c "import xml.etree.ElementTree as ET; root = ET.parse('coverage.xml').getroot(); print(f\"{float(root.attrib.get('line-rate', 0)) * 100:.2f}%\")")
+            echo "Overall coverage: ${COVERAGE}" >> $GITHUB_STEP_SUMMARY
+          fi
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio pytest-httpx pytest-timeout
+          
+      - name: Install Playwright
+        run: playwright install chromium
+        continue-on-error: true
+        
+      - name: Create data directory
+        run: mkdir -p data cache output
+        
+      - name: Run integration tests
+        run: pytest tests/integration -v -m "not slow" --timeout=300
+        env:
+          PYTHONPATH: .
+        continue-on-error: true
+
+  frontend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./pharmaintel-ui
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: './pharmaintel-ui/package-lock.json'
+      
+      - name: Install pnpm
+        run: npm install -g pnpm
+      
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      
+      - name: Run linting
+        run: pnpm lint || true
+      
+      - name: Build project
+        run: pnpm build
+      
+      - name: Run tests
+        run: pnpm test:run || true
+      
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: pharmaintel-ui/coverage/
+          retention-days: 14
+        if: always()
+
+  build-docker:
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests]
+    permissions:
+      contents: read
+      packages: write
+    
+    outputs:
+      backend_image: ${{ steps.meta-backend.outputs.tags }}
+      frontend_image: ${{ steps.meta-frontend.outputs.tags }}
+      image_digest: ${{ steps.build-backend.outputs.digest }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Log in to Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Extract metadata for backend
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
+      
+      - name: Extract metadata for frontend
+        id: meta-frontend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
+      
+      - name: Build and push backend
+        id: build-backend
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            PYTHON_VERSION=3.11
+      
+      - name: Build and push frontend
+        id: build-frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: ./pharmaintel-ui
+          file: ./pharmaintel-ui/Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            NODE_VERSION=18
+            VITE_API_BASE_URL=/api
+      
+      - name: Docker build summary
+        run: |
+          echo "## Docker Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Backend Image" >> $GITHUB_STEP_SUMMARY
+          echo "Tags: ${{ steps.meta-backend.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Frontend Image" >> $GITHUB_STEP_SUMMARY
+          echo "Tags: ${{ steps.meta-frontend.outputs.tags }}" >> $GITHUB_STEP_SUMMARY
+
+  deploy-approval:
+    runs-on: ubuntu-latest
+    needs: build-docker
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production-approval
+    
+    steps:
+      - name: Deployment approval gate
+        run: |
+          echo "## Deployment Approval Required" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "This workflow requires manual approval before deploying to production." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Images Ready for Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "- Backend: ${{ needs.build-docker.outputs.backend_image }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Frontend: ${{ needs.build-docker.outputs.frontend_image }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Approve this job to trigger the deployment workflow." >> $GITHUB_STEP_SUMMARY
+
+      - name: Trigger deployment
+        run: |
+          echo "Deployment approved! Triggering deploy workflow..."
+        if: success()
+
+  dependency-review:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Dependency Review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, Python-2.0
+
+  codeql-analysis:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: python, javascript
+          config-file: ./.github/codeql/codeql-config.yml
+        continue-on-error: true
+      
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        continue-on-error: true

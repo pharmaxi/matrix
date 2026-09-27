@@ -1,0 +1,71 @@
+# Dependabot 配置 - 自动依赖更新
+# 解决技术债务：无 Dependabot 导致安全漏洞无人提醒
+
+version: 2
+
+updates:
+  # Python依赖更新（requirements.txt）
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"          # 每周检查一次
+      day: "monday"               # 周一执行
+      time: "06:00"               # UTC时间
+      timezone: "Asia/Shanghai"    # 北京时间14:00
+    open-pull-requests-limit: 10   # 最多同时打开10个PR
+    reviewers:
+      - "owner"                    # 自动分配给仓库所有者
+    labels:
+      - "dependencies"
+      - "security"
+      - "automated"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+    groups:
+      # 安全更新组（高优先级）
+      security-updates:
+        update-types:
+          - "security"
+        patterns:
+          - "*"
+      
+      # 次版本更新组（功能增强）
+      minor-updates:
+        update-types:
+          - "minor"
+        
+      # 补丁更新组（bug修复）
+      patch-updates:
+        update-types:
+          - "patch"
+
+  # Node.js依赖更新（pharmaintel-ui/package.json）
+  - package-ecosystem: "npm"
+    directory: "/pharmaintel-ui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "frontend"
+      - "automated"
+    
+  # GitHub Actions 更新
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"           # Actions每月检查即可
+      day: "tuesday"
+      time: "02:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "ci-cd"
+      - "automated"
+    commit-message:
+      prefix: "ci"

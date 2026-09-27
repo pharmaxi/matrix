@@ -1,0 +1,357 @@
+# PharmaIntel Production Docker Compose Configuration
+# Usage: docker compose -f docker-compose.prod.yml up -d
+# 
+# Environment Variables Required:
+#   - MINIMAX_API_KEY: API key for LLM service
+#   - Optional: REDIS_PASSWORD, POSTGRES_PASSWORD
+
+version: "3.8"
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "5"
+    compress: "true"
+    labels: "service,environment"
+
+x-healthcheck-defaults: &healthcheck-defaults
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 30s
+
+x-resource-limits-low: &resource-limits-low
+  limits:
+    cpus: "0.5"
+    memory: 512M
+  reservations:
+    cpus: "0.1"
+    memory: 128M
+
+x-resource-limits-medium: &resource-limits-medium
+  limits:
+    cpus: "1.0"
+    memory: 1G
+  reservations:
+    cpus: "0.25"
+    memory: 256M
+
+x-resource-limits-high: &resource-limits-high
+  limits:
+    cpus: "2.0"
+    memory: 2G
+  reservations:
+    cpus: "0.5"
+    memory: 512M
+
+services:
+  # ============================================
+  # Backend Service - FastAPI Application
+  # ============================================
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PYTHON_VERSION: "3.11"
+        APP_USER: pharmaintel
+        APP_UID: 1000
+        APP_GID: 1000
+    image: pharmaintel-backend:${VERSION:-latest}
+    container_name: pharmaintel-backend
+    hostname: backend
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "18765:18765"
+    volumes:
+      - backend-data:/app/data
+      - backend-output:/app/output
+      - backend-cache:/app/cache
+      - backend-logs:/app/logs
+    environment:
+      - MINIMAX_API_KEY=${MINIMAX_API_KEY:?MINIMAX_API_KEY is required}
+      - PORT=18765
+      - HOST=0.0.0.0
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=production
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "curl", "-f", "http://localhost:18765/health"]
+    deploy:
+      resources: *resource-limits-high
+      replicas: 1
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+  # ============================================
+  # Frontend Service - React Application
+  # ============================================
+  frontend:
+    build:
+      context: ./pharmaintel-ui
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: "18"
+        VITE_API_BASE_URL: /api
+    image: pharmaintel-frontend:${VERSION:-latest}
+    container_name: pharmaintel-frontend
+    hostname: frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      start_period: 5s
+    deploy:
+      resources: *resource-limits-low
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+
+  # ============================================
+  # Redis - Caching Service
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: pharmaintel-redis
+    hostname: redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      ${REDIS_PASSWORD:+--requirepass ${REDIS_PASSWORD}}
+    volumes:
+      - redis-data:/data
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "redis-cli", "ping"]
+      start_period: 10s
+    deploy:
+      resources: *resource-limits-medium
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  # ============================================
+  # Nginx - Reverse Proxy (Production Gateway)
+  # ============================================
+  nginx:
+    image: nginx:alpine
+    container_name: pharmaintel-nginx
+    hostname: nginx
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx-logs:/var/log/nginx
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      start_period: 10s
+    deploy:
+      resources: *resource-limits-low
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+
+  # ============================================
+  # Prometheus - Monitoring System
+  # ============================================
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: pharmaintel-prometheus
+    hostname: prometheus
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.enable-admin-api'
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      start_period: 15s
+    deploy:
+      resources: *resource-limits-medium
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  # ============================================
+  # Grafana - Visualization Platform
+  # ============================================
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: pharmaintel-grafana
+    hostname: grafana
+    restart: unless-stopped
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-pharmaintel}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s:%(http_port)s/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      - GF_INSTALL_PLUGINS=grafana-clock-panel
+      - GF_ALERTING_ENABLED=true
+      - GF_UNIFIED_ALERTING_ENABLED=true
+    networks:
+      - pharmaintel-network
+    logging: *default-logging
+    healthcheck:
+      <<: *healthcheck-defaults
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      start_period: 20s
+    deploy:
+      resources: *resource-limits-low
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+
+# ============================================
+# Networks Configuration
+# ============================================
+networks:
+  pharmaintel-network:
+    driver: bridge
+    name: pharmaintel-network
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"
+      com.docker.network.bridge.enable_ip_masquerade: "true"
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.0.0/16
+          gateway: 172.28.0.1
+
+# ============================================
+# Volumes Configuration
+# ============================================
+volumes:
+  backend-data:
+    name: pharmaintel-data
+    driver: local
+  backend-output:
+    name: pharmaintel-output
+    driver: local
+  backend-cache:
+    name: pharmaintel-cache
+    driver: local
+  backend-logs:
+    name: pharmaintel-logs
+    driver: local
+  redis-data:
+    name: pharmaintel-redis
+    driver: local
+  nginx-logs:
+    name: pharmaintel-nginx-logs
+    driver: local
+  prometheus-data:
+    name: pharmaintel-prometheus
+    driver: local
+  grafana-data:
+    name: pharmaintel-grafana
+    driver: local

@@ -1,0 +1,856 @@
+openapi: 3.0.3
+info:
+  title: PharmaIntel API - 仿制药情报平台
+  description: |
+    # PharmaIntel 仿制药情报平台 API 文档
+
+    ## 概述
+    PharmaIntel 是一个专业的医药情报系统，提供全球多源药品数据查询、整合和报告生成服务。
+
+    ## 核心功能
+    - 🌍 **12个国际数据源**：FDA/EMA/PMDA/NMPA/CDE/PubMed等
+    - 📊 **智能报告生成**：自动整合数据生成Word专业报告
+    - ⚡ **高性能查询**：浏览器实例池化 + HTTP连接池复用
+    - 🔒 **企业级安全**：JWT认证、XSS/SQL注入防护、CSRF保护
+
+    ## 数据源列表
+    | ID | 数据源 | 说明 |
+    |----|--------|------|
+    | 02_FDA_openFDA | FDA openFDA | PK参数、NDA信息 |
+    | 03_FDA_PSG | FDA PSG | BE研究指南 |
+    | 04_CDE临床试验 | CDE | 临床试验公示（Playwright）|
+    | 05_EMA | EMA | 欧洲药品管理局 |
+    | 06_PMDA | PMDA | 日本药品信息 |
+    | 07_NMPA | NMPA | 中国药监局 |
+    | 08_FDA_Review | FDA Review | 审评资料 |
+    | 09_CDE一致性评价 | CDE YYZXPJ | 一致性评价 |
+    | 10_PubMed | PubMed | 医学文献 |
+    | 11_DailyMed | DailyMed | 药品说明书 |
+    | 12_ICH_M13A | ICH M13A | 低风险豁免 |
+
+    ## 认证说明
+    - **API Key认证**：通过 `Authorization: Bearer <api_key>` 头部传递
+    - **CSRF Token**：POST/PUT/DELETE请求需要携带X-CSRF-Token头
+    - **速率限制**：10请求/秒（API），30请求/秒（一般）
+
+  version: 2.8.0
+  contact:
+    name: PharmaIntel Team
+    email: support@pharmaintel.com
+  license:
+    name: MIT
+    url: https://github.com/your-repo/PharmaIntel/blob/main/LICENSE
+
+servers:
+  - url: http://localhost:18765
+    description: 本地开发环境
+  - url: https://api.pharmaintel.com
+    description: 生产环境
+
+tags:
+  - name: Query
+    description: 药品查询与任务管理
+  - name: Tasks
+    description: 任务状态与报告下载
+  - name: Health
+    description: 系统健康检查
+  - name: Sources
+    description: 数据源管理
+  - name: Admin
+    description: 系统管理（需管理员权限）
+  - name: Reports
+    description: 报告相关接口
+
+paths:
+  # ============================================================
+  # 查询接口
+  # ============================================================
+  /query:
+    post:
+      tags:
+        - Query
+      summary: 提交药品查询任务
+      description: |
+        提交药品查询任务，系统将并行查询所有启用的数据源，
+        通过LLM整合数据后生成Word专业报告。
+
+        ⏱️ **预计耗时**：30秒 - 10分钟（取决于药品名称和数据源数量）
+      operationId: createQueryTask
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryRequest'
+            examples:
+              basic_query:
+                summary: 基础查询
+                value:
+                  drug_name: "empagliflozin"
+              advanced_query:
+                summary: 高级查询（带剂型规格）
+                value:
+                  drug_name: "metformin"
+                  dosage_form: "片剂"
+                  specification: "500mg"
+                  selected_datasources:
+                    - "02_FDA_openFDA"
+                    - "03_FDA_PSG"
+                    - "05_EMA"
+                    - "10_PubMed"
+      responses:
+        '200':
+          description: 任务创建成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+              example:
+                task_id: "550e8400-e29b-41d4-a716-446655440000"
+                status: "pending"
+                message: "查询任务已提交，请使用task_id轮询进度"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /query/advanced:
+    post:
+      tags:
+        - Query
+      summary: 高级批量查询
+      description: 一次提交多个药品的批量查询任务（最多10个）
+      operationId: createBatchQuery
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdvancedQueryRequest'
+      responses:
+        '200':
+          description: 批量任务创建成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponse'
+
+  /query/batch:
+    post:
+      tags:
+        - Query
+      summary: 批量查询（简化版）
+      description: 批量查询多个药品，返回所有结果
+      operationId: batchQuery
+      security:
+        - bearerAuth: []
+
+  # ============================================================
+  # 任务管理接口
+  # ============================================================
+  /tasks:
+    get:
+      tags:
+        - Tasks
+      summary: 获取所有任务列表
+      description: 分页获取历史查询任务列表
+      operationId: listTasks
+      parameters:
+        - name: page
+          in: query
+          description: 页码（从1开始）
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: 每页数量
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          description: 按状态筛选
+          required: false
+          schema:
+            type: string
+            enum: [pending, running, completed, failed]
+      responses:
+        '200':
+          description: 任务列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTasksResponse'
+
+  /tasks/recent:
+    get:
+      tags:
+        - Tasks
+      summary: 获取最近的任务
+      description: 获取最近N条任务记录（默认10条）
+      operationId: recentTasks
+      parameters:
+        - name: limit
+          in: query
+          description: 返回数量
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+
+  /tasks/{task_id}:
+    get:
+      tags:
+        - Tasks
+      summary: 获取任务详情
+      description: 查询指定任务的执行状态、进度和数据源状态
+      operationId: getTaskStatus
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          description: 任务ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 任务详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetailResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{task_id}/report:
+    get:
+      tags:
+        - Tasks
+      summary: 下载任务报告
+      description: 下载生成的Word报告或sources.zip原始数据包
+      operationId: downloadReport
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: format
+          in: query
+          description: 报告格式
+          required: false
+          schema:
+            type: string
+            enum: [docx, zip, json]
+            default: docx
+      responses:
+        '200':
+          description: 报告文件
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+            application/zip:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FullReportData'
+        '202':
+          description: 任务仍在处理中
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskRunningResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ============================================================
+  # 参数验证接口
+  # ============================================================
+  /api/validate:
+    get:
+      tags:
+        - Query
+      summary: 验证参数有效性
+      description: 验证药品名称、剂型、规格是否合法
+      operationId: validateParams
+      parameters:
+        - name: drug_name
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: dosage_form
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: specification
+          in: query
+          required: false
+          schema:
+            type: string
+
+  /api/dosage-forms:
+    get:
+      tags:
+        - Query
+      summary: 获取可用剂型列表
+      description: 返回所有支持的药品剂型选项
+      operationId: getDosageForms
+      responses:
+        '200':
+          description: 剂型列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DosageFormsResponse'
+
+  /api/specifications:
+    get:
+      tags:
+        - Query
+      summary: 获取规格选项
+      description: 根据剂型返回对应的规格选项
+      operationId: getSpecifications
+      parameters:
+        - name: dosage_form
+          in: query
+          required: true
+          description: 剂型名称
+          schema:
+            type: string
+
+  /api/form-config:
+    get:
+      tags:
+        - Query
+      summary: 获取表单配置
+      description: 返回前端表单所需的完整配置（含剂型、规格、数据源等）
+      operationId: getFormConfig
+      responses:
+        '200':
+          description: 表单配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormConfigResponse'
+
+  # ============================================================
+  # 健康检查接口
+  # ============================================================
+  /health:
+    get:
+      tags:
+        - Health
+      summary: 基础健康检查
+      description: 快速检查服务是否正常运行
+      operationId: healthCheck
+      responses:
+        '200':
+          description: 服务正常
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+
+  /health/ready:
+    get:
+      tags:
+        - Health
+      summary: 就绪检查（Readiness）
+      description: 检查服务是否准备好接收请求（依赖项就绪）
+      operationId: readinessCheck
+
+  /health/live:
+    get:
+      tags:
+        - Health
+      summary: 存活检查（Liveness）
+      description: 检查进程是否存活（用于K8s livenessProbe）
+      operationId: livenessCheck
+
+  /health/detail:
+    get:
+      tags:
+        - Health
+      summary: 详细健康检查
+      description: 返回系统各组件的详细健康状态
+      operationId: detailedHealthCheck
+      responses:
+        '200':
+          description: 详细健康状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailedHealthResponse'
+
+  # ============================================================
+  # 数据源管理接口
+  # ============================================================
+  /sources:
+    get:
+      tags:
+        - Sources
+      summary: 获取数据源列表
+      description: 返回所有数据源的当前状态和配置
+      operationId: listSources
+      responses:
+        '200':
+          description: 数据源列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/SourcesListResponse'
+
+  /sources/{source_id}/status:
+    get:
+      tags:
+        - Sources
+      summary: 获取单个数据源状态
+      operationId: getSourceStatus
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+
+  # ============================================================
+  # 管理员接口
+  # ============================================================
+  /admin/stats:
+    get:
+      tags:
+        - Admin
+      summary: 获取系统统计信息
+      description: 返回任务数、成功率、平均耗时等统计数据（需管理员权限）
+      operationId: getAdminStats
+      security:
+        - bearerAuth: []
+        - adminKey: []
+
+  /admin/cache/clear:
+    post:
+      tags:
+        - Admin
+      summary: 清除缓存
+      description: 清除HTTP缓存或浏览器实例池（需管理员权限）
+      operationId: clearCache
+      security:
+        - bearerAuth: []
+        - adminKey: []
+
+  /admin/config/reload:
+    post:
+      tags:
+        - Admin
+      summary: 重载配置
+      description: 热重载配置文件（无需重启服务）
+      operationId: reloadConfig
+      security:
+        - bearerAuth: []
+        - adminKey: []
+
+# ============================================================
+# 组件定义
+# ============================================================
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT Token或API Key
+    adminKey:
+      type: apiKey
+      in: header
+      name: X-Admin-Key
+      description: 管理员密钥
+
+  schemas:
+    # ── 请求模型 ──────────────────────────────
+    QueryRequest:
+      type: object
+      required:
+        - drug_name
+      properties:
+        drug_name:
+          type: string
+          description: 药品英文通用名（INN）
+          minLength: 1
+          maxLength: 200
+          example: "empagliflozin"
+        dosage_form:
+          type: string
+          description: 药品剂型（可选）
+          maxLength: 100
+          example: "片剂"
+        specification:
+          type: string
+          description: 药品规格（可选）
+          maxLength: 100
+          example: "25mg"
+        selected_datasources:
+          type: array
+          description: 选中的数据源ID列表（空则使用全部）
+          items:
+            type: string
+            enum:
+              - "02_FDA_openFDA"
+              - "03_FDA_PSG"
+              - "04_CDE临床试验"
+              - "05_EMA"
+              - "06_PMDA"
+              - "07_NMPA"
+              - "08_FDA_Review"
+              - "09_CDE一致性评价"
+              - "10_PubMed"
+              - "11_DailyMed"
+              - "12_ICH_M13A"
+
+    AdvancedQueryRequest:
+      type: object
+      required:
+        - queries
+      properties:
+        queries:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/QueryRequest'
+
+    # ── 响应模型 ──────────────────────────────
+    TaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+          description: 任务唯一标识
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+          description: 当前状态
+        message:
+          type: string
+          description: 状态消息
+      example:
+        task_id: "550e8400-e29b-41d4-a716-446655440000"
+        status: "pending"
+        message: "查询任务已提交"
+
+    TaskDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/TaskResponse'
+        - type: object
+          properties:
+            progress:
+              type: integer
+              minimum: 0
+              maximum: 100
+              description: 完成百分比
+            sources_progress:
+              type: array
+              description: 各数据源状态
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  status:
+                    type: string
+                    enum: [pending, running, success, error, not_found]
+                  message:
+                    type: string
+            result:
+              $ref: '#/components/schemas/QueryResult'
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+            started_at:
+              type: string
+              format: date-time
+            completed_at:
+              type: string
+              format: date-time
+            duration_seconds:
+              type: number
+              description: 执行耗时（秒）
+
+    TaskRunningResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [running, pending]
+        message:
+          type: string
+        progress:
+          type: integer
+        eta_seconds:
+          type: number
+          description: 预计剩余时间（秒）
+
+    PaginatedTasksResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskDetailResponse'
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    PaginationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+
+    QueryResult:
+      type: object
+      description: 查询结果（包含所有数据源的数据）
+      properties:
+        drug_name:
+          type: string
+        sources_data:
+          type: object
+          description: 各数据源返回的原始数据
+        report_path:
+          type: string
+          description: 生成的报告文件路径
+        llm_report:
+          type: string
+          description: LLM生成的Markdown报告
+
+    FullReportData:
+      type: object
+      description: 完整报告数据（JSON格式）
+      properties:
+        metadata:
+          type: object
+        sources:
+          type: object
+        analysis:
+          type: object
+        recommendations:
+          type: array
+
+    # ── 配置响应模型 ──────────────────────────
+    DosageFormsResponse:
+      type: object
+      properties:
+        dosage_forms:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              specifications:
+                type: array
+                items:
+                  type: string
+
+    FormConfigResponse:
+      type: object
+      properties:
+        dosage_forms:
+          type: array
+        datasources:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              enabled:
+                type: boolean
+              estimated_time:
+                type: string
+                description: 预计耗时
+
+    SourcesListResponse:
+      type: object
+      properties:
+        datasources:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              status:
+                type: string
+                enum: [active, inactive, error]
+              enabled:
+                type: boolean
+              last_success:
+                type: string
+                format: date-time
+              avg_response_time_ms:
+                type: number
+
+    # ── 健康检查模型 ──────────────────────────
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        timestamp:
+          type: string
+          format: date-time
+        version:
+          type: string
+
+    DetailedHealthResponse:
+      type: object
+      properties:
+        overall_status:
+          type: string
+        components:
+          type: object
+          properties:
+            database:
+              type: object
+            cache:
+              type: object
+            browser_pool:
+              type: object
+            http_client_pool:
+              type: object
+            llm_service:
+              type: object
+        metrics:
+          type: object
+          properties:
+            active_tasks:
+              type: integer
+            uptime_seconds:
+              type: number
+            memory_usage_mb:
+              type: number
+
+    # ── 错误响应模型 ──────────────────────────
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 错误码
+        message:
+          type: string
+          description: 用户友好的错误描述
+        details:
+          type: object
+          description: 详细错误信息（调试用）
+        timestamp:
+          type: string
+          format: date-time
+        request_id:
+          type: string
+          description: 请求追踪ID（用于日志排查）
+
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: "VALIDATION_ERROR"
+            message: "药品名称不能为空"
+            details:
+              field: "drug_name"
+              constraint: "required"
+
+    Unauthorized:
+      description: 未授权（缺少或无效的Token）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: "UNAUTHORIZED"
+            message: "无效的API Key或Token已过期"
+
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            code: "NOT_FOUND"
+            message: "指定的任务不存在"
+
+    RateLimited:
+      description: 请求过于频繁
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/ErrorResponse'
+          example:
+            code: "RATE_LIMITED"
+            message: "请求频率超限，请稍后重试"
+            details:
+              retry_after: 60
+
+    InternalServerError:
+      description: 服务器内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/ErrorResponse'
+          example:
+            code: "INTERNAL_ERROR"
+            message: "服务器内部错误，请联系管理员"
+            request_id: "req_abc123"
+
+# ============================================================
+# 全局安全定义
+# ============================================================
+security:
+  - bearerAuth: []
