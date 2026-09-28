@@ -29,7 +29,7 @@ jobs:
           python-version: '3.12'
       - name: Install focused test dependencies
         run: python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt
-      - name: Preserved toolkit and local-context regressions
+      - name: Toolkit, local-context and evidence-assembly regressions
         run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
       - name: Existing translation and library contracts
         run: python -m pytest tests/unit/test_translation_quality.py tests/unit/test_reference_library.py tests/unit/test_chinese_report_integration.py -q

@@ -5,6 +5,7 @@ No regulator scraper, LLM service, scientific verifier or approval engine is imp
 from __future__ import annotations
 import argparse
 import csv
+from contextlib import ExitStack
 import json
 import os
 import re
@@ -229,6 +230,11 @@ def collect_pubmed(query: str, out: Path, limit: int, client: EUtils | None = No
         save(out / 'search_log.json', log)
 
 def render(data: dict, output: Path) -> dict:
+    output = Path(output)
+    if output.suffix.lower() != '.docx': raise ValueError('render输出必须使用.docx扩展名')
+    companion = output.with_suffix('.md')
+    if any(p.exists() or p.is_symlink() for p in (output, companion)):
+        raise ValueError('输出已存在；请使用新版本文件名，避免覆盖。')
     errors, warnings = validate(data)
     if errors: raise ValueError('\n'.join(errors))
     from docx import Document
@@ -342,9 +348,6 @@ def render(data: dict, output: Path) -> dict:
         inline(p, '。版本/日期：' + s.get('version','未标明') + '；访问：' + s['accessed_at'] + '。')
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))
         if any(loc): inline(p, '定位：' + '；'.join(x for x in loc if x) + '。')
-    output.parent.mkdir(parents=True, exist_ok=True)
-    if output.exists(): raise ValueError('输出已存在；请使用新版本文件名，避免覆盖。')
-    d.save(output)
     # Companion Markdown retains the same section/claim/reference mapping, not a second synthesis.
     lines = ['# '+data['title'], '', '资料截止：'+data['as_of']+'；状态：'+data['kind'], '']
     def md_claim(cid):
@@ -361,7 +364,18 @@ def render(data: dict, output: Path) -> dict:
     lines += ['## 参考文献','']
     for n,sid in enumerate(order,1):
         s=sources[sid];lines.append(f'<a id="ref-{n}"></a>[{n}] [{s["title"]}]({s["url"]})，访问：{s["accessed_at"]}。')
-    output.with_suffix('.md').write_text('\n\n'.join(lines),encoding='utf-8')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    created = []
+    try:
+        # Reserve both paths exclusively before writing either; a racing writer wins safely.
+        with ExitStack() as stack:
+            docx_file = stack.enter_context(output.open('xb')); created.append(output)
+            md_file = stack.enter_context(companion.open('x', encoding='utf-8')); created.append(companion)
+            d.save(docx_file)
+            md_file.write('\n\n'.join(lines))
+    except Exception:
+        for path in created: path.unlink(missing_ok=True)
+        raise
     return {'warnings': warnings, 'cited_sources':len(order), 'docx':str(output), 'toc_status':'字段已建立，须在实际渲染后缓存/更新页码', 'medical_approval':False}
 
 def cache_toc(path: Path, page_map: dict) -> None:

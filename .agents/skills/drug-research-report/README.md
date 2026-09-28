@@ -1,4 +1,4 @@
-# 药品调研报告 Skill | 0.1.1-matrix-candidate
+# 药品调研报告 Skill | 0.1.2-matrix-candidate
 
 Matrix 完整药品调研的入口：本地参考资料预查、五地监管与PubMed主题检索、
 证据整合和十四章中文报告。需要医学中译时调用相邻 `drug-research-zh`，
@@ -26,6 +26,9 @@ python -m pip install -r .agents/skills/drug-research-report/requirements.txt
 python .agents/skills/drug-research-report/scripts/matrix_context.py --drug "药名" --out run/local_context.json
 python .agents/skills/drug-research-report/scripts/toolkit.py plan --drug "药名" --alias "verified INN" --out run/query_plan.json
 python .agents/skills/drug-research-report/scripts/toolkit.py pubmed --query 'verified_drug[Title/Abstract] AND bioequivalence[Title/Abstract]' --limit 200 --out run/pubmed_001
+python .agents/skills/drug-research-report/scripts/assemble_report.py .agents/skills/drug-research-report/tests/fixtures/evidence_bundle.json --out run/assembled_report.json
+python .agents/skills/drug-research-report/scripts/toolkit.py validate run/assembled_report.json
+python .agents/skills/drug-research-report/scripts/toolkit.py render run/assembled_report.json --out run/assembled_report.docx
 python .agents/skills/drug-research-report/scripts/toolkit.py validate .agents/skills/drug-research-report/templates/report_example.json
 python .agents/skills/drug-research-report/scripts/toolkit.py render .agents/skills/drug-research-report/templates/report_example.json --out run/style_example.docx
 python -m unittest discover -s .agents/skills/drug-research-report/tests -v
@@ -38,7 +41,11 @@ python -m unittest discover -s .agents/skills/drug-research-report/tests -v
 不代表全文取得或医学分级。输出目录须新建。
 NCBI_EMAIL/NCBI_API_KEY只从环境读取，不写日志、不提交仓库。
 
-`render` 不调用模型或自动翻译，只导出结构有效的草稿JSON。
+`assemble_report` 按显式章节编号将已有证据组装成十四章草稿，保留来源、定位、
+审核/适用性/覆盖状态和完整local_context；候选保持非支持，缺字段拒绝，不产生医学结论。
+示例输入是合成fixture，真实使用需换成受控证据包；契约见
+[EVIDENCE-ASSEMBLY](references/EVIDENCE-ASSEMBLY.md)。
+`render` 不调用模型或自动翻译，只导出结构有效的草稿JSON；Word和同名Markdown均拒绝覆盖。
 应用仍使用 `llm_integration.generate_report/generate_dual_report`；
 应用材料转入独立导出时必须另附原文、双语对照和翻译审计。
 该工具没有自动把应用报告转成十四章报告，也不自动生成全部附件。
@@ -65,8 +72,10 @@ python .agents/skills/drug-research-report/scripts/toolkit.py cache-toc run/styl
 | Matrix交接、候选与状态边界 | references/MATRIX-INTEGRATION.md |
 | 独立辅助工具与原有27项测试 | scripts/toolkit.py、tests/test_toolkit.py |
 | Matrix候选适配器与测试 | scripts/matrix_context.py、tests/test_matrix_context.py |
+| 证据到十四章草稿的机械组装 | scripts/assemble_report.py、references/EVIDENCE-ASSEMBLY.md、tests/test_assemble_report.py |
 | 上游历史验证 | VALIDATION.md（2026-09-26原文，未改写为本轮结果） |
 | 本次验证与未关闭项 | docs/DRUG_RESEARCH_REPORT_MIGRATION_VALIDATION_20260928.md（仓库根目录下） |
+| 组装增量验证 | docs/EVIDENCE_REPORT_ASSEMBLY_VALIDATION_20260928.md（仓库根目录下） |
 
 `templates/report_example.json` 保留上游非临床样式示例，描述其历史交付边界；
 不是当前Matrix功能清单，不是药物结论。真实五地联通、全文/OCR覆盖、单药端到端、

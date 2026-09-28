@@ -62,8 +62,9 @@ HTML快照保持无PDF页码；摘要保持 `abstract_only`；片段不是完整
 
 ## 应用状态与独立报告契约
 
-应用原始台账与报告JSON不是同一schema。本次没有实现自动全量转换器。
-下面是宿主整理报告时的映射约束，必须同时保留原状态和查询日志：
+应用原始台账与报告JSON不是同一schema，没有自由文本的自动全量转换器。
+已有受控证据可经 [EVIDENCE-ASSEMBLY](EVIDENCE-ASSEMBLY.md) 机械组装；下面是上游整理
+覆盖状态时的约束，组装器只复制已经给定的coverage，不执行这些专业/检索完整性判断：
 
 | 应用/任务实际状态 | 报告 coverage.state | 约束 |
 |---|---|---|
@@ -82,7 +83,10 @@ NMPA和CDE保留独立子任务，不能以一方成功将另一方失败改为�
 保留本地资料附录和翻译审计。本次未改应用报告器，不能宣称它已经自动执行十四章规格、
 六源/九主题全部检索或消费本技能JSON。
 
-独立 `toolkit.py validate/render/cache-toc` 接收按 `REPORT-SPEC.md` 人工/宿主整理的报告JSON。
+独立 `toolkit.py validate/render/cache-toc` 接收按 `REPORT-SPEC.md` 整理的报告JSON。
+已有来源/定位/审核/适用性/覆盖状态的证据包可用 `assemble_report.py` 自动归入十四章，
+不必人工创建全部sections；必须显式指定每条证据的章节，候选只映射为evidence_gap。
+local_context原样保留于JSON，覆盖/错误状态同时形成可见的非支持注释；不自动提取目录或片段为主张。
 它不调用LLM，不自动翻译，也不自动插入本地候选包或双语附录。
 从应用转入该路径时，随报告交付原始JSON、完整双语对照、翻译审计、本地候选包和来源清单；
 在方法/局限中明确未完成翻译及未关闭项，不能只交付压缩后的Word。

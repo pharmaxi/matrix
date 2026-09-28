@@ -28,6 +28,8 @@ PK/BE表最少字段：研究ID、来源/定位、制剂/规格、给药剂量�
 独立记录原始事实、可重复计算、条件性推断、缺口和人类确认。正文的建议应说明哪些输入仍须申办方、研究者、统计或分析负责人确认。
 
 ## 三、机器数据契约（toolkit.py使用）
+已有证据按显式章节编号组装该契约时使用 [EVIDENCE-ASSEMBLY.md](EVIDENCE-ASSEMBLY.md)。
+组装输入不等于应用原始payload；不增加第二套报告器，不由候选片段推导专业主张。
 `report.json`顶层：title、drug、as_of（YYYY-MM-DD）、kind（template或draft）、identity、coverage、sources、claims、sections。报告永不因结构校验成功自动变为批准版。
 
 - coverage：六个独立键FDA/EMA/PMDA/NMPA_CDE/HealthCanada/PubMed。每项state为not_searched、searched_hits、searched_no_hits、partial、access_failed；query、checked_at、note。NMPA_CDE可另记subtasks。

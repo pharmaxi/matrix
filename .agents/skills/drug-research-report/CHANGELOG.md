@@ -13,3 +13,10 @@
 - 完整调研/证据/报告由drug-research-report维护；drug-research-zh收敛为中译，旧搜索规则路径转接到共享权威文件。
 - 增加matrix_context本地候选适配器、异常/边界回归和Matrix架构/逐文件迁移追溯。
 - 候选包不自动晋级科学事实；未改应用报告入口，不宣称已完成线上全流程、医学审签、安装、合并或部署。
+
+## 0.1.2-matrix-candidate | 2026-09-28
+- 在Matrix PR #4 head 67a09ea3b5e2c7b260cd7e6c199425600dd4307a上新增确定性证据组装：显式章节归位，复制已有identity/coverage/sources/claims，空节标缺口。
+- candidate只映射为evidence_gap并保留原状态；缺定位/缺字段/重复ID/矛盾支持状态拒绝，不生成医学判断或BE适用性，不把目录/摘要/片段当全文。
+- 完整保留matrix_context及本地不完整覆盖、stale/error/not-indexed等；本地命中不修改在线coverage。
+- 复用toolkit.validate/render；补齐Word/Markdown同名输出和并发创建的排他保护，未创建第二套报告器。
+- 新增25项组装测试和4项导出保护测试，保留92项既有聚焦测试；结果和边界见仓库组装增量验证记录。

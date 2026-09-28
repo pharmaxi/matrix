@@ -15,7 +15,7 @@ description: Matrix 药品调研的总入口：按药名组织本地参考资料
 ## Matrix 职责边界
 本技能唯一负责完整调研编排、检索/证据规则与十四章报告规格。需要中译时加载 [drug-research-zh](../drug-research-zh/SKILL.md) 及其医学翻译规则；不另写翻译器或复制翻译规则。`reference_library` 唯一负责本地目录、原件、哈希与页级检索；不把目录记录当全文或目标药品证据。
 
-应用生成仍使用 `llm_integration.generate_report` / `generate_dual_report`，保留原文、翻译审计与本地资料附录。`toolkit.py render` 只是人工/宿主整理后的结构化报告导出器，不自动消费应用Markdown、执行翻译或生成双语附件。应用材料转入该导出器时另存完整原文、翻译审计与双语对照并随报告交付，不得用导出成功代表翻译完成。详见 [MATRIX-INTEGRATION.md](references/MATRIX-INTEGRATION.md)。
+应用生成仍使用 `llm_integration.generate_report` / `generate_dual_report`，保留原文、翻译审计与本地资料附录。已有带来源、定位、审核及适用性状态的证据，可由 `assemble_report.py` 按显式章节标记组装十四章草稿，再用原 `toolkit.py validate/render` 校验和导出。组装器不产生医学结论或BE适用性判断，不提升候选证据；缺字段拒绝，不伪造补齐。不自动消费应用Markdown、执行翻译或生成双语附件。应用材料转入时另存完整原文、翻译审计与双语对照并随报告交付，不得用导出成功代表翻译完成。详见 [MATRIX-INTEGRATION.md](references/MATRIX-INTEGRATION.md)。
 
 ## 必读顺序
 1. `references/SOURCE-PLAYBOOK.md`：官方源、覆盖边界、分主题检索。
@@ -24,6 +24,7 @@ description: Matrix 药品调研的总入口：按药名组织本地参考资料
 4. `config/report_style.json`：用户版式；具体项目批准模板优先。
 5. `references/SEARCH-EVIDENCE.md`：Matrix 共用的检索台账、身份、版本和原始证据记录；由本技能维护。
 6. `references/MATRIX-INTEGRATION.md`：本地候选包、状态映射、应用与独立导出边界。
+7. `references/EVIDENCE-ASSEMBLY.md`：需要机械组装已有证据时读取；输入契约、显式章节归位和不晋级规则。
 
 ## 工作流
 ### 1. 识别药物及锁定范围
@@ -55,6 +56,7 @@ description: Matrix 药品调研的总入口：按药名组织本地参考资料
 按REPORT-SPEC完整框架撰写，但不以篇幅代替完整性。先回答项目决策问题，再列证据、适用边界、未知项和下一步。BE设计、采血、清洗期、分析物、样本量只给有证据支持的候选建议；关键输入不够时提供情景/需补证项目，不编造CVw或确定例数。RMP不得越过既定方案/IB新增强制条件。
 
 ### 7. 导出与独立复核
+已有受控证据时执行 `scripts/assemble_report.py evidence_bundle.json --out run/report.json`，不再人工拼接十四章JSON。每条证据仍由原流程提供正文、来源、定位、审阅状态、适用性和section编号；程序保留空节与覆盖缺口，不代写医学建议。本地候选包完整传入local_context；原始全文/双语附件仍另行保留。
 报告必须附正文数字编号引用、可点击参考文献、来源/检索日志、分类文献表、证据与风险清单。用`toolkit.py validate`检查结构；`render`生成Word及Markdown。机器结构通过不证明医学正确、全文读完、人工批准或适配器有效。
 
 回读最终文件并逐页渲染检查，更新目录页码、真实上下标、单位斜体、混排字体、跨页表头、所有引用与链接目标。缺原字体记录替代渲染限制。最终报告仍标明编制/复核状态，不由AI签署或自批。

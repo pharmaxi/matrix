@@ -14,6 +14,7 @@
 | 医学翻译规则/运行时 | drug-research-zh / translation_quality.py | 原文、双语覆盖、机器与专业复核状态分别保留 |
 | 本地目录/原件/正文索引 | reference_library | matrix_context.py调用现有API；候选不自动转临床主张 |
 | 应用报告生成 | llm_integration.generate_report / generate_dual_report | 保留既有翻译审计和本地附录 |
+| 现有证据机械组装 | 本技能assemble_report.py | 显式章节归位；不生成医学主张或提升证据状态；调用原validator |
 | 结构化草稿格式导出 | 本技能toolkit.py | 不替代应用报告入口，不隐含翻译或医学验证 |
 
 `config/source_registry.json` 属于覆盖策略，不替代应用适配器配置。
@@ -40,6 +41,7 @@ G6发布：任务/软件/来源版本、检索截止日、未关闭事项、独�
 - `validate`：结构约束/引用关系/来源状态检查，不能评判支持性输入是否真实。
 - `render`：已提交且结构有效的claim导出DOCX/MD；所有输出保留草稿或模板标记。工具本身无五地爬虫或LLM服务；Matrix应用原入口另行运行。
 - `matrix_context`：本地候选与未执行在线计划；正文查询显式选择，复用资料库哈希/路径校验，不生成claims、不翻译。错误或过期索引保留失败状态。
+- `assemble_report`：仅消费显式证据包，复制identity/coverage/sources，按section映射claims/sections；保留候选、缺口及完整local_context。缺字段或矛盾状态拒绝，不填默认专业判断。详见[EVIDENCE-ASSEMBLY](EVIDENCE-ASSEMBLY.md)。
 - `cache-toc`：将实际渲染PDF确认的目录页码映射写回DOCX域缓存；不得填估计页码。Word用户仍可更新域。
 
 从仓库根执行`python -m unittest discover -s .agents/skills/drug-research-report/tests -v`。合成/离线检查不需要网络、账号、真实病例。联网抓取、小样本真实药物报告、Word Windows最终字体与另一人试用分别单独记验证状态。上游历史结果见VALIDATION.md；本轮结果见仓库docs/DRUG_RESEARCH_REPORT_MIGRATION_VALIDATION_20260928.md，不把测试数量当业务完成。

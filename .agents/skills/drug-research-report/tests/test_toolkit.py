@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('toolkit', ROOT/'scripts/toolkit.py')
@@ -98,5 +99,35 @@ class ToolkitTests(unittest.TestCase):
             p=Path(folder)/'test.docx';p.write_bytes(b'existing')
             with self.assertRaises(ValueError):t.render(example(),p)
             self.assertEqual(p.read_bytes(),b'existing')
+    def test_no_overwrite_existing_markdown_companion(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'test.docx';md=p.with_suffix('.md');md.write_bytes(b'existing markdown')
+            with self.assertRaisesRegex(ValueError,'输出已存在'):t.render(example(),p)
+            self.assertEqual(md.read_bytes(),b'existing markdown')
+            self.assertFalse(p.exists())
+    def test_no_follow_dangling_output_symlinks(self):
+        for suffix in ('.docx','.md'):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as folder:
+                p=Path(folder)/'test.docx';target=Path(folder)/'absent'
+                p.with_suffix(suffix).symlink_to(target)
+                with self.assertRaisesRegex(ValueError,'输出已存在'):t.render(example(),p)
+                self.assertTrue(p.with_suffix(suffix).is_symlink())
+                self.assertFalse(target.exists())
+    def test_racing_companion_creation_preserves_winner_and_removes_new_docx(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'test.docx';md=p.with_suffix('.md');original=Path.open
+            def racing_open(path, mode='r', *args, **kwargs):
+                if path==md and mode=='x':
+                    with original(path,'w',encoding='utf-8') as handle:handle.write('race winner')
+                return original(path,mode,*args,**kwargs)
+            with patch.object(Path,'open',racing_open), self.assertRaises(FileExistsError):
+                t.render(example(),p)
+            self.assertEqual(md.read_text(),'race winner')
+            self.assertFalse(p.exists())
+    def test_render_rejects_non_docx_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'test.md'
+            with self.assertRaisesRegex(ValueError,'必须使用.docx'):t.render(example(),p)
+            self.assertFalse(p.exists())
 
 if __name__=='__main__':unittest.main()
