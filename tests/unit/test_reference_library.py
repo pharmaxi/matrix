@@ -121,6 +121,7 @@ def test_api_search_file_download_and_validation(tiny):
 
 def test_real_import_ids_regions_and_primary_guidance():
     library = ReferenceLibrary()
+    assert b"\r\n" not in library.catalog_path.read_bytes()
     assert len(library.files) == 400
     assert len(library.sources) == 192
     assert len({f["sha256"] for f in library.files}) == 399

@@ -142,7 +142,7 @@ def import_library(root: Path, destination: Path, *, attempts: Path | None = Non
                "unclosed_items": issues, "chinese_audit": [
                    {k: v for k, v in m.items() if k not in ("local_path", "directory_cells")}
                    for m in data["chinese_matrix"]], "retrieval_attempts": attempt_records}
-    (destination / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (destination / "catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     summary = {"sources": len(sources), "file_records": len(records),
                "unique_assets": len({r["asset_path"] for r in records}),
                "bytes_before_deduplication": sum(r["bytes"] for r in records),

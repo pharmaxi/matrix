@@ -1,6 +1,6 @@
 {
   "checked_on": "2026-09-28",
-  "catalog_sha256": "326f4c13ce2a945beaa58df3f30351e6e83a207e0aea515d834cee10a005120b",
+  "catalog_sha256": "05d1697bd36a8c6963e78a9873209811f5966d345ca9b21587228beb875ea6db",
   "text_corpus_sha256": "be318bef5ad105874736f2e93a9bfa57c68b5cc42739603ae9c010778871da08",
   "empty_text_pdf_pages": [
     {
@@ -420,5 +420,6 @@
     "logo_image": 1,
     "stamp_showthrough": 1,
     "visible_text_needs_ocr": 18
-  }
+  },
+  "catalog_hash_basis": "仓库目录JSON按UTF-8、LF换行保存的全文件SHA256；Windows导入亦固定LF，避免Git检出改变核验依据。"
 }
