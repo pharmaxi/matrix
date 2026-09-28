@@ -1,31 +1,6 @@
-# 检索、身份与证据记录
+# 共享检索与证据规则入口
 
-## 查询计划
-
-先根据研究问题列来源矩阵：目标地区监管数据库、现行说明书/审评文件、产品特定指南、试验登记及结果、PubMed等原始文献、用户提供的研究资料。已有12个适配器不等于全部必要来源已覆盖。没有连接的来源须人工检索或列缺口。
-
-名称建立可追溯的中英日映射，优先来自官方说明书、INN/JAN及产品记录。中文音译、英文商品名与日文片假名分别查询；不能把机器直译的药名当已验证同义词。复方同时检索整方、组合别名及组分证据，标明组分证据不能直接证明复方。
-
-保留宽检索再按产品身份筛选，避免只用一个过窄关键词。文献先结合药名与PK、食物影响、相互作用、BE、安全性等研究问题，再按检索结果调整；不因非英语、阴性结论或较旧年份自动剔除关键资料。
-
-## 逐来源检索台账
-
-最低字段：检索ID、来源及入口、访问时刻、实际查询式与语言、用户请求的筛选、真正执行的筛选、分页/上限、总命中数（若可得）、已取记录数、下载/解析状态、失败原因、补检动作。
-
-检索状态：`not_queried / success / partial / not_found / blocked / error`；文档状态单列 `metadata_only / abstract_only / full_text / download_failed / parse_partial / parse_failed`。请求成功但分页未结束为部分获取。网络错误不得转为未检出；未检出只描述本次查询。对不支持剂型/规格筛选的适配器，保留请求并明确需核对匹配，不能把请求参数的存在当执行证据。
-
-## 原始证据记录
-
-来源ID、原始URL及最终URL、题名、机构/作者、语言、地区、发布日期/修订日期、获取时刻、文档版本、批准号/登记号/PMID/DOI、药品身份、原件路径、全文件SHA-256、页/节/表格定位、提取范围。来源镜像和转载页只能作为线索，影响结论的内容回查原始发布者。
-
-同一研究的登记、摘要、论文和监管审评关联为一项研究，不把它们当独立研究重复计数；不同文档版本并存，明确替代关系和历史用途。撤稿、更正、撤回、终止及失败研究可影响结论时保留。
-
-## 指南边界
-
-M13A涉及口服速释固体制剂BE的范围；BCS豁免须按适用指南及具体产品证据论证，不能从指南关键词自动判定。对舌下、缓控释、非口服等制剂不能默认套用M13A。地区采用和项目时间适用性另行确认。
-
-已于2026-09-28核对的原始依据入口（使用时仍复核版本）：
-- [FDA M13A正式指南页面](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m13a-bioequivalence-immediate-release-solid-oral-dosage-forms)
-- [ICH M9最终指南](https://database.ich.org/sites/default/files/M9_Guideline_Step4_2019_1116.pdf)
-
-不要从监管条款标题或检索摘要推导具体要求；阅读适用段落和完整上下文。
+该规则已归属 [drug-research-report / SEARCH-EVIDENCE.md](../../drug-research-report/references/SEARCH-EVIDENCE.md)。
+加载该文件执行；本路径为兼容旧链接的转接，不再维护独立规则副本。
+五地来源及PubMed主题详见 [SOURCE-PLAYBOOK.md](../../drug-research-report/references/SOURCE-PLAYBOOK.md)。
+翻译、双语对照与翻译核验仍由 [medical-translation.md](medical-translation.md) 唯一维护。

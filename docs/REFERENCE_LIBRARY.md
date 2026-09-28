@@ -1,5 +1,10 @@
 # 临床资料库接入与使用
 
+Matrix药品调研总入口为`.agents/skills/drug-research-report/SKILL.md`。
+其`matrix_context.py`复用本模块生成本地候选包，可显式请求已有索引的正文片段；
+不复制目录、原件或索引，不将候选自动变成药品事实。职责与交接见
+[调研架构](DRUG_RESEARCH_ARCHITECTURE.md)及[接入契约](../.agents/skills/drug-research-report/references/MATRIX-INTEGRATION.md)。
+
 本模块接入已有 BE、一期临床和跨项目共性工作资料，包含 192 个资料条目、400 个文件记录、399 份按 SHA256 去重的原件。原始文件保留，软件许可证不改变第三方资料的使用条件。
 
 ## 入口

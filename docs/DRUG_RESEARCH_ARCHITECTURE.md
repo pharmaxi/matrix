@@ -1,0 +1,73 @@
+# Matrix 药品调研架构与迁移边界
+
+日期：2026-09-28。候选版本：`drug-research-report 0.1.1-matrix-candidate`。
+Matrix为本能力后续维护的权威仓库；上游PR保留迁移历史，不并行维护另一套活动规则。
+
+## 基线与评审关系
+
+| 位置 | 固定提交 | 用途 |
+|---|---|---|
+| be-csr-review PR #25 | `1a2678b78e147bcc18457117086b78723916b3a7` | 迁移来源；14份Skill文件＋1份源仓库任务记录 |
+| Matrix PR #2 | `9e2f98784686f754d24dbc5292e30cc5300e5efd` | 检索修复、翻译审计和drug-research-zh |
+| Matrix PR #3 | `05d0717dba7e7a1acc621105ae6acf15bce743c1` | 包含PR #2；新增本地临床参考资料库，本迁移的直接基线 |
+| 本迁移分支 | `codex/port-drug-research-report-20260928` | 叠加于`feature/clinical-reference-library`；PR差异只含本迁移 |
+
+未合并上游PR、未改main、未部署、未安装客户端。PR #3包含的原件不重新复制或重验为本轮成果。
+原仓库的STATUS、ROUTES、冻结映射、CSR审核器、任务治理和接受状态均不迁入。
+源PR中的`docs/agents/tasks/TASK-DRUG-RESEARCH-SKILL-20260926.md`明确排除。
+
+## 每项关注点的唯一所有者
+
+| 关注点 | 权威位置 | 消费者/边界 |
+|---|---|---|
+| 完整调研编排与产品范围 | `.agents/skills/drug-research-report/SKILL.md` | 根AGENTS统一路由；用户一次发起任务 |
+| 检索/证据共同规则 | 报告Skill的`references/SEARCH-EVIDENCE.md` | 从PR #2原规则原样迁移；旧路径只作转接 |
+| 五地/PubMed策略及官方入口 | 报告Skill的`SOURCE-PLAYBOOK.md`、`config/source_registry.json` | 覆盖规范/离线计划；不是在线适配器开关 |
+| 在线检索实现与分派 | 根`config.py`、`sources/*`、既有CLI/Web查询流程 | 沿用真实执行日志；未实现的地区仍需宿主查询 |
+| 医学翻译规则 | `.agents/skills/drug-research-zh/references/medical-translation.md` | 该文件原样保留；zh Skill收敛为翻译入口 |
+| 翻译分段、数字单位与双语审计 | `translation_quality.py` | 不复制运行时代码，不把机器状态当专业审签 |
+| 本地目录、原件、哈希与页索引 | `reference_library`、`reference_data` | 新`matrix_context.py`只调用现有API |
+| 报告章节、主张、研究条件、引用和版式 | 报告Skill的`REPORT-SPEC.md`、`config/report_style.json` | 十四章规范唯一维护于此；应用尚无全量自动映射 |
+| 应用报告生成 | `llm_integration.generate_report/generate_dual_report` | 保留翻译审计和本地资料附录 |
+| 结构化草稿DOCX/Markdown导出 | 报告Skill的`scripts/toolkit.py` | 不搜索事实、不调用模型、不隐含翻译完成 |
+| 科学支持、适用性和最终批准 | 有权限的专业阅读者/项目流程 | 不属于脚本结构校验或哈希校验的自动结论 |
+
+此前翻译审核文档描述的“单一drug-research-zh入口”是PR #2历史状态。
+当前采用一个调研总入口＋一个翻译专长入口；翻译不是独立重复检索/报告产品。
+两份注册表分别处理覆盖策略与运行时分派，不互相覆盖，不按注册数量推定成功来源数。
+
+## 执行与证据流
+
+1. 报告Skill锁定目标身份及任务边界，通过现有本地库进行目录预查。药名候选和跨项目参考保持分开。
+2. `matrix_context.py`生成本地候选包，同时调用原toolkit生成六源/九主题在线计划；后者仍全部未执行。
+3. 有明确正文需求时显式查询已有索引。返回真实PDF物理页码、原文片段、摘录/结果截断、文件ID及哈希；不自动OCR、建索引或读取完整文件。
+4. 宿主/既有适配器执行逐源在线查询，保留失败、部分获取和未搜索状态。通用指南、本地命中及quote-match不自动成为目标药品结论。
+5. 原文交给zh规则和现有翻译实现；保留双语对照与未关闭事项。专业阅读后按REPORT-SPEC整理sources/claims及支持性、适用性和研究条件。
+6. 应用仍走统一生成入口。需独立结构化Word时由宿主整理report.json再validate/render；随报告保留本地候选包、原文、翻译审计和双语附件，不能只交Word而丢失证据链。
+
+详细命令、字段、状态映射和错误语义见
+[MATRIX-INTEGRATION](../.agents/skills/drug-research-report/references/MATRIX-INTEGRATION.md)，
+本地库使用见[REFERENCE_LIBRARY](REFERENCE_LIBRARY.md)。
+
+## 保留与调整
+
+原样保留上游toolkit、27项测试、报告示例、requirements、来源注册表、样式注册表、
+SOURCE-PLAYBOOK、REPORT-SPEC、原验证记录及忽略规则。
+SKILL、README和QA-INTEGRATION只调整当前入口、职责、接入及维护位置；CHANGELOG追加迁移记录。
+从Matrix原样迁移共享搜索证据规则，医学翻译细则和运行时代码不改。
+
+逐一登记15个上游文件的源Git blob SHA、SHA256、目标路径/处理及移植后哈希：
+[迁移清单](provenance/drug-research-report-migration.json)。
+该清单记录本次导入，不表示未来修改必须永远保持导入字节不变；后续变更另记提交和验证。
+源VALIDATION.md保持2026-09-26历史原文，原样式示例也保留历史语境；本次验证单独记录。
+
+## 实现程度与未关闭事项
+
+- 已实现：可执行的报告辅助工具、保留的测试与格式规范、Matrix本地候选交接、明确的职责和状态边界。
+- 未实现：应用Markdown到报告JSON的自动全量转换、应用自动严格执行十四章、自动全量PubMed九主题/五地抓取、全文件OCR和医学语义审签。
+- 不改变PR #2记录的EMA近名/复方匹配、中国来源语言路由、有限分页/选段综合及旧报告器限制；不把迁移当作这些问题已关闭。
+- PR #3的本地资料版次/地区采用/中文正文缺口继续保留；本地文件存在不证明现行有效。
+- 原字体及Windows/Office最终视觉验收、真实单药端到端、在线来源和付费模型调用均未在本迁移验收。
+
+本次测试范围、结果与环境限制见
+[迁移验证记录](DRUG_RESEARCH_REPORT_MIGRATION_VALIDATION_20260928.md)。

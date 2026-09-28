@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "imported_on": "2026-09-28",
+  "skill_version": "0.1.1-matrix-candidate",
+  "source_repository": "pharmaxi/be-csr-review",
+  "source_pr": 25,
+  "source_head": "1a2678b78e147bcc18457117086b78723916b3a7",
+  "destination_repository": "pharmaxi/matrix",
+  "destination_base_pr": 3,
+  "destination_base_head": "05d0717dba7e7a1acc621105ae6acf15bce743c1",
+  "inherited_pr_2_head": "9e2f98784686f754d24dbc5292e30cc5300e5efd",
+  "canonical_maintenance_path": ".agents/skills/drug-research-report",
+  "hash_scope": "UTF-8 bytes at migration; source hashes are immutable import provenance, destination hashes describe this port and are not a claim about future revisions.",
+  "summary": {
+    "source_changed_files": 15,
+    "skill_files_ported": 14,
+    "preserved_exact": 10,
+    "adapted_for_matrix": 4,
+    "excluded_governance_files": 1
+  },
+  "files": [
+    {
+      "source_path": "docs/agents/tasks/TASK-DRUG-RESEARCH-SKILL-20260926.md",
+      "source": {
+        "git_blob_sha": "29d74f07f1ad29e34955a198761e6a4b0d06afd6",
+        "sha256": "9217a5f7419811367ee021fcf3a3a75964d9f9a5323eba7489f0f14bd8e981e2",
+        "bytes": 1572
+      },
+      "destination_path": null,
+      "disposition": "excluded_source_repository_task_governance",
+      "reason": "Source task/acceptance ledger is not reusable Matrix research-report capability; retained in pinned upstream history only."
+    },
+    {
+      "source_path": "skills/drug-research-report/.gitignore",
+      "source": {
+        "git_blob_sha": "71979acf347b17007e7510b1e153ce3a6cc4f7c6",
+        "sha256": "26779752ead537abdeca582caf6710dac0bd3a70a7d2e42950aafd16185dbb77",
+        "bytes": 39
+      },
+      "destination_path": ".agents/skills/drug-research-report/.gitignore",
+      "destination": {
+        "git_blob_sha": "71979acf347b17007e7510b1e153ce3a6cc4f7c6",
+        "sha256": "26779752ead537abdeca582caf6710dac0bd3a70a7d2e42950aafd16185dbb77",
+        "bytes": 39
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/CHANGELOG.md",
+      "source": {
+        "git_blob_sha": "8c3b11f611ad3127ca504ba8fe8e05efa9489a42",
+        "sha256": "bf92bf4e182db22e28d91b9f10fc951a725a9601aa6d4f6366b1529935847f4a",
+        "bytes": 834
+      },
+      "destination_path": ".agents/skills/drug-research-report/CHANGELOG.md",
+      "destination": {
+        "git_blob_sha": "1bf09655e8b5fbbb282bc5b6f3291aa84343efcc",
+        "sha256": "67b57b3923d6497b146b3530f2baf6109702c736ba33ccf7dd415d6d5b335330",
+        "bytes": 1434
+      },
+      "disposition": "adapted_for_matrix"
+    },
+    {
+      "source_path": "skills/drug-research-report/README.md",
+      "source": {
+        "git_blob_sha": "1f59161a23230211a574a9d995abc93737251f5c",
+        "sha256": "c72dda50191e7867c4196dc9cb2b6fed004cefbebbbd6b21600df74800d506c2",
+        "bytes": 4407
+      },
+      "destination_path": ".agents/skills/drug-research-report/README.md",
+      "destination": {
+        "git_blob_sha": "d5f49491eb68d7c67db62cec67991da2b8778d45",
+        "sha256": "a2b6c0ed42b91489d21d7e3c2f9360b9460146a13139a9fabead873a0f8148eb",
+        "bytes": 4668
+      },
+      "disposition": "adapted_for_matrix"
+    },
+    {
+      "source_path": "skills/drug-research-report/SKILL.md",
+      "source": {
+        "git_blob_sha": "66fd0fbb51a090f076bb01798c2dec0d282b9c92",
+        "sha256": "2a73a8945a846254dbc658fde378f4b82e8e99dc1a50db694bcebceb0e0489f4",
+        "bytes": 6440
+      },
+      "destination_path": ".agents/skills/drug-research-report/SKILL.md",
+      "destination": {
+        "git_blob_sha": "a5b94ecef623858ab36c4db4ec09f80c3e80cafa",
+        "sha256": "d0584b6a5b658dc3173cad49a8fd12519368e420de1826a8f7a35663dbdcfbef",
+        "bytes": 8395
+      },
+      "disposition": "adapted_for_matrix"
+    },
+    {
+      "source_path": "skills/drug-research-report/VALIDATION.md",
+      "source": {
+        "git_blob_sha": "bca8c57ad4d6e4d38dc6d222f029510ec1b28f4d",
+        "sha256": "8a1a9ac8b7d711cdc51836d97b4b9c7204f19df32d56eff5f706f10f6ec4ca4b",
+        "bytes": 2107
+      },
+      "destination_path": ".agents/skills/drug-research-report/VALIDATION.md",
+      "destination": {
+        "git_blob_sha": "bca8c57ad4d6e4d38dc6d222f029510ec1b28f4d",
+        "sha256": "8a1a9ac8b7d711cdc51836d97b4b9c7204f19df32d56eff5f706f10f6ec4ca4b",
+        "bytes": 2107
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/config/report_style.json",
+      "source": {
+        "git_blob_sha": "ec92138f3283252aececa13cd0f7ae36b9f023b5",
+        "sha256": "773f78cf00bb72f8ee4f2c5f681e157ce7fc9012a21daf94e87e4f4aa678d492",
+        "bytes": 729
+      },
+      "destination_path": ".agents/skills/drug-research-report/config/report_style.json",
+      "destination": {
+        "git_blob_sha": "ec92138f3283252aececa13cd0f7ae36b9f023b5",
+        "sha256": "773f78cf00bb72f8ee4f2c5f681e157ce7fc9012a21daf94e87e4f4aa678d492",
+        "bytes": 729
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/config/source_registry.json",
+      "source": {
+        "git_blob_sha": "34382c491610c53f04756e732dcf90f8de139e39",
+        "sha256": "2255dda4eb16797d16345eeb9d4efacaf0eb4f614af0829a8ea17e8c53214728",
+        "bytes": 1822
+      },
+      "destination_path": ".agents/skills/drug-research-report/config/source_registry.json",
+      "destination": {
+        "git_blob_sha": "34382c491610c53f04756e732dcf90f8de139e39",
+        "sha256": "2255dda4eb16797d16345eeb9d4efacaf0eb4f614af0829a8ea17e8c53214728",
+        "bytes": 1822
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/references/QA-INTEGRATION.md",
+      "source": {
+        "git_blob_sha": "6d79b06e6852f7d0b7577fe28bc9bce44453b30c",
+        "sha256": "74c0a577627bf927d65a20c538da87344f8dbd46f875d22b7f02557e0be4e24b",
+        "bytes": 7267
+      },
+      "destination_path": ".agents/skills/drug-research-report/references/QA-INTEGRATION.md",
+      "destination": {
+        "git_blob_sha": "a30089c892f456912660586b8ba45f083e178416",
+        "sha256": "7d8565452d3faba1361b30fe3f58c62f9ad840e5b9c9469bc20537cdc1a0515b",
+        "bytes": 7147
+      },
+      "disposition": "adapted_for_matrix"
+    },
+    {
+      "source_path": "skills/drug-research-report/references/REPORT-SPEC.md",
+      "source": {
+        "git_blob_sha": "3c2cdf038c95cd68a0c2672e1803451b149a5c69",
+        "sha256": "17c9285e4784e08e259ea126b96541bc51fc4da949e6eef15ec2f80eec2e621e",
+        "bytes": 7798
+      },
+      "destination_path": ".agents/skills/drug-research-report/references/REPORT-SPEC.md",
+      "destination": {
+        "git_blob_sha": "3c2cdf038c95cd68a0c2672e1803451b149a5c69",
+        "sha256": "17c9285e4784e08e259ea126b96541bc51fc4da949e6eef15ec2f80eec2e621e",
+        "bytes": 7798
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/references/SOURCE-PLAYBOOK.md",
+      "source": {
+        "git_blob_sha": "967538bc8a0230eb0b3e60cd1772b80ce1be1e0f",
+        "sha256": "546780ed94ca0330fc6b0064d50b96a776d142b621d33e6801628665dfe42df3",
+        "bytes": 8111
+      },
+      "destination_path": ".agents/skills/drug-research-report/references/SOURCE-PLAYBOOK.md",
+      "destination": {
+        "git_blob_sha": "967538bc8a0230eb0b3e60cd1772b80ce1be1e0f",
+        "sha256": "546780ed94ca0330fc6b0064d50b96a776d142b621d33e6801628665dfe42df3",
+        "bytes": 8111
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/requirements.txt",
+      "source": {
+        "git_blob_sha": "f45dcd99591d8adf7c1952a79ad55a8418ffdedf",
+        "sha256": "14850e9df7616dd1e74e979628fe934e77971106d97f28f621ef5a5cf0302279",
+        "bytes": 33
+      },
+      "destination_path": ".agents/skills/drug-research-report/requirements.txt",
+      "destination": {
+        "git_blob_sha": "f45dcd99591d8adf7c1952a79ad55a8418ffdedf",
+        "sha256": "14850e9df7616dd1e74e979628fe934e77971106d97f28f621ef5a5cf0302279",
+        "bytes": 33
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/scripts/toolkit.py",
+      "source": {
+        "git_blob_sha": "d21ef044254b2482e38ee03f24c43f4c76b94bdc",
+        "sha256": "9509d86d894156ce67146ddc66aaf45c5e3aa732bbe48c6c22ac935da4a15cf0",
+        "bytes": 27184
+      },
+      "destination_path": ".agents/skills/drug-research-report/scripts/toolkit.py",
+      "destination": {
+        "git_blob_sha": "d21ef044254b2482e38ee03f24c43f4c76b94bdc",
+        "sha256": "9509d86d894156ce67146ddc66aaf45c5e3aa732bbe48c6c22ac935da4a15cf0",
+        "bytes": 27184
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/templates/report_example.json",
+      "source": {
+        "git_blob_sha": "67d78c708c3918db8024041fdbb2790d68a87fff",
+        "sha256": "03dc3bf6f500014ab8fc129d5f4473e085cead5b6d66894aab3420372db4eb38",
+        "bytes": 17306
+      },
+      "destination_path": ".agents/skills/drug-research-report/templates/report_example.json",
+      "destination": {
+        "git_blob_sha": "67d78c708c3918db8024041fdbb2790d68a87fff",
+        "sha256": "03dc3bf6f500014ab8fc129d5f4473e085cead5b6d66894aab3420372db4eb38",
+        "bytes": 17306
+      },
+      "disposition": "preserved_exact"
+    },
+    {
+      "source_path": "skills/drug-research-report/tests/test_toolkit.py",
+      "source": {
+        "git_blob_sha": "041b9d737ad1bd502dfe009c80b089f5b93f70a9",
+        "sha256": "86da79c5af4ab5174865f47a20679ccc9b0273cb6ccd45c2a5c78e119a99449e",
+        "bytes": 7894
+      },
+      "destination_path": ".agents/skills/drug-research-report/tests/test_toolkit.py",
+      "destination": {
+        "git_blob_sha": "041b9d737ad1bd502dfe009c80b089f5b93f70a9",
+        "sha256": "86da79c5af4ab5174865f47a20679ccc9b0273cb6ccd45c2a5c78e119a99449e",
+        "bytes": 7894
+      },
+      "disposition": "preserved_exact"
+    }
+  ],
+  "matrix_ownership_handoff": [
+    {
+      "source_path": ".agents/skills/drug-research-zh/references/search-and-evidence.md",
+      "source_blob_sha": "18d1339ac64a111cc832c47b8bc1db36bc37cb63",
+      "destination_path": ".agents/skills/drug-research-report/references/SEARCH-EVIDENCE.md",
+      "disposition": "moved_exact_with_compatibility_pointer_at_old_path",
+      "destination": {
+        "git_blob_sha": "18d1339ac64a111cc832c47b8bc1db36bc37cb63",
+        "sha256": "943f986f512e6f419efcad60c20a1e79f2af55943f064dfe11748f0874ae10d5",
+        "bytes": 3035
+      }
+    },
+    {
+      "path": ".agents/skills/drug-research-zh/references/medical-translation.md",
+      "disposition": "unchanged_translation_rule_owner",
+      "git_blob_sha": "f3bea87ec305821d34a544ab99749cd81738bdb3"
+    }
+  ],
+  "validation_provenance": {
+    "upstream_record": ".agents/skills/drug-research-report/VALIDATION.md",
+    "upstream_record_date": "2026-09-26",
+    "upstream_record_preserved_exact": true,
+    "current_record": "docs/DRUG_RESEARCH_REPORT_MIGRATION_VALIDATION_20260928.md",
+    "no_inference": "Historical visual/online results are not rerun results, and structural tests are not medical or regulatory acceptance."
+  }
+}
