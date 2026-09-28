@@ -509,10 +509,22 @@ class EMAMCPClient(BaseWorkflowEngine):
             matched = ema_module._match_records(records, drug_name)
             if not matched:
                 return {"status": "not_found", "drug_name": drug_name, "source": "api_fallback", "note": f"未找到 {drug_name} 的EPAR数据"}
-            products = [ema_module._record_to_product(rec) for rec in matched]
+            products, candidates = ema_module._partition_products(matched)
+            if not products:
+                return {
+                    "status": "success", "drug_name": drug_name, "source": "api_fallback",
+                    "identity_status": "candidate_only", "products": [], "total_count": 0,
+                    "candidate_products": candidates, "candidate_count": len(candidates),
+                    "note": "仅找到待核验候选，未确认目标成分身份；不选取首条作为目标产品。",
+                }
             product = products[0]
             return {
                 "status": "success",
+                "identity_status": "identity_confirmed",
+                "products": products,
+                "total_count": len(products),
+                "candidate_products": candidates,
+                "candidate_count": len(candidates),
                 "drug_name": drug_name,
                 "product_name": product.get("product_name", drug_name),
                 "active_substance": product.get("active_substance", ""),
@@ -545,7 +557,7 @@ class EMAMCPClient(BaseWorkflowEngine):
             matched = ema_module._match_records(records, drug_name)
             if not matched:
                 return {"status": "not_found", "drug_name": drug_name, "source": "api_fallback", "note": f"未找到 {drug_name} 的SmPC数据"}
-            products = [ema_module._record_to_product(rec) for rec in matched]
+            products, _ = ema_module._partition_products(matched)
             smpc_paths = []
             for product in products:
                 smpc_path = product.get("smpc_pdf_path")
@@ -642,6 +654,11 @@ async def query_ema_with_mcp(drug_name: str) -> Dict[str, Any]:
                                     smpc_result.get("status") == "success") else "not_found",
             "drug_name": drug_name,
             "source": "EMA (MCP Enhanced)",
+            "identity_status": epar_result.get("identity_status", "unassessed"),
+            "products": epar_result.get("products", []),
+            "total_count": len(epar_result.get("products", [])),
+            "candidate_products": epar_result.get("candidate_products", []),
+            "candidate_count": len(epar_result.get("candidate_products", [])),
             "mcp_status": client.get_status(),
             "epar_data": epar_result,
             "smpc_data": smpc_result,
