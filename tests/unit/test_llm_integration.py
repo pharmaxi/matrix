@@ -100,7 +100,7 @@ class TestBuildPsgSection:
         fda_guid = {"status": "not_found"}
         result = _build_psg_section(fda_guid)
         
-        assert "无专用 PSG" in result
+        assert "本次未检出 PSG" in result
         assert "ICH M13A" in result
         
     def test_success_with_be_type(self):

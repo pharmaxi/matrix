@@ -430,7 +430,7 @@ def _run_report_generation(task_id: str):
         _update_task(task_id, status="processing", phase="initializing", progress=5)
 
         from main import run_query_pipeline, parse_and_summarize
-        from llm_integration import generate_report as llm_generate_report
+        from llm_integration import generate_dual_report
         from report_generator import generate_report as unified_generate_report
 
         _update_task(task_id, phase="querying_sources", progress=10,
@@ -452,19 +452,15 @@ def _run_report_generation(task_id: str):
         _update_task(task_id, phase="generating_llm_report", progress=60,
                      message="正在生成 LLM 分析报告..." if task.include_llm_report else "跳过 LLM 报告")
 
-        markdown_content = None
-        if task.include_llm_report:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                markdown_content = loop.run_until_complete(
-                    llm_generate_report(task.drug_name, raw_data, parsed_data)
-                )
-            except Exception as e:
-                logger.warning(f"LLM 报告生成失败，使用降级方案: {e}")
-                markdown_content = f"# {task.drug_name} 报告\n\n（LLM 生成失败，使用基础模板）\n"
-            finally:
-                loop.close()
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            reports = loop.run_until_complete(generate_dual_report(
+                task.drug_name, raw_data, parsed_data, allow_llm=task.include_llm_report,
+            ))
+            markdown_content = reports.get("llm_report") or reports["template_report"]
+        finally:
+            loop.close()
 
         _update_task(task_id, phase="generating_file", progress=80,
                      message=f"正在生成 {task.fmt} 格式文件...")
@@ -482,7 +478,9 @@ def _run_report_generation(task_id: str):
                 markdown_content=markdown_content or f"# {task.drug_name}\n",
                 formats=["docx", "pdf"],
             )
-            final_path = result.pdf_path if result.pdf_path and os.path.exists(result.pdf_path) else result.docx_path
+            if not result.pdf_path or not os.path.exists(result.pdf_path):
+                raise RuntimeError("PDF 生成失败；未以其他格式冒充 PDF 完成")
+            final_path = result.pdf_path
         elif task.fmt == "docx":
             result = unified_generate_report(
                 drug_name=task.drug_name,
@@ -497,6 +495,11 @@ def _run_report_generation(task_id: str):
             safe_name = "".join(c for c in task.drug_name if c.isalnum() or c in "_- ")
             final_path = output_dir / f"{safe_name}_{random_suffix}.md"
             final_path.write_text(md_content, encoding="utf-8")
+            from report_generator import _create_sources_zip
+            _create_sources_zip(task.drug_name, raw_data, final_path.with_suffix(".sources.zip"))
+            final_path.with_suffix(".parsed.json").write_text(
+                json.dumps(parsed_data, ensure_ascii=False, indent=2, default=str), encoding="utf-8",
+            )
         elif task.fmt == "zip":
             result = unified_generate_report(
                 drug_name=task.drug_name,
@@ -505,7 +508,14 @@ def _run_report_generation(task_id: str):
                 markdown_content=markdown_content or f"# {task.drug_name}\n",
                 formats=["docx"],
             )
-            final_path = result.zip_path if result.zip_path else str(output_dir / f"{task.drug_name}_{random_suffix}_empty.zip")
+            if not result.zip_path or not result.docx_path:
+                raise RuntimeError("中文报告或来源资料包未生成")
+            import zipfile
+            final_path = Path(result.output_dir) / "report_bundle.zip"
+            with zipfile.ZipFile(final_path, "w", zipfile.ZIP_DEFLATED) as bundle:
+                bundle.write(result.zip_path, "sources.zip")
+                bundle.write(result.docx_path, "report.docx")
+                bundle.writestr("report.md", markdown_content)
         else:
             result = unified_generate_report(
                 drug_name=task.drug_name,
@@ -516,7 +526,9 @@ def _run_report_generation(task_id: str):
             )
             final_path = result.docx_path
 
-        file_size = os.path.getsize(final_path) if os.path.exists(final_path) else 0
+        if not final_path or not os.path.isfile(final_path):
+            raise RuntimeError("报告文件未生成")
+        file_size = os.path.getsize(final_path)
         file_name = os.path.basename(final_path)
 
         download_url, sig, exp = _generate_download_url(_get_task(task_id))
@@ -779,7 +791,7 @@ async def download_report(
     allowed_dir = os.path.realpath(str(REPORTS_DIR))
     real_file_path = os.path.realpath(task.file_path)
     output_dir = os.path.realpath(str(BASE_DIR / "output"))
-    if not real_file_path.startswith(allowed_dir) and not real_file_path.startswith(output_dir):
+    if not Path(real_file_path).is_relative_to(Path(allowed_dir)) and not Path(real_file_path).is_relative_to(Path(output_dir)):
         logger.warning(f"路径遍历攻击嫌疑: uuid={file_uuid}, path={task.file_path}")
         raise HTTPException(
             status_code=403,

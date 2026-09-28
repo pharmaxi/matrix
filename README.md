@@ -2,11 +2,15 @@
 
 > Repository initialization snapshot. See [import status](docs/IMPORT_STATUS.md) for validation scope and known limitations.
 
+> 2026-09-28 检索、中文输出与翻译整合候选版：使用统一 [药物调研与中译 Skill](.agents/skills/drug-research-zh/SKILL.md)，并查看 [本次审核及待关闭事项](docs/RESEARCH_TRANSLATION_AUDIT_20260928.md)。Web、CLI和报告下载主入口均附翻译审计；旧目录报告器尚未全部接入。
+
+中译沿用已配置模型与密钥，默认在 `ENABLE_LLM=true`、`ENABLE_TRANSLATION=true` 且相应提供商有密钥时执行。每批文本单独调用，耗时与费用随资料量增加。未配置、禁用、截断或检查失败时保留原文并列未核验项；机器检查通过仍需专业语义复核。完整双语对照覆盖已提取字段，不能替代未获取PDF、图片和附件的全文翻译。分段/批次长度可通过 `.env.example` 中的参数配置。
+
 [![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](./VERSION)
 [![Python](https://img.shields.io/badge/python-3.12+-green.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg)](./LICENSE)
 
-**PharmaIntel** 是一个专业的仿制药情报平台，整合全球 12 个权威药品监管数据源，通过 LLM 驱动的智能分析，在约 30 秒内生成包含各国 PK 参数、BE 研究设计建议、临床试验数据的专业 Word 报告。
+**PharmaIntel** 是一个仿制药情报平台，配置了12类数据源，通过资料获取、解析、中文翻译和模型辅助分析生成Word等报告。实际可用来源、检索覆盖、耗时及输出质量须按每次运行记录核验，配置了适配器不代表已完整检索或完成业务验收。
 
 ---
 

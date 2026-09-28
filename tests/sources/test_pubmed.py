@@ -227,7 +227,7 @@ class TestPaginationHandling:
             assert mock_retry.called
             
     @pytest.mark.asyncio
-    async def test_default_max_results(self):
+    async def test_positive_total_without_returned_ids_is_error(self):
         with patch("sources.pubmed.retry_http_request", new_callable=AsyncMock) as mock_retry:
             mock_retry.return_value = {
                 "esearchresult": {
@@ -238,7 +238,10 @@ class TestPaginationHandling:
             
             result = await query("test_drug")
             
-            assert result["status"] == "not_found"
+            assert result["status"] == "error"
+            assert result["coverage"]["total_hits"] == 50
+            assert result["coverage"]["retmax"] == 10
+            assert result["coverage"]["truncated"] is True
 
 
 class TestResultFormatting:
@@ -342,8 +345,8 @@ class TestResultFormatting:
         assert "Smith John" in articles[0]["authors"]
         assert "Johnson Jane" in articles[0]["authors"]
         
-    def test_parse_pubmed_xml_truncates_abstract(self):
-        long_abstract = "A" * 500
+    def test_parse_pubmed_xml_preserves_complete_abstract(self):
+        long_abstract = "A" * 1500
         xml_text = f"""<?xml version="1.0"?>
         <PubmedArticleSet>
             <PubmedArticle>
@@ -362,15 +365,15 @@ class TestResultFormatting:
         
         articles = _parse_pubmed_xml(xml_text)
         
-        assert len(articles[0]["abstract"]) <= 300
+        assert articles[0]["abstract"] == long_abstract
         
     def test_parse_pubmed_xml_empty(self):
-        articles = _parse_pubmed_xml("")
-        assert articles == []
+        with pytest.raises(ValueError, match="XML"):
+            _parse_pubmed_xml("")
         
     def test_parse_pubmed_xml_invalid(self):
-        articles = _parse_pubmed_xml("not valid xml")
-        assert articles == []
+        with pytest.raises(ValueError, match="XML"):
+            _parse_pubmed_xml("not valid xml")
         
     def test_parse_pubmed_xml_missing_fields(self):
         xml_text = """<?xml version="1.0"?>

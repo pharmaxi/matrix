@@ -162,7 +162,7 @@ class TestFindSetid:
 
     @pytest.mark.asyncio
     async def test_find_setid_not_found(self):
-        mock_html = "<html><body>No drug links here</body></html>"
+        mock_html = "<html><body>No results found</body></html>"
         with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
             mock_response.text = mock_html
@@ -182,8 +182,8 @@ class TestFindSetid:
                 side_effect=httpx.TimeoutException("Timeout")
             )
             
-            result = await _find_setid("Lipitor")
-            assert result == ""
+            with pytest.raises(httpx.TimeoutException):
+                await _find_setid("Lipitor")
 
 
 class TestQueryAsync:

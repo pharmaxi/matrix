@@ -4,6 +4,26 @@ from report_renderer_html import HTMLReportRenderer
 
 
 class TestHTMLReportRenderer:
+    def test_markdown_preserves_preamble_table_and_no_heading_content(self):
+        from report_generator import _build_report_data
+        from bs4 import BeautifulSoup
+        markdown = "# 原标题\n前言完整内容\n## 1. 数据\n|参数|FDA|PMDA|\n|---|---|---|\n|Cmax||12 ng/mL|"
+        html = HTMLReportRenderer().render(_build_report_data("test", {}, markdown))
+        soup = BeautifulSoup(html, "html.parser")
+        assert "前言完整内容" in soup.get_text()
+        assert "原标题" in soup.get_text()
+        assert "1. 1." not in soup.get_text()
+        assert [cell.get_text() for cell in soup.select("tr")[1].select("td")] == ["Cmax", "", "12 ng/mL"]
+        html = HTMLReportRenderer().render(_build_report_data("test", {}, "没有章节标题的完整正文"))
+        assert "没有章节标题的完整正文" in html
+
+    def test_metadata_and_source_text_are_escaped(self):
+        from report_generator import _build_report_data
+        html = HTMLReportRenderer().render(_build_report_data("<script>alert(1)</script>", {}, "结果 < 0.05\n<script>bad()</script>"))
+        assert "<script>" not in html
+        assert "结果 &lt; 0.05" in html
+        assert "&lt;script&gt;bad()&lt;/script&gt;" in html
+
     def test_render_basic_report(self):
         renderer = HTMLReportRenderer()
         report_data = {

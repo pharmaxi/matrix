@@ -116,6 +116,8 @@ class PMDASource(BaseDataSource):
             except Exception as df_err:
                 logger.warning(f"[PMDA] ⚠️ DrugFuture增强失败: {df_err}")
 
+        last_search_url = ""
+        last_error = ""
         try:
             search_urls = _get_pmda_search_urls(drug_name)
             all_results, last_search_url, last_error = await _try_pmda_search_urls(search_urls, drug_name)
@@ -126,6 +128,8 @@ class PMDASource(BaseDataSource):
                 for alias in aliases[:3]:
                     alias_urls = _get_pmda_search_urls(alias)
                     alias_results, alias_url, alias_err = await _try_pmda_search_urls(alias_urls, drug_name)
+                    if alias_err:
+                        last_error = "; ".join(filter(None, (last_error, alias_err)))
                     if alias_results:
                         logger.info(f"[PMDA] ✅ 别名'{alias}'搜索成功: {len(alias_results)} 条结果")
                         all_results = alias_results
@@ -134,11 +138,12 @@ class PMDASource(BaseDataSource):
 
             if not all_results:
                 return {
-                    "status": "not_found",
+                    "status": "error" if last_error else "not_found",
                     "drug_name": drug_name,
                     "source": "PMDA",
                     "products": [],
-                    "note": f"PMDA 未找到药品 '{drug_name}'（已尝试多接口+品牌名搜索）",
+                    "note": (f"PMDA 检索未完成，不能判断是否有药品记录: {last_error}" if last_error
+                             else f"PMDA 已检索页面明确返回零结果: '{drug_name}'"),
                     "search_urls_attempted": [u for u, _ in search_urls],
                     "last_error": last_error,
                 }
@@ -176,18 +181,6 @@ class PMDASource(BaseDataSource):
             return success_result
 
         except httpx.HTTPStatusError as e:
-            if e.response.status_code == 404:
-                not_found_result = {
-                    "status": "not_found",
-                    "drug_name": drug_name,
-                    "source": "PMDA",
-                    "products": [],
-                    "note": f"PMDA 搜索页面不可用 (HTTP 404): {last_search_url}",
-                    "search_url": last_search_url,
-                }
-                from .force_persist import force_persist as _fp1
-                _fp1("pmda", drug_name, not_found_result)
-                return not_found_result
             error_result = {
                 "status": "error",
                 "drug_name": drug_name,
@@ -571,10 +564,18 @@ async def _try_pmda_search_urls(
                 all_results.extend(results)
                 break
             else:
-                logger.info(f"[PMDA] {lang_label.upper()}搜索无结果，尝试下一个接口...")
+                visible_text = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>', '', html, flags=re.I | re.S)
+                visible_text = re.sub(r'<[^>]+>', ' ', visible_text).lower()
+                no_results = any(marker in visible_text for marker in (
+                    "no results", "no records found", "0 results",
+                    "検索結果はありません", "該当する情報はありません", "該当する医薬品はありません",
+                ))
+                if not no_results:
+                    raise ValueError("PMDA response had no verified matching links or explicit zero-result message")
+                logger.info(f"[PMDA] {lang_label.upper()}搜索明确返回零结果，尝试下一个接口...")
 
         except Exception as e:
-            last_error = str(e)
+            last_error = "; ".join(filter(None, (last_error, f"{lang_label}: {type(e).__name__}: {e}")))
             logger.warning(f"[PMDA] {lang_label.upper()}搜索失败: {e}")
             continue
 
@@ -610,7 +611,7 @@ def _parse_pmda_results(html: str, search_url: str = "", drug_name: str = "") ->
             expanded_search_terms.add(alias.lower())
             expanded_search_terms.add(alias.lower().replace(" ", ""))
 
-    for href, title in links[:15]:
+    for href, title in links:
         title = title.strip()
         if len(title) < 5:
             continue

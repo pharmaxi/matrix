@@ -22,6 +22,7 @@ import os
 import uuid
 import time
 import logging
+import concurrent.futures
 
 from fastapi import APIRouter, Query, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
@@ -116,7 +117,7 @@ logger = logging.getLogger(__name__)
 PIPELINE_MAX_TIMEOUT = int(os.environ.get("PIPELINE_MAX_TIMEOUT", "180"))
 
 
-def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[str] = None, max_timeout: int = PIPELINE_MAX_TIMEOUT) -> dict:
+def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[str] = None, max_timeout: int = PIPELINE_MAX_TIMEOUT, dosage_form: str = "", specification: str = "") -> dict:
     """同步执行查询pipeline（在线程池中运行），带全局超时控制
 
     Args:
@@ -134,7 +135,10 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
     async def _run_with_timeout():
         """在超时限制内执行pipeline，超时返回部分结果"""
         loop = asyncio.get_event_loop()
-        pipeline_coro = run_query_pipeline(drug_name, task_id=task_id, selected_sources=selected_datasources)
+        pipeline_coro = run_query_pipeline(
+            drug_name, task_id=task_id, selected_sources=selected_datasources,
+            dosage_form=dosage_form, specification=specification,
+        )
         try:
             result = await asyncio.wait_for(pipeline_coro, timeout=max_timeout)
             return result, False
@@ -298,6 +302,8 @@ async def query_drug(req: QueryRequest):
         "status":   "PENDING",
         "message":  "任务已排队，等待执行",
         "drug_name": drug,
+        "dosage_form": req.dosage_form or "",
+        "specification": req.specification or "",
         "selected_datasources": selected_datasources,
         "result":   None,
         "created_at": time.time(),
@@ -340,7 +346,10 @@ async def query_drug(req: QueryRequest):
                 except Exception as update_err:
                     logger.error(f"[Query-Callback] ❌ 状态更新也失败: {type(update_err).__name__}: {update_err}", exc_info=True)
 
-    future = executor.submit(run_pipeline_sync, drug, task_id, selected_datasources)
+    future = executor.submit(
+        run_pipeline_sync, drug, task_id, selected_datasources,
+        dosage_form=req.dosage_form or "", specification=req.specification or "",
+    )
     future.add_done_callback(_on_pipeline_complete)
 
     logger.info(f"[Query-Submit] ✅ 任务已提交到线程池: task={task_id}, drug={drug}, sources={selected_datasources}")
@@ -515,7 +524,10 @@ async def query_advanced(req: QueryRequest):
 
     record_task_created()
     _, executor = _get_globals()
-    executor.submit(run_pipeline_sync, f"{drug}|{dosage_form}|{specification}", task_id)
+    executor.submit(
+        run_pipeline_sync, drug, task_id, req.selected_datasources,
+        dosage_form=dosage_form, specification=specification,
+    )
 
     return TaskResponse(
         task_id=task_id,

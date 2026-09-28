@@ -1,6 +1,6 @@
 """
 sources/ich_m13a.py
-数据源：ICH M13A 低风险豁免清单
+数据源：ICH M13A 通用指南（不进行品种豁免判定）
 
 v2.3 变化：PDF 解析改为调用 parser/pdf_parser.py（统一三级解析）
 
@@ -31,7 +31,6 @@ except ImportError:
 ICH_M13A_URLS = [
     "https://www.fda.gov/media/175305/download",  # FDA hosted（美国）
     "https://database.ich.org/sites/default/files/ICH_M13A_Step4_Final_Guideline_2024_0723.pdf",  # ICH Step4 Final（2024-07-23）
-    "https://database.ich.org/sites/default/files/2022-03/M13A_DraftGuideline_2022.pdf",  # 旧草案（备用）
 ]
 
 # ICH M13A PDF 是品种无关的通用文档，全量缓存，不按药名分目录
@@ -39,7 +38,8 @@ CACHE_FILE = Path(__file__).parent.parent / "cache" / "ich_m13a.pdf"
 
 
 # ============================================================
-# BCS 分类关键词（与 pdf_parser 解耦）
+# Legacy keyword exports, retained for API compatibility only. Never evidence
+# of a queried product's BCS class or eligibility for a biowaiver.
 # ============================================================
 
 BCS_CLASS_I_KEYWORDS = [
@@ -67,99 +67,30 @@ LOW_RISK_NEGATIVE_KEYWORDS = [
 
 
 def _is_low_risk_by_content(text: str, drug_name: str) -> dict:
-    """基于 PDF 全文内容判断是否属于 ICH M13A 低风险豁免范围。"""
+    """Record guideline mentions without inferring product-specific eligibility."""
     text_lower = text.lower()
-    drug_lower = drug_name.lower()
-
-    drug_name_variants = [
-        drug_lower,
-        drug_lower.replace(" ", ""),
-        drug_lower.replace("-", ""),
-    ]
-    drug_found = any(v in text_lower for v in drug_name_variants)
-
-    if not drug_found:
-        return {
-            "is_low_risk": False,
-            "is_bcs_1_or_3": None,
-            "confidence": "high",
-            "note": (
-                f"在 ICH M13A 原文中未找到「{drug_name}」。"
-                "该药品可能不在低风险豁免范围内，或尚未被 ICH M13A 覆盖。"
-            ),
-            "context": "",
-        }
-
-    idx = text_lower.find(drug_lower.replace(" ", ""))
-    if idx == -1:
-        for v in drug_name_variants:
-            idx = text_lower.find(v)
-            if idx != -1:
-                break
-
-    context = ""
-    if idx != -1:
-        context = text[max(0, idx - 150):idx + 300]
-
-    is_bcs_1 = any(kw in text_lower for kw in BCS_CLASS_I_KEYWORDS)
-    is_bcs_3 = any(kw in text_lower for kw in BCS_CLASS_III_KEYWORDS)
-    is_bcs_1_or_3 = is_bcs_1 or is_bcs_3
-
-    positive_count = sum(1 for kw in LOW_RISK_POSITIVE_KEYWORDS if kw in text_lower)
-    negative_count = sum(1 for kw in LOW_RISK_NEGATIVE_KEYWORDS if kw in text_lower)
-
-    context_lower = context.lower()
-    has_exclusion = any(kw in context_lower for kw in LOW_RISK_NEGATIVE_KEYWORDS)
-
-    if has_exclusion:
-        is_low_risk = False
-        confidence = "high"
-        note = (
-            f"在 ICH M13A 原文中找到「{drug_name}」，"
-            "但上下文含有排除条件（如窄治疗窗、BCS II类等），"
-            "不适用低风险豁免。"
-        )
-    elif positive_count > 0 and not (is_bcs_1 or is_bcs_3):
-        is_low_risk = True
-        confidence = "medium"
-        note = (
-            f"在 ICH M13A 原文中找到「{drug_name}」，"
-            "该药品可能在低风险豁免范围内，"
-            "建议进一步查阅原文确认适用条件。"
-        )
-    elif is_bcs_1_or_3:
-        is_low_risk = True
-        confidence = "high"
-        note = (
-            f"在 ICH M13A 原文中找到「{drug_name}」，"
-            f"该药品属于 BCS {'I' if is_bcs_1 else 'III'} 类，"
-            "符合 ICH M13A 低风险豁免条件。"
-        )
-    else:
-        is_low_risk = None
-        confidence = "low"
-        note = (
-            f"在 ICH M13A 原文中找到「{drug_name}」，"
-            "但无法明确判断低风险状态，"
-            "建议人工查阅原文：\n"
-            "https://database.ich.org/sites/default/files/2022-03/M13A_DraftGuideline_2022.pdf"
-        )
-
+    drug_lower = drug_name.lower().strip()
+    idx = text_lower.find(drug_lower) if drug_lower else -1
     return {
-        "is_low_risk": is_low_risk,
-        "is_bcs_1_or_3": is_bcs_1_or_3,
-        "bcs_class": "I" if is_bcs_1 else ("III" if is_bcs_3 else "unknown"),
-        "confidence": confidence,
-        "note": note,
-        "context": context,
-        "positive_keyword_hits": positive_count,
-        "negative_keyword_hits": negative_count,
+        "is_low_risk": None,
+        "is_bcs_1_or_3": None,
+        "bcs_class": "unknown",
+        "confidence": "none",
+        "assessment_status": "requires_product_evidence",
+        "drug_mentioned": idx >= 0,
+        "note": (
+            "ICH M13A 通用指南的药名或关键词检索不能判定本品的 BCS 分类、"
+            "低风险状态或 BE 豁免资格；药名未出现也不构成不适用证据。"
+            "需结合品种、剂型、给药途径、溶解性/渗透性/溶出等适用证据，"
+            "以及申报地区现行采用版本进行专业审阅。"
+        ),
+        "context": text[max(0, idx - 150):idx + 300] if idx >= 0 else "",
     }
 
 
 async def check_low_risk(drug_name: str) -> dict:
     """
-    检查某药品是否在 ICH M13A 低风险豁免清单中。
+    获取 ICH M13A 指南；品种适用性保留为待证据审阅。
     v2.3：PDF 解析委托给 pdf_parser.parse_pdf_bytes()（三级解析）
     """
     if not drug_name or not drug_name.strip():
@@ -248,7 +179,7 @@ async def check_low_risk(drug_name: str) -> dict:
             "note": (
                 f"ICH M13A PDF 无法下载（{last_error}），"
                 "请人工查阅：\n"
-                "https://database.ich.org/sites/default/files/2022-03/M13A_DraftGuideline_2022.pdf"
+                "https://database.ich.org/sites/default/files/ICH_M13A_Step4_Final_Guideline_2024_0723.pdf"
             ),
         }
         from .force_persist import force_persist as _fp_ich_dl
@@ -280,14 +211,14 @@ async def check_low_risk(drug_name: str) -> dict:
                 f"PDF 文本提取失败（正文长度仅 {len(text)} 字符）。"
                 "该 PDF 可能是扫描版，建议使用 MinerU OCR 解析，"
                 "或人工查阅：\n"
-                "https://database.ich.org/sites/default/files/2022-03/M13A_DraftGuideline_2022.pdf"
+                "https://database.ich.org/sites/default/files/ICH_M13A_Step4_Final_Guideline_2024_0723.pdf"
             ),
         }
         from .force_persist import force_persist as _fp_ich_pf
         _fp_ich_pf("ich_m13a", drug_name, parse_fail)
         return parse_fail
 
-    # Step 4：判断低风险
+    # Step 4：记录指南内容，禁止由关键词生成品种判定
     result = _is_low_risk_by_content(text, drug_name)
 
     success_result = {
