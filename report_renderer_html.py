@@ -1,10 +1,72 @@
 import logging
+import re
+from html import escape
 from pathlib import Path
 from typing import Optional
 
 from report_structure import SourceCitation
 
 logger = logging.getLogger(__name__)
+
+
+def _inline_markdown(text: str) -> str:
+    text = escape(text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
+    # Only HTTP(S) links are active; raw HTML from retrieved text stays escaped.
+    return re.sub(r"\[([^\]]+)\]\((https?://[^\s)]+)\)", r'<a href="\2">\1</a>', text)
+
+
+def _markdown_to_html(text: str) -> str:
+    """Render the report's Markdown subset without dropping plain-text content."""
+    from report_generator import _table_cells
+
+    lines = text.splitlines()
+    result = []
+    index = 0
+    in_code = False
+    code_lines = []
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if line.lstrip().startswith("```"):
+            if in_code:
+                result.append("<pre><code>" + escape("\n".join(code_lines)) + "</code></pre>")
+                code_lines = []
+            in_code = not in_code
+            continue
+        if in_code:
+            code_lines.append(line)
+            continue
+        if line.strip().startswith("|"):
+            table_lines = [line]
+            while index < len(lines) and lines[index].strip().startswith("|"):
+                table_lines.append(lines[index])
+                index += 1
+            cells = _table_cells(table_lines)
+            if cells:
+                result.append("<table>")
+                for row_index, row in enumerate(cells):
+                    tag = "th" if row_index == 0 else "td"
+                    result.append("<tr>" + "".join(f"<{tag}>{_inline_markdown(cell)}</{tag}>" for cell in row) + "</tr>")
+                result.append("</table>")
+            else:
+                result.extend(f"<p>{_inline_markdown(row)}</p>" for row in table_lines)
+            continue
+        heading = re.match(r"^(#{1,6})\s+(.*)", line)
+        if heading:
+            level = len(heading.group(1))
+            result.append(f"<h{level}>{_inline_markdown(heading.group(2))}</h{level}>")
+        elif re.match(r"^[-*_]{3,}$", line.strip()):
+            result.append("<hr>")
+        elif line.startswith(">"):
+            result.append(f"<blockquote>{_inline_markdown(line[1:].lstrip())}</blockquote>")
+        elif line.strip():
+            # Preserve list markers, explicit numbering and line boundaries.
+            result.append(f"<p>{_inline_markdown(line)}</p>")
+    if code_lines:
+        result.append("<pre><code>" + escape("\n".join(code_lines)) + "</code></pre>")
+    return "\n".join(result)
 
 _CSS_STYLES = """
 @page {
@@ -39,10 +101,10 @@ class HTMLReportRenderer:
         report_data: dict,
         citations: Optional[list[SourceCitation]] = None,
     ) -> str:
-        title = report_data.get("report_title", "仿制药生物等效性情报报告")
-        drug_name = report_data.get("drug_name", "")
-        generated_at = report_data.get("generated_at", "")
-        version = report_data.get("version", "")
+        title = escape(str(report_data.get("report_title", "仿制药生物等效性情报报告")))
+        drug_name = escape(str(report_data.get("drug_name", "")))
+        generated_at = escape(str(report_data.get("generated_at", "")))
+        version = escape(str(report_data.get("version", "")))
         chapters = report_data.get("chapters", [])
 
         html_parts = [
@@ -64,22 +126,24 @@ class HTMLReportRenderer:
             content = chapter.get("content", "")
             charts = chapter.get("charts", [])
 
-            html_parts.append(f"<h2>{num}. {ch_title}</h2>")
-            html_parts.append(content)
+            if ch_title:
+                chapter_heading = f"{num}. {ch_title}" if num != "" else str(ch_title)
+                html_parts.append(f"<h2>{escape(chapter_heading)}</h2>")
+            html_parts.append(_markdown_to_html(str(content)))
 
             for chart in charts:
                 img_data = chart.get("image_base64", "")
                 caption = chart.get("caption", "")
                 if img_data:
                     html_parts.append("<div class='chart-container'>")
-                    html_parts.append(f"<img src='data:image/png;base64,{img_data}' alt='{caption}'>")
-                    html_parts.append(f"<div class='chart-caption'>{caption}</div>")
+                    html_parts.append(f"<img src='data:image/png;base64,{escape(str(img_data))}' alt='{escape(str(caption))}'>")
+                    html_parts.append(f"<div class='chart-caption'>{escape(str(caption))}</div>")
                     html_parts.append("</div>")
 
         if citations:
             html_parts.append("<h2>来源标注</h2>")
             for cit in citations:
-                html_parts.append(f"<div class='citation'>{cit.to_markdown()}</div>")
+                html_parts.append(f"<div class='citation'>{escape(cit.to_markdown())}</div>")
 
         html_parts.extend(["</body>", "</html>"])
         return "\n".join(html_parts)

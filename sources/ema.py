@@ -23,7 +23,9 @@ import time
 import json
 import asyncio
 import logging
+import unicodedata
 import httpx
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 from datetime import datetime
@@ -91,11 +93,18 @@ class EMASource(BaseDataSource):
                 from .ema_mcp import query_ema_with_mcp
                 mcp_result = await query_ema_with_mcp(drug_name)
 
-                if mcp_result.get("status") == "success":
+                # Only the API fallback carries our per-product identity assessment.
+                # Native MCP payloads have no equivalent contract; recheck via JSON.
+                if (
+                    mcp_result.get("status") == "success"
+                    and mcp_result.get("identity_status") == "identity_confirmed"
+                    and mcp_result.get("epar_data", {}).get("source") == "api_fallback"
+                    and mcp_result.get("smpc_data", {}).get("source") == "api_fallback"
+                ):
                     logger.info(f"[EMA] ✅ MCP增强查询成功: {drug_name}")
                     return mcp_result
                 else:
-                    logger.info(f"[EMA] ℹ️ MCP查询无结果，降级到标准API")
+                    logger.info("[EMA] MCP未提供已确认的产品身份，使用标准API核验")
             except Exception as mcp_err:
                 logger.warning(f"[EMA] ⚠️ MCP增强失败，使用标准API: {type(mcp_err).__name__}: {mcp_err}")
 
@@ -215,10 +224,13 @@ class EMASource(BaseDataSource):
                 ),
                 "products": [],
                 "total_count": 0,
+                "candidate_products": [],
+                "candidate_count": 0,
+                "identity_status": "not_found",
                 "db_total_records": len(records),
             }
 
-        products = [_record_to_product(rec) for rec in matched]
+        products, candidates = _partition_products(matched)
 
         t_total = time.monotonic()
         print(f"[EMA] 找到 {len(products)} 个产品，开始并发下载 SmPC PDF（并发数: {_EMA_CONCURRENCY_LIMIT}）...")
@@ -293,11 +305,14 @@ class EMASource(BaseDataSource):
             "source": "EMA",
             "products": products,
             "total_count": len(products),
+            "candidate_products": candidates,
+            "candidate_count": len(candidates),
+            "identity_status": "identity_confirmed" if products else "candidate_only",
             "db_total_records": len(records),
             "note": (
-                f"EMA 中央数据库找到 {len(products)} 条「{drug_name}」相关记录。"
-                if len(products) > 0
-                else f"EMA 找到 {len(products)} 条记录"
+                f"EMA 中央数据库找到 {len(products)} 条成分身份已确认记录、"
+                f"{len(candidates)} 条待核验候选。候选不作为目标产品提取SmPC/PK；"
+                "成分匹配不确认剂型、规格、途径或BE等价性。"
             ),
         }
 
@@ -471,71 +486,146 @@ async def _get_ema_db() -> dict:
 # 药品记录匹配
 # ════════════════════════════════════════════════════════════════════
 
+def _normalize_name(name: str) -> str:
+    """Case/spacing only: retain complete multiword and stereochemical names."""
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
+
+
+# Explicit active-moiety aliases, not a general rule to remove salt/ester suffixes.
+# Sources and extension policy: docs/EMA_IDENTITY_MATCHING_20260928.md.
+_FORM_TO_MOIETY = {
+    "fluvastatin sodium": "fluvastatin",
+    "metformin hydrochloride": "metformin",
+    "atorvastatin calcium": "atorvastatin",
+    "amlodipine besylate": "amlodipine",
+    "amlodipine besilate": "amlodipine",
+    "dapagliflozin propanediol monohydrate": "dapagliflozin",
+}
+_FORM_SPELLINGS = {"amlodipine besylate": "amlodipine besilate"}
+_COMPONENT_SEPARATOR = re.compile(r"\s*(?:[/;+,\n]|\band\b)\s*", re.I)
+_QUERY_SUFFIX = re.compile(
+    r"\s+(?:extended-release|sustained-release|controlled-release|er|sr|cr|xl|"
+    r"tablets?|capsules?|缓释片|控释片|肠溶片|片剂|胶囊|注射液|"
+    r"\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|ml|%))$"
+)
+
+
+@dataclass(frozen=True)
+class _IngredientSet:
+    components: frozenset[str]  # Full normalized names, retaining salt/solvate forms.
+    moieties: frozenset[str]    # Exact members after explicit alias lookup only.
+    complete: bool             # Empty/malformed members cannot prove identity.
+
+
+def _ingredient_set(value: str, *, query: bool = False) -> _IngredientSet:
+    if not isinstance(value, str) or not value.strip():
+        return _IngredientSet(frozenset(), frozenset(), False)
+    parts = _COMPONENT_SEPARATOR.split(unicodedata.normalize("NFKC", value))
+    components = []
+    for part in parts:
+        name = _normalize_name(part)
+        if query:
+            while True:
+                cleaned = _QUERY_SUFFIX.sub("", name).strip()
+                if cleaned == name:
+                    break
+                name = cleaned
+        # Accept parentheses only for an explicitly known form.
+        unwrapped = re.sub(r"^(.+?)\s+\(([^()]+)\)$", r"\1 \2", name)
+        if unwrapped in _FORM_TO_MOIETY:
+            name = unwrapped
+        components.append(_FORM_SPELLINGS.get(name, name))
+    names = frozenset(n for n in components if n)
+    moieties = frozenset(_FORM_TO_MOIETY.get(n, n) for n in names)
+    return _IngredientSet(names, moieties, all(components) and len(names) == len(moieties))
+
+
 def _normalize_inn(name: str) -> str:
-    """
-    从药品名提取 INN（通用名）。
-    去掉盐形式、修饰词、剂型后缀。
-    """
-    n = name.lower().strip()
-    # 常见药物修饰词
-    for suffix in [
-        " sodium", " hydrochloride", " potassium", " calcium",
-        " besylate", " besilate", " maleate", " sulfate",
-        " extended-release", " sustained-release", " controlled-release",
-        " er ", " sr ", " cr ", " xl ", " cr ",
-        " 缓释片", " 控释片", " 肠溶片", " 片剂", " 胶囊", " 注射液",
-    ]:
-        n = n.replace(suffix, " ")
-    # 去掉数字规格（保留主要 INN 部分）
-    n = re.sub(r"\s*[\d\.]+\s*(?:mg|mcg|g|ml|%).*", "", n).strip()
-    # 取第一个词
-    return n.split()[0] if n.split() else n
+    """Normalize all query components; never truncate to the first word."""
+    return " / ".join(sorted(_ingredient_set(name, query=True).moieties))
 
 
 def _match_records(records: list[dict], drug_name: str) -> list[dict]:
+    """Return assessed copies: confirmed identities first, then retained candidates.
+
+    A matching INN/name cannot override a conflicting active_substance field.
+    Only complete ingredient-set equality can confirm a target combination.
     """
-    从 EMA 药品数据库中匹配目标药品。
-
-    匹配策略（按优先级）：
-      1. active_substance 字段精确包含 INN
-      2. name_of_medicine 字段模糊包含 drug_name
-      3. inn 字段包含 INN
-
-    Returns:
-        匹配的记录列表（可能多条，因为复方制剂也含该成分）
-    """
-    inn = _normalize_inn(drug_name)
-    drug_lower = drug_name.lower()
-    results: list[tuple[int, dict]] = []
-
-    for rec in records:
-        score = 0
-        ap = rec.get("active_substance", "") or ""
-        nm = rec.get("name_of_medicine", "") or ""
-        inn_rec = rec.get("inn", "") or ""
-
-        # 精确 INN 匹配（权重最高）
-        if inn in ap.lower():
-            score += 100
-        # 药品名包含搜索词
-        if drug_lower in nm.lower():
-            score += 50
-        if drug_lower in ap.lower():
-            score += 30
-        # inn 字段匹配
-        if inn in inn_rec.lower():
-            score += 10
-
-        if score > 0:
-            results.append((score, rec))
-
-    # 按分数降序，保留最高分记录（去混方干扰）
-    results.sort(key=lambda x: x[0], reverse=True)
-    if not results:
+    target = _ingredient_set(drug_name, query=True)
+    if not target.complete:
         return []
+    results = []
+    for rec in records:
+        fields = {
+            key: _ingredient_set(rec[key])
+            for key in ("active_substance", "inn")
+            if rec.get(key) is not None
+            and (not isinstance(rec[key], str) or rec[key].strip())
+        }
+        members = frozenset().union(*(f.moieties for f in fields.values()))
+        complete = bool(fields) and all(f.complete for f in fields.values())
+        consistent = all(f.moieties == members for f in fields.values())
+        name = _normalize_name(rec.get("name_of_medicine") or "")
+        name_hit = any(
+            re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", name)
+            for term in (" / ".join(sorted(target.components)), _normalize_inn(drug_name))
+        )
+        overlap = target.moieties & members
+        if not overlap and not name_hit:
+            continue
 
-    top_score = results[0][0]
-    return [rec for score, rec in results if score >= top_score * 0.6]
+        status, basis, score = "candidate", "product_name_only", 0
+        if fields:
+            if not complete:
+                basis = "incomplete_ingredients"
+            elif not consistent:
+                basis = "ingredient_conflict"
+            elif members == target.moieties:
+                # A salt-specific query needs explicit form evidence, preferring
+                # active_substance when available. A free moiety is insufficient.
+                forms = fields.get("active_substance", fields.get("inn")).components
+                requested_forms = target.components - target.moieties
+                if not requested_forms <= forms:
+                    basis, score = "salt_form_unconfirmed", 40
+                else:
+                    status = "identity_confirmed"
+                    basis = "exact" if forms == target.components else "salt_equivalent"
+                    score = 100 if basis == "exact" else 90
+            elif target.moieties < members:
+                basis, score = "combination_member", 30
+            else:
+                basis = "ingredient_conflict"
+
+        assessment = {
+            "status": status,
+            "basis": basis,
+            "scope": "active_ingredient_set",
+            "target_components": sorted(target.components),
+            "target_moieties": sorted(target.moieties),
+            "record_components": {key: sorted(f.components) for key, f in fields.items()},
+            "record_moieties": sorted(members),
+            "product_type": (
+                "unknown" if not complete or not consistent
+                else "combination" if len(members) > 1 else "single"
+            ),
+            "name_hit": bool(name_hit),
+        }
+        # Name similarity only breaks ties within an identity tier. No relative
+        # score cutoff: a strong single hit must not discard combination candidates.
+        results.append((status == "identity_confirmed", score + 5 * bool(name_hit),
+                        {**rec, "identity_match": assessment}))
+    results.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    return [rec for _, _, rec in results]
+
+
+def _partition_products(matched: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Keep candidate metadata out of the target-product/SmPC/PK path."""
+    products, candidates = [], []
+    for rec in matched:
+        product = _record_to_product(rec)
+        destination = products if product["identity_match"]["status"] == "identity_confirmed" else candidates
+        destination.append(product)
+    return products, candidates
 
 
 def _record_to_product(rec: dict) -> dict:
@@ -548,6 +638,8 @@ def _record_to_product(rec: dict) -> dict:
     return {
         "product_name": name_of_medicine,
         "active_substance": rec.get("active_substance", ""),
+        "inn": rec.get("inn", ""),
+        "identity_match": rec.get("identity_match", {"status": "unassessed"}),
         "ema_product_number": rec.get("ema_product_number", ""),
         "medicine_status": rec.get("medicine_status", ""),
         "therapeutic_area": rec.get("therapeutic_area_mesh", ""),

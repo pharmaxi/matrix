@@ -18,6 +18,8 @@ URL构造：
 import httpx
 import re
 import logging
+from html import unescape
+from urllib.parse import parse_qs, urlparse
 from typing import Optional
 import config
 
@@ -181,32 +183,29 @@ async def _find_setid(drug_name: str) -> str:
             retry_delays=STANDARD_RETRY_CONFIG.retry_delays,
         )
 
-        text_lower = html.lower()
-        drug_lower = drug_name.lower().replace("-", "").replace(" ", "")
+        drug_lower = re.sub(r"\s+", " ", drug_name.lower().replace("-", " ")).strip()
+        drug_pattern = re.compile(r"(?<!\w)" + re.escape(drug_lower) + r"(?!\w)")
+        # Match the actual label link text, never nearby query headings or a
+        # neighboring result. Nested spans are flattened before matching.
+        anchors = re.findall(r'<a\b[^>]*href\s*=\s*[\"\']([^\"\']+)[\"\'][^>]*>(.*?)</a\s*>', html, re.I | re.S)
+        for href, label_html in anchors:
+            setids = parse_qs(urlparse(unescape(href)).query).get("setid", [])
+            label = re.sub(r"\s+", " ", unescape(_strip_html(label_html)).lower().replace("-", " ")).strip()
+            if setids and drug_pattern.search(label):
+                return setids[0]
 
-        # 方法1：找 <a href="...?setid=xxx&...">drug_name</a>
-        # 匹配 setid=xxx 后跟 & 或 "
-        pattern1 = rf'href="[^"]*setid=([^"&]+)[^"]*"\s*[^>]*>\s*{re.escape(drug_name)}'
-        for match in re.finditer(pattern1, html, re.IGNORECASE):
-            return match.group(1)
-
-        # 方法2：找任意 setid=xxx 链接，drug_name 出现在链接文本附近
         setid_matches = list(re.finditer(r'setid=([^"&]+)', html))
-        for m in setid_matches:
-            setid = m.group(1)
-            # 截取 setid 周围 200 字符，检查是否含药名
-            start = max(0, m.start() - 100)
-            end = min(len(html), m.end() + 100)
-            snippet = html[start:end].lower()
-            if drug_lower in snippet.replace("-", "").replace(" ", ""):
-                return setid
-
-        # 方法3：直接取第一个 setid（兜底）
+        # Unmatched links are not evidence for the requested product. A changed
+        # page or block screen also cannot establish a negative search result.
         if setid_matches:
-            return setid_matches[0].group(1)
+            raise ValueError("DailyMed returned label links but none could be matched to the requested drug")
+        visible_text = _strip_html(html).lower()
+        if not any(marker in visible_text for marker in ("no results", "no matches", "0 results", "no labels found")):
+            raise ValueError("DailyMed search response has no recognizable results or explicit zero-result message")
 
     except Exception as e:
         logger.warning(f"[DailyMed] setid搜索失败: {type(e).__name__}: {e}")
+        raise
     return ""
 
 

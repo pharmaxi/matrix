@@ -52,7 +52,7 @@ from sources import (
     fda_drugs, fda_guidance, ema, pmda, nmpa, cde, pubmed, ich_m13a
 )
 from parser import label_parser, review_parser, clinical_parser
-from llm_integration import generate_report
+from llm_integration import generate_report, generate_dual_report
 from report_generator import save_report
 from drug_form_spec import (
     DrugQueryValidator,
@@ -465,7 +465,7 @@ def get_source_circuit_breaker(source_name: str) -> CircuitBreaker:
     return circuit_breaker_registry.get_or_create(source_name, cb_config)
 
 
-async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphore: asyncio.Semaphore = None, drug_name_cn: str = ""):
+async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphore: asyncio.Semaphore = None, drug_name_cn: str = "", dosage_form: str = "", specification: str = ""):
     """
     带并发限制、超时控制和熔断器保护的查询包装器（供 server.py 使用）。
 
@@ -478,7 +478,9 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
         查询结果或错误信息字典
     """
     cache_manager = get_cache_manager()
-    cache_key = f"query:{source_name}:{drug_name.lower()}"
+    cache_key = "query:v2:" + json.dumps([source_name, drug_name.strip().lower(), drug_name_cn, dosage_form, specification], ensure_ascii=False)
+    from main import prepare_source_query
+    query_fn = prepare_source_query(query_fn, dosage_form, specification)
 
     if cache_manager:
         cached_result, found = await cache_manager.get_async(cache_key)
@@ -520,13 +522,16 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                     query_fn(drug_name),
                     timeout=SERVER_QUERY_TIMEOUT
                 )
+            if not isinstance(result, dict) or result.get("status") not in ("success", "not_found", "partial"):
+                circuit_breaker._record_failure(RuntimeError("来源返回失败或未识别状态"))
+                return result if isinstance(result, dict) else {"status": "error", "error": "来源返回格式错误"}
             circuit_breaker._record_success()
             logger.debug(
                 f"数据源查询完成",
                 extra={"source": source_name, "drug_name": drug_name, "status": "success"}
             )
 
-            if cache_manager and result:
+            if cache_manager and result and result.get("status") in ("success", "not_found"):
                 await cache_manager.set_async(
                     cache_key,
                     result,
@@ -566,7 +571,7 @@ async def _check_llm_rate_limit(client_id: str) -> bool:
 
 
 # ── Pipeline 核心（同步封装）──────────────────────────
-def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[str] = None, drug_name_cn: str = "") -> dict:
+def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[str] = None, drug_name_cn: str = "", dosage_form: str = "", specification: str = "") -> dict:
     """
     同步执行完整的12数据源查询pipeline（在线程池中运行）
 
@@ -592,20 +597,23 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             _update_source_status(task_id, source_name, "running", message="查询中...")
 
             if ds_id in ("cde_reflisted", "cde_trials") and drug_name_cn:
-                result = await safe_server_query(source_name, query_fn, drug_name, semaphore, drug_name_cn=drug_name_cn)
+                result = await safe_server_query(source_name, query_fn, drug_name, semaphore, drug_name_cn=drug_name_cn, dosage_form=dosage_form, specification=specification)
             else:
-                result = await safe_server_query(source_name, query_fn, drug_name, semaphore)
+                result = await safe_server_query(source_name, query_fn, drug_name, semaphore, dosage_form=dosage_form, specification=specification)
 
             elapsed = time.time() - started_at
             status = result.get('status', 'unknown') if isinstance(result, dict) else 'error'
             raw_message = result.get('note', status) if isinstance(result, dict) else str(result)
 
-            if status == 'success' or (isinstance(result, dict) and 'data' in result):
+            if status == 'success':
                 final_status = "success"
                 message = f"完成 ({elapsed:.1f}s)"
             elif status == 'not_found':
                 final_status = "not_found"
                 message = "未找到相关数据"
+            elif status == 'partial':
+                final_status = "partial"
+                message = "部分获取；检索范围与缺口见报告"
             else:
                 final_status = "error"
                 message = f"查询失败: {raw_message}"
@@ -642,16 +650,16 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
 
         enabled_datasources = get_enabled_datasources()
         
-        # 根据 selected_datasources 过滤要执行的数据源
-        if selected_datasources is not None and len(selected_datasources) > 0:
-            all_enabled = enabled_datasources
-            enabled_datasources = [ds for ds in all_enabled if ds.get("result_key") in selected_datasources]
-            logger.info(f"[Pipeline-{task_id}] 🔍 过滤数据源: 选中={len(selected_datasources)}, 实际匹配={len(enabled_datasources)}")
-            
-            if len(enabled_datasources) == 0:
-                logger.warning(f"[Pipeline-{task_id}] ⚠️ 选中的数据源无一匹配有效ID: {selected_datasources}")
-                enabled_datasources = all_enabled  # 回退到全量
-        
+        if selected_datasources:
+            registry = {key: value for key, value in config.DATASOURCES_CONFIG.items()
+                        if value in enabled_datasources}
+            valid_ids = {name for key, ds in registry.items() for name in (key, ds.get("result_key")) if name}
+            unknown_ids = set(selected_datasources) - valid_ids
+            if unknown_ids:
+                raise ValueError("未知或未启用的数据源: " + ", ".join(sorted(unknown_ids)))
+            enabled_datasources = [ds for key, ds in registry.items()
+                                   if key in selected_datasources or ds.get("result_key") in selected_datasources]
+
         logger.info(f"[Pipeline-{task_id}] Querying {len(enabled_datasources)} datasources in parallel...")
 
         source_names = [ds_config["name"] for ds_config in enabled_datasources]
@@ -716,7 +724,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             if source_name in result_dict:
                 data[result_key] = result_dict[source_name]
             else:
-                data[result_key] = None
+                data[result_key] = {"status": "error", "error": "来源查询函数加载失败或未执行", "source": source_name}
 
         step_elapsed = time.time() - step_start
         logger.info(f"[Pipeline-{task_id}] All datasources completed in {step_elapsed:.1f}s")
@@ -725,145 +733,17 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         total_data_size = sum(len(json.dumps(v, default=str)) for v in result_dict.values() if isinstance(v, dict)) / 1024
         logger.info(f"[Pipeline-{task_id}] 📝 进入解析阶段 | 已收集数据源={success_count}/{len(enabled_datasources)} | 总数据量={total_data_size:.1f}KB")
 
-        logger.info(f"[Pipeline-{task_id}] 📍 进入严格模式 LLM 报告生成阶段（从 sources/ 读取数据）...")
-
-        tasks.update(task_id,
-            status="RUNNING",
-            message="正在解析文档并生成 AI 整合报告（严格模式）..."
-        )
-
-        llm_status = "未执行"
-        report_text = ""
-        template_report_text = ""
-        llm_result_info = {}
-        try:
-            provider_key_map = {
-                "minimax": config.MINIMAX_API_KEY,
-                "openai": config.OPENAI_API_KEY,
-                "anthropic": config.ANTHROPIC_API_KEY,
-                "deepseek": config.OPENAI_API_KEY_THIRD,
-                "siliconflow": config.OPENAI_API_KEY_THIRD,
-            }
-            api_key = provider_key_map.get(config.LLM_PROVIDER, "")
-            if config.ENABLE_LLM and config.LLM_PROVIDER and api_key:
-                if not await _check_llm_rate_limit(task_id):
-                    logger.warning(f"[Pipeline-{task_id}] ⚠️ LLM 速率限制触发，跳过 LLM 报告生成")
-                    llm_status = "跳过（LLM 速率限制）"
-                    parsed_data = {
-                          "fda":       label_parser.parse_fda_label(data.get("fda") or {}),
-                          "fda_guid":  data.get("fda_guid") or {},
-                          "ema":       label_parser.parse_ema_smpc(data.get("ema") or {}),
-                          "pmda":      label_parser.parse_pmda_if(data.get("pmda") or {}),
-                        "pubmed":    data.get("pubmed") or {},
-                        "ich_m13a":  data.get("ich_m13a") or {},
-                    }
-                    report_text = _build_plain_report(drug_name, parsed_data)
-                else:
-                    tasks.update(task_id,
-                        status="RUNNING",
-                        message="正在从本地 sources/ 读取数据并调用 LLM（严格模式）..."
-                    )
-                    llm_start = time.time()
-                    logger.info(
-                        f"[Pipeline-{task_id}] 🤖 严格模式 LLM 分析中... | "
-                        f"Provider={config.LLM_PROVIDER} | 数据来源=sources/ 目录"
-                    )
-                    
-                    llm_result = await llm_strict_report.generate_llm_report_strict(
-                        drug_name, task_id
-                    )
-                    
-                    llm_duration = time.time() - llm_start
-                    
-                    if llm_result.get("status") == "success":
-                        llm_status = "完成（严格模式）"
-                        
-                        report_path_llm = llm_result.get("report_path", "")
-                        if report_path_llm and Path(report_path_llm).exists():
-                            report_text = Path(report_path_llm).read_text(encoding='utf-8')
-                            logger.info(
-                                f"[Pipeline-{task_id}] 🤖 严格模式 LLM 完成 | "
-                                f"报告长度={llm_result.get('report_length', 0)}字符 | "
-                                f"耗时={llm_duration:.1f}s | Prompt长度={llm_result.get('prompt_length', 0)}字符 | "
-                                f"已解析文档={llm_result.get('parsed_documents', 0)}个 | "
-                                f"报告路径={report_path_llm}"
-                            )
-                        else:
-                            logger.warning(
-                                f"[Pipeline-{task_id}] ⚠️ 严格模式报告文件不存在: {report_path_llm}"
-                            )
-                            parsed_data = {
-                                  "fda":       label_parser.parse_fda_label(data.get("fda") or {}),
-                                  "fda_guid":  data.get("fda_guid") or {},
-                                  "ema":       label_parser.parse_ema_smpc(data.get("ema") or {}),
-                                  "pmda":      label_parser.parse_pmda_if(data.get("pmda") or {}),
-                                "pubmed":    data.get("pubmed") or {},
-                                "ich_m13a":  data.get("ich_m13a") or {},
-                            }
-                            report_text = await generate_report(drug_name, parsed_data)
-                            llm_status = "完成但严格模式报告缺失，已降级"
-                        
-                        llm_result_info = {
-                            "path": llm_result.get("report_path", ""),
-                            "raw_path": llm_result.get("raw_response_path", ""),
-                            "prompt_path": llm_result.get("prompt_path", ""),
-                            "size_kb": round(llm_result.get("report_length", 0) / 1024, 1),
-                            "generation_time": llm_result.get("duration_seconds", 0),
-                            "prompt_size_kb": round(llm_result.get("prompt_length", 0) / 1024, 1),
-                            "mode": "strict",
-                            "parsed_documents": llm_result.get("parsed_documents", 0),
-                        }
-                    else:
-                        error_msg = llm_result.get("error", "未知错误")
-                        logger.warning(
-                            f"[Pipeline-{task_id}] ⚠️ 严格模式失败，降级为普通模式: {error_msg}"
-                        )
-                        parsed_data = {
-                              "fda":       label_parser.parse_fda_label(data.get("fda") or {}),
-                              "fda_guid":  data.get("fda_guid") or {},
-                              "ema":       label_parser.parse_ema_smpc(data.get("ema") or {}),
-                              "pmda":      label_parser.parse_pmda_if(data.get("pmda") or {}),
-                            "pubmed":    data.get("pubmed") or {},
-                            "ich_m13a":  data.get("ich_m13a") or {},
-                        }
-                        report_text = await generate_report(drug_name, parsed_data)
-                        llm_duration = time.time() - llm_start
-                        llm_status = f"完成（降级模式：{str(error_msg)[:50]}）"
-                        llm_result_info = {"mode": "fallback", "reason": str(error_msg)[:100]}
-            else:
-                if not config.ENABLE_LLM:
-                    llm_status = "跳过（LLM 已禁用）"
-                else:
-                    llm_status = "跳过（未配置 API Key）"
-                parsed_data = {
-                      "fda":       label_parser.parse_fda_label(data.get("fda") or {}),
-                      "fda_guid":  data.get("fda_guid") or {},
-                      "ema":       label_parser.parse_ema_smpc(data.get("ema") or {}),
-                      "pmda":      label_parser.parse_pmda_if(data.get("pmda") or {}),
-                    "pubmed":    data.get("pubmed") or {},
-                    "ich_m13a":  data.get("ich_m13a") or {},
-                }
-                report_text = _build_plain_report(drug_name, parsed_data)
-        except Exception as e:
-            llm_status = f"失败：{e}"
-            logger.error(f"[Pipeline-{task_id}] ❌ LLM分析异常: {e}", exc_info=True)
-            parsed_data = {
-                  "fda":       label_parser.parse_fda_label(data.get("fda") or {}),
-                  "fda_guid":  data.get("fda_guid") or {},
-                  "ema":       label_parser.parse_ema_smpc(data.get("ema") or {}),
-                  "pmda":      label_parser.parse_pmda_if(data.get("pmda") or {}),
-                "pubmed":    data.get("pubmed") or {},
-                "ich_m13a":  data.get("ich_m13a") or {},
-            }
-            report_text = _build_plain_report(drug_name, parsed_data)
-
-        try:
-            from llm_integration import _build_template_report, _get_source_data
-            raw_data_wrapped = {"raw_data": data}
-            template_report_text = _build_template_report(drug_name, data, parsed_data)
-        except Exception as e:
-            logger.warning(f"[Pipeline-{task_id}] 模板报告生成失败: {e}")
-            template_report_text = ""
+        # Use this task's evidence for every report; shared per-drug files may be stale.
+        from main import parse_and_summarize
+        parsed_data = parse_and_summarize(data, drug_name)
+        tasks.update(task_id, status="RUNNING", message="正在核对资料并生成中文报告...")
+        allow_llm = await _check_llm_rate_limit(task_id) if config.ENABLE_LLM else False
+        dual_result = await generate_dual_report(drug_name, data, parsed_data, allow_llm=allow_llm)
+        template_report_text = dual_result["template_report"]
+        report_text = dual_result.get("llm_report") or template_report_text
+        llm_status = dual_result.get("llm_status", "unknown")
+        llm_result_info = {"mode": "task_evidence", "error": dual_result.get("llm_error")}
+        translation_audit = dual_result.get("translation_audit", {})
 
         tasks.update(task_id,
             status="RUNNING",
@@ -877,7 +757,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             save_result = save_dual_report(
                 drug_name,
                 template_report_text or report_text,
-                report_text if template_report_text else "",
+                dual_result.get("llm_report") or "",
                 data,
                 parsed_data,
             )
@@ -886,9 +766,13 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         except Exception as e:
             traceback.print_exc()
             try:
-                report_path = save_report(drug_name, report_text, parsed_data)
+                fallback_path, _ = save_report(drug_name, report_text, data, parsed_data)
+                report_path = str(fallback_path)
             except Exception as e2:
                 traceback.print_exc()
+
+        if not report_path or not Path(report_path).is_file():
+            raise RuntimeError("报告导出失败，任务未完成")
 
         final_result = {
             "task_id":       task_id,
@@ -899,7 +783,9 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             "llm_report":    llm_result_info,
             "report_path":   report_path,
             "llm_report_path": llm_report_path,
-            "report_text":   report_text[:50000] if report_text else "",
+            "report_text":   report_text if report_text else "",
+            "translation_audit": translation_audit,
+            "query_context": {"dosage_form": dosage_form, "specification": specification},
             "data":          data,
             "datasource_count": len(enabled_datasources),
             "total_time":    round(step_elapsed, 2),
@@ -2286,6 +2172,8 @@ Kubernetes 存活探针端点。
             "message":  "任务已排队，等待执行",
             "drug_name": drug,
             "selected_datasources": selected_datasources,
+            "dosage_form": req.dosage_form or "",
+            "specification": req.specification or "",
             "result":   None,
             "created_at": time.time(),
         }
@@ -2296,7 +2184,7 @@ Kubernetes 存活探针端点。
             "running"
         )
 
-        EXECUTOR.submit(run_pipeline_sync, drug, task_id, selected_datasources, drug_cn)
+        EXECUTOR.submit(run_pipeline_sync, drug, task_id, selected_datasources, drug_cn, req.dosage_form or "", req.specification or "")
 
         return TaskResponse(
             task_id=task_id,
@@ -2936,7 +2824,7 @@ Kubernetes 存活探针端点。
             "running"
         )
         
-        EXECUTOR.submit(run_pipeline_sync, drug, task_id)
+        EXECUTOR.submit(run_pipeline_sync, drug, task_id, None, "", dosage_form, specification)
         
         return TaskResponse(
             task_id=task_id,

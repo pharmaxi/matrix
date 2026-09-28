@@ -19,6 +19,7 @@ v2.7 更新：
 """
 
 import asyncio
+import inspect
 import json
 import logging
 import sys
@@ -204,6 +205,46 @@ def _update_source_status(
             },
             exc_info=True,
         )
+
+
+def prepare_source_query(query_fn, dosage_form: str = "", specification: str = ""):
+    """Pass supported product filters and disclose filters a source cannot apply.
+
+    A source's broad ingredient search must never be presented as confirmation
+    that its records match the requested dosage form or strength.
+    """
+    requested = {
+        key: value for key, value in {
+            "dosage_form": dosage_form, "specification": specification,
+        }.items() if value
+    }
+    try:
+        parameters = inspect.signature(query_fn).parameters
+    except (TypeError, ValueError):
+        parameters = {}
+    supported = {
+        key: value for key, value in requested.items()
+        if key in parameters and parameters[key].kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY,
+        )
+    }
+
+    async def query(drug_name: str, **kwargs):
+        result = await query_fn(drug_name, **kwargs, **supported)
+        if isinstance(result, dict):
+            result = dict(result)
+            result["query_context"] = {
+                "drug_name": drug_name,
+                "dosage_form": dosage_form,
+                "specification": specification,
+                "forwarded_filters": list(supported),
+                "unsupported_filters": [key for key in requested if key not in supported],
+                "product_match_verified": False,
+                "note": "剂型及规格匹配仍须核对原文；传递参数不代表已验证匹配。",
+            }
+        return result
+
+    return query
 
 
 async def query_with_retry(source_name: str, query_fn, drug_name: str, max_retries: int = 2):
@@ -569,17 +610,27 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
     set_log_context(drug_name=drug_name)
     logger.info("开始查询数据源", extra={"drug_name": drug_name})
 
-    # 根据selected_sources过滤要执行的数据源
-    if selected_sources is not None and len(selected_sources) > 0:
-        all_enabled = get_enabled_datasources()
-        sources_to_query = [ds for ds in all_enabled if ds.get("result_key") in selected_sources]
-        logger.info(f"[Pipeline] 过滤数据源: 选中={len(selected_sources)}, 实际匹配={len(sources_to_query)}")
+    # Config returns dictionaries; retain their registry IDs for function loading.
+    enabled_configs = get_enabled_datasources()
+    all_enabled = [
+        (ds_id, ds_config) for ds_id, ds_config in DATASOURCES_CONFIG.items()
+        if ds_config in enabled_configs
+    ]
+    all_enabled.sort(key=lambda item: item[1].get("order", 999))
 
-        if len(sources_to_query) == 0:
-            logger.warning(f"[Pipeline] ⚠️ 选中的数据源无一匹配有效ID: {selected_sources}")
-            sources_to_query = all_enabled  # 回退到全量
+    # Accept both public source IDs and the legacy result keys.
+    if selected_sources is not None and len(selected_sources) > 0:
+        valid_ids = {key for ds_id, ds in all_enabled for key in (ds_id, ds.get("result_key")) if key}
+        unknown_ids = set(selected_sources) - valid_ids
+        if unknown_ids:
+            raise ValueError(f"未知或未启用的数据源: {', '.join(sorted(unknown_ids))}")
+        sources_to_query = [
+            (ds_id, ds) for ds_id, ds in all_enabled
+            if ds_id in selected_sources or ds.get("result_key") in selected_sources
+        ]
+        logger.info(f"[Pipeline] 过滤数据源: 选中={len(selected_sources)}, 实际匹配={len(sources_to_query)}")
     else:
-        sources_to_query = get_enabled_datasources()
+        sources_to_query = all_enabled
         logger.info(f"[Pipeline] 使用全部启用的数据源: {len(sources_to_query)} 个")
 
     # 诊断模式检测（单数据源时启用详细日志）
@@ -595,7 +646,7 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
         try:
             query_fn = get_datasource_query_fn(ds_id)
             if query_fn:
-                ALL_SOURCES[source_name] = query_fn
+                ALL_SOURCES[source_name] = prepare_source_query(query_fn, dosage_form, specification)
                 logger.info(f"✓ Loaded datasource: {source_name} ({ds_id})")
             else:
                 logger.warning(f"⚠ Failed to load query function for: {ds_id}")
@@ -796,6 +847,19 @@ def parse_and_summarize(raw_data: dict, drug_name: str):
     调用各解析器，从原始数据中提取关键信息
     返回 dict：source_name -> structured_data
     """
+    # Pipeline/UI names and stored result keys are aliases, not new sources.
+    normalized = dict(raw_data)
+    for ds_id, ds in DATASOURCES_CONFIG.items():
+        module_key = ds["source_module"].rsplit(".", 1)[-1]
+        for alias in (module_key, ds_id, ds.get("result_key"), ds["name"]):
+            value = raw_data.get(alias)
+            if isinstance(value, dict):
+                if value.get("status") not in ("error", "not_found"):
+                    normalized[module_key] = value
+                else:
+                    normalized.pop(module_key, None)
+                break
+    raw_data = normalized
     parsed = {}
 
     # 各国原研药说明书解析
@@ -831,8 +895,8 @@ def parse_and_summarize(raw_data: dict, drug_name: str):
         parsed["pmda_if"] = label_parser.parse_pmda_if(raw_data["pmda"])
 
     # FDA/EMA Review 解析
-    if "fda_drugs" in raw_data and not isinstance(raw_data["fda_drugs"], Exception):
-        parsed["fda_review"] = review_parser.parse_fda_review(raw_data["fda_drugs"])
+    if "fda_review" in raw_data and not isinstance(raw_data["fda_review"], Exception):
+        parsed["fda_review"] = review_parser.parse_fda_review(raw_data["fda_review"])
 
     # 临床试验数据解析
     if "cde" in raw_data and not isinstance(raw_data["cde"], Exception):
@@ -1589,7 +1653,9 @@ async def main():
     print_step(4, 8, "参数验证通过")
 
     print_step(5, 8, "查询全球数据源")
-    raw_data = await run_query_pipeline(drug_name)
+    raw_data = await run_query_pipeline(
+        drug_name, dosage_form=dosage_form_name, specification=specification or "",
+    )
 
     print_step(6, 8, "解析各国药品文档")
     parsed_data = parse_and_summarize(raw_data, drug_name)

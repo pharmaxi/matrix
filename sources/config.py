@@ -1,6 +1,6 @@
 # Shim: sources.config 透传到项目根 config
 import sys
-import importlib
+import importlib.util
 from pathlib import Path
 
 _root_dir = str(Path(__file__).parent.parent)
