@@ -1,0 +1,1554 @@
+来源：https://www.bmj.com/content/389/bmj-2024-081477
+检索日期：2026-09-09
+
+SPIRIT 2025 statement: updated guideline for protocols of randomised trials - PMC
+
+      Skip to main content
+
+                        An official website of the United States government
+
+                    Here's how you know
+
+                    Here's how you know
+
+                            Official websites use .gov
+
+                            A
+                            .gov website belongs to an official
+                            government organization in the United States.
+
+                            Secure .gov websites use HTTPS
+
+                            A lock (
+
+                                    Lock
+
+                                    Locked padlock icon
+
+) or https:// means you've safely
+                                connected to the .gov website. Share sensitive
+                                information only on official, secure websites.
+
+                            Search
+
+                                Log in
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log out
+
+                        Search…
+
+                            Search NCBI
+
+            Primary site navigation
+
+                    Search
+
+                    Logged in as:
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log in
+
+Search PMC Full-Text Archive
+
+Search in PMC
+
+                                Journal List
+
+                                User Guide
+
+PERMALINK
+
+                  Copy
+
+    As a library, NLM provides access to scientific literature. Inclusion in an NLM database does not imply endorsement of, or agreement with,
+    the contents by NLM or the National Institutes of Health.
+
+    Learn more:
+    PMC Disclaimer
+    |
+
+        PMC Copyright Notice
+
+BMJ. 2025 Apr 28;389:e081477. doi: 10.1136/bmj-2024-081477
+
+Search in PMC
+
+Search in PubMed
+
+View in NLM Catalog
+
+Add to search
+
+SPIRIT 2025 statement: updated guideline for protocols of randomised trials
+
+An-Wen Chan
+
+An-Wen Chan
+
+1Department of Medicine, Women’s College Research Institute, University of Toronto, Toronto, ON, M5S 1B2, Canada
+
+professor
+
+Find articles by An-Wen Chan
+
+1,✉, Isabelle Boutron
+
+Isabelle Boutron
+
+2Université Paris Cité and Université Sorbonne Paris Nord, Inserm, INRAE, Centre for Research in Epidemiology and Statistics (CRESS), Paris, France
+
+3Centre d’Epidémiologie Clinique, Hôpital Hôtel Dieu, AP-HP, Paris, France
+
+professor
+
+Find articles by Isabelle Boutron
+
+2 ,3, Sally Hopewell
+
+Sally Hopewell
+
+4Oxford Clinical Trials Research Unit, Centre for Statistics in Medicine, University of Oxford, Oxford, UK
+
+professor
+
+Find articles by Sally Hopewell
+
+4, David Moher
+
+David Moher
+
+5Centre for Journalology, Clinical Epidemiology Programme, Ottawa Hospital Research Institute, Ottawa, ON, Canada
+
+professor
+
+Find articles by David Moher
+
+5, Kenneth F Schulz
+
+Kenneth F Schulz
+
+6Department of Obstetrics and Gynecology, School of Medicine, University of North Carolina at Chapel Hill, Chapel Hill, NC, USA
+
+professor
+
+Find articles by Kenneth F Schulz
+
+6, Gary S Collins
+
+Gary S Collins
+
+7UK EQUATOR Centre, Centre for Statistics in Medicine, University of Oxford, Oxford, UK
+
+professor
+
+Find articles by Gary S Collins
+
+7, Ruth Tunn
+
+Ruth Tunn
+
+4Oxford Clinical Trials Research Unit, Centre for Statistics in Medicine, University of Oxford, Oxford, UK
+
+research fellow
+
+Find articles by Ruth Tunn
+
+4, Rakesh Aggarwal
+
+Rakesh Aggarwal
+
+8Jawaharlal Institute of Postgraduate Medical Education and Research, Puducherry, India
+
+professor
+
+Find articles by Rakesh Aggarwal
+
+8, Michael Berkwits
+
+Michael Berkwits
+
+9Office of Science Dissemination, Centers for Disease Control and Prevention, Atlanta, GA, USA
+
+director
+
+Find articles by Michael Berkwits
+
+9, Jesse A Berlin
+
+Jesse A Berlin
+
+10Department of Biostatistics and Epidemiology, School of Public Health, Center for Pharmacoepidemiology and Treatment Science, Rutgers University, New Brunswick, NJ, USA
+
+11
+JAMA Network Open, Chicago, IL, USA
+
+professor
+
+Find articles by Jesse A Berlin
+
+10 ,11, Nita Bhandari
+
+Nita Bhandari
+
+12Centre for Health Research and Development, Society for Applied Studies, New Delhi, India
+
+senior scientist
+
+Find articles by Nita Bhandari
+
+12, Nancy J Butcher
+
+Nancy J Butcher
+
+13Child Health Evaluation Services, The Hospital for Sick Children Research Institute, Toronto, ON, Canada
+
+14Department of Psychiatry, University of Toronto, Toronto, ON, Canada
+
+professor
+
+Find articles by Nancy J Butcher
+
+13 ,14, Marion K Campbell
+
+Marion K Campbell
+
+15Aberdeen Centre for Evaluation, University of Aberdeen, Aberdeen, UK
+
+professor
+
+Find articles by Marion K Campbell
+
+15, Runcie C W Chidebe
+
+Runcie C W Chidebe
+
+16Project PINK BLUE - Health & Psychological Trust Centre, Utako, Abuja, Nigeria
+
+17Department of Sociology and Gerontology, Miami University, OH, USA
+
+researcher
+
+Find articles by Runcie C W Chidebe
+
+16 ,17, Diana R Elbourne
+
+Diana R Elbourne
+
+18Department of Medical Statistics, London School of Hygiene and Tropical Medicine, London, UK
+
+professor
+
+Find articles by Diana R Elbourne
+
+18, Andrew J Farmer
+
+Andrew J Farmer
+
+19Nuffield Department of Primary Care Health Sciences, University of Oxford, Oxford, UK
+
+professor
+
+Find articles by Andrew J Farmer
+
+19, Dean A Fergusson
+
+Dean A Fergusson
+
+20Ottawa Hospital Research Institute, Ottawa, ON, Canada
+
+professor
+
+Find articles by Dean A Fergusson
+
+20, Robert M Golub
+
+Robert M Golub
+
+21Department of Medicine, Northwestern University Feinberg School of Medicine, Chicago, IL, USA
+
+professor
+
+Find articles by Robert M Golub
+
+21, Steven N Goodman
+
+Steven N Goodman
+
+22Department of Epidemiology and Population Health, Stanford University, Palo Alto, CA, USA
+
+professor
+
+Find articles by Steven N Goodman
+
+22, Tammy C Hoffmann
+
+Tammy C Hoffmann
+
+23Institute for Evidence-Based Healthcare, Faculty of Health Sciences and Medicine, Bond University, University Drive, Robina, QLD, Australia
+
+professor
+
+Find articles by Tammy C Hoffmann
+
+23, John P A Ioannidis
+
+John P A Ioannidis
+
+24Departments of Medicine, of Epidemiology and Population Health, of Biomedical Data Science, and of Statistics, and Meta-Research Innovation Center at Stanford (METRICS), Stanford University, Stanford, CA, USA
+
+professor
+
+Find articles by John P A Ioannidis
+
+24, Brennan C Kahan
+
+Brennan C Kahan
+
+25MRC Clinical Trials Unit at University College London, London, UK
+
+principal research fellow
+
+Find articles by Brennan C Kahan
+
+25, Rachel L Knowles
+
+Rachel L Knowles
+
+26University College London, UCL Great Ormond Street Institute of Child Health, London, UK
+
+principal research fellow
+
+Find articles by Rachel L Knowles
+
+26, Sarah E Lamb
+
+Sarah E Lamb
+
+27NIHR Exeter Biomedical Research Centre, Faculty of Health and Life Sciences, University of Exeter, Exeter, UK
+
+professor
+
+Find articles by Sarah E Lamb
+
+27, Steff Lewis
+
+Steff Lewis
+
+28Edinburgh Clinical Trials Unit, Usher Institute-University of Edinburgh, Edinburgh BioQuarter, Edinburgh, UK
+
+professor
+
+Find articles by Steff Lewis
+
+28, Elizabeth Loder
+
+Elizabeth Loder
+
+29
+The BMJ, BMA House, London, UK
+
+30Harvard Medical School, Boston, MA, USA
+
+professor
+
+Find articles by Elizabeth Loder
+
+29 ,30, Martin Offringa
+
+Martin Offringa
+
+13Child Health Evaluation Services, The Hospital for Sick Children Research Institute, Toronto, ON, Canada
+
+professor
+
+Find articles by Martin Offringa
+
+13, Philippe Ravaud
+
+Philippe Ravaud
+
+31Université Paris Cité, Inserm, INRAE, Centre de Recherche Epidémiologie et Statistiques, Université Paris Cité, Paris, France
+
+professor
+
+Find articles by Philippe Ravaud
+
+31, Dawn P Richards
+
+Dawn P Richards
+
+32Clinical Trials Ontario, MaRS Centre, Toronto, ON, Canada
+
+director of patient and public engagement
+
+Find articles by Dawn P Richards
+
+32, Frank W Rockhold
+
+Frank W Rockhold
+
+33Duke Clinical Research Institute, Duke University Medical Center, Durham, NC, USA
+
+professor
+
+Find articles by Frank W Rockhold
+
+33, David L Schriger
+
+David L Schriger
+
+34Department of Emergency Medicine, University of California, Los Angeles, CA, USA
+
+professor
+
+Find articles by David L Schriger
+
+34, Nandi L Siegfried
+
+Nandi L Siegfried
+
+35South African Medical Research Council, Cape Town, South Africa
+
+professor
+
+Find articles by Nandi L Siegfried
+
+35, Sophie Staniszewska
+
+Sophie Staniszewska
+
+36Warwick Applied Health, Warwick Medical School, University of Warwick, Coventry, UK
+
+professor
+
+Find articles by Sophie Staniszewska
+
+36, Rod S Taylor
+
+Rod S Taylor
+
+37MRC/CSO Social and Public Health Sciences Unit & Robertson Centre for Biostatistics, Institute of Health and Wellbeing, University of Glasgow, Glasgow, UK
+
+professor
+
+Find articles by Rod S Taylor
+
+37, Lehana Thabane
+
+Lehana Thabane
+
+38Department of Health Research Methods Evidence and Impact, McMaster University, Hamilton, ON, Canada
+
+39St Joseph’s Healthcare Hamilton, Hamilton, ON, Canada
+
+professor
+
+Find articles by Lehana Thabane
+
+38 ,39, David J Torgerson
+
+David J Torgerson
+
+40York Trials Unit, Department of Health Sciences, University of York, York, UK
+
+professor
+
+Find articles by David J Torgerson
+
+40, Sunita Vohra
+
+Sunita Vohra
+
+41Faculty of Medicine and Dentistry, University of Alberta, Edmonton, AB, Canada
+
+professor
+
+Find articles by Sunita Vohra
+
+41, Ian R White
+
+Ian R White
+
+25MRC Clinical Trials Unit at University College London, London, UK
+
+professor
+
+Find articles by Ian R White
+
+25, Asbjørn Hróbjartsson
+
+Asbjørn Hróbjartsson
+
+42Centre for Evidence-Based Medicine Odense and Cochrane Denmark, Department of Clinical Research, University of Southern Denmark, Odense, Denmark
+
+43Open Patient data Explorative Network, Odense University Hospital, Odense, Denmark
+
+professor
+
+Find articles by Asbjørn Hróbjartsson
+
+42 ,43
+
+Author information
+
+Article notes
+
+Copyright and License information
+
+1Department of Medicine, Women’s College Research Institute, University of Toronto, Toronto, ON, M5S 1B2, Canada
+
+2Université Paris Cité and Université Sorbonne Paris Nord, Inserm, INRAE, Centre for Research in Epidemiology and Statistics (CRESS), Paris, France
+
+3Centre d’Epidémiologie Clinique, Hôpital Hôtel Dieu, AP-HP, Paris, France
+
+4Oxford Clinical Trials Research Unit, Centre for Statistics in Medicine, University of Oxford, Oxford, UK
+
+5Centre for Journalology, Clinical Epidemiology Programme, Ottawa Hospital Research Institute, Ottawa, ON, Canada
+
+6Department of Obstetrics and Gynecology, School of Medicine, University of North Carolina at Chapel Hill, Chapel Hill, NC, USA
+
+7UK EQUATOR Centre, Centre for Statistics in Medicine, University of Oxford, Oxford, UK
+
+8Jawaharlal Institute of Postgraduate Medical Education and Research, Puducherry, India
+
+9Office of Science Dissemination, Centers for Disease Control and Prevention, Atlanta, GA, USA
+
+10Department of Biostatistics and Epidemiology, School of Public Health, Center for Pharmacoepidemiology and Treatment Science, Rutgers University, New Brunswick, NJ, USA
+
+11
+JAMA Network Open, Chicago, IL, USA
+
+12Centre for Health Research and Development, Society for Applied Studies, New Delhi, India
+
+13Child Health Evaluation Services, The Hospital for Sick Children Research Institute, Toronto, ON, Canada
+
+14Department of Psychiatry, University of Toronto, Toronto, ON, Canada
+
+15Aberdeen Centre for Evaluation, University of Aberdeen, Aberdeen, UK
+
+16Project PINK BLUE - Health & Psychological Trust Centre, Utako, Abuja, Nigeria
+
+17Department of Sociology and Gerontology, Miami University, OH, USA
+
+18Department of Medical Statistics, London School of Hygiene and Tropical Medicine, London, UK
+
+19Nuffield Department of Primary Care Health Sciences, University of Oxford, Oxford, UK
+
+20Ottawa Hospital Research Institute, Ottawa, ON, Canada
+
+21Department of Medicine, Northwestern University Feinberg School of Medicine, Chicago, IL, USA
+
+22Department of Epidemiology and Population Health, Stanford University, Palo Alto, CA, USA
+
+23Institute for Evidence-Based Healthcare, Faculty of Health Sciences and Medicine, Bond University, University Drive, Robina, QLD, Australia
+
+24Departments of Medicine, of Epidemiology and Population Health, of Biomedical Data Science, and of Statistics, and Meta-Research Innovation Center at Stanford (METRICS), Stanford University, Stanford, CA, USA
+
+25MRC Clinical Trials Unit at University College London, London, UK
+
+26University College London, UCL Great Ormond Street Institute of Child Health, London, UK
+
+27NIHR Exeter Biomedical Research Centre, Faculty of Health and Life Sciences, University of Exeter, Exeter, UK
+
+28Edinburgh Clinical Trials Unit, Usher Institute-University of Edinburgh, Edinburgh BioQuarter, Edinburgh, UK
+
+29
+The BMJ, BMA House, London, UK
+
+30Harvard Medical School, Boston, MA, USA
+
+31Université Paris Cité, Inserm, INRAE, Centre de Recherche Epidémiologie et Statistiques, Université Paris Cité, Paris, France
+
+32Clinical Trials Ontario, MaRS Centre, Toronto, ON, Canada
+
+33Duke Clinical Research Institute, Duke University Medical Center, Durham, NC, USA
+
+34Department of Emergency Medicine, University of California, Los Angeles, CA, USA
+
+35South African Medical Research Council, Cape Town, South Africa
+
+36Warwick Applied Health, Warwick Medical School, University of Warwick, Coventry, UK
+
+37MRC/CSO Social and Public Health Sciences Unit & Robertson Centre for Biostatistics, Institute of Health and Wellbeing, University of Glasgow, Glasgow, UK
+
+38Department of Health Research Methods Evidence and Impact, McMaster University, Hamilton, ON, Canada
+
+39St Joseph’s Healthcare Hamilton, Hamilton, ON, Canada
+
+40York Trials Unit, Department of Health Sciences, University of York, York, UK
+
+41Faculty of Medicine and Dentistry, University of Alberta, Edmonton, AB, Canada
+
+42Centre for Evidence-Based Medicine Odense and Cochrane Denmark, Department of Clinical Research, University of Southern Denmark, Odense, Denmark
+
+43Open Patient data Explorative Network, Odense University Hospital, Odense, Denmark
+
+✉
+Correspondence to: A-W Chan anwen.chan@utoronto.ca
+
+✉
+Corresponding author.
+
+Roles
+
+An-Wen Chan: professor
+
+Isabelle Boutron: professor
+
+Sally Hopewell: professor
+
+David Moher: professor
+
+Kenneth F Schulz: professor
+
+Gary S Collins: professor
+
+Ruth Tunn: research fellow
+
+Rakesh Aggarwal: professor
+
+Michael Berkwits: director
+
+Jesse A Berlin: professor
+
+Nita Bhandari: senior scientist
+
+Nancy J Butcher: professor
+
+Marion K Campbell: professor
+
+Runcie C W Chidebe: researcher
+
+Diana R Elbourne: professor
+
+Andrew J Farmer: professor
+
+Dean A Fergusson: professor
+
+Robert M Golub: professor
+
+Steven N Goodman: professor
+
+Tammy C Hoffmann: professor
+
+John P A Ioannidis: professor
+
+Brennan C Kahan: principal research fellow
+
+Rachel L Knowles: principal research fellow
+
+Sarah E Lamb: professor
+
+Steff Lewis: professor
+
+Elizabeth Loder: professor
+
+Martin Offringa: professor
+
+Philippe Ravaud: professor
+
+Dawn P Richards: director of patient and public engagement
+
+Frank W Rockhold: professor
+
+David L Schriger: professor
+
+Nandi L Siegfried: professor
+
+Sophie Staniszewska: professor
+
+Rod S Taylor: professor
+
+Lehana Thabane: professor
+
+David J Torgerson: professor
+
+Sunita Vohra: professor
+
+Ian R White: professor
+
+Asbjørn Hróbjartsson: professor
+
+Accepted 2025 Jan 31; Collection date 2025.
+
+© Author(s) (or their employer(s)) 2019. Re-use permitted under CC BY. No commercial re-use. See rights and permissions. Published by BMJ.
+
+This is an Open Access article distributed in accordance with the terms of the Creative Commons Attribution (CC BY 4.0) license, which permits others to distribute, remix, adapt and build upon this work, for commercial use, provided the original work is properly cited. See: http://creativecommons.org/licenses/by/4.0/.
+
+PMC Copyright notice
+
+PMCID: PMC12035670  PMID: 40294953
+
+See "SPIRIT 2025 explanation and elaboration: updated guideline for protocols of randomised trials", e081660.
+
+Abstract
+
+Importance
+
+The protocol of a randomised trial is the foundation for study planning, conduct, reporting, and external review. However, trial protocols vary in their completeness and often do not address key elements of design and conduct. The SPIRIT (Standard Protocol Items: Recommendations for Interventional Trials) statement was first published in 2013 as guidance to improve the completeness of trial protocols. Periodic updates incorporating the latest evidence and best practices are needed to ensure that the guidance remains relevant to users.
+Objective
+
+To systematically update the SPIRIT recommendations for minimum items to address in the protocol of a randomised trial.
+Design
+
+We completed a scoping review and developed a project specific database of empirical and theoretical evidence to generate a list of potential changes to the SPIRIT 2013 checklist. The list was enriched with recommendations provided by lead authors of existing SPIRIT/CONSORT (Consolidated Standards of Reporting Trials) extensions (Harms, Outcomes, Non-pharmacological Treatment) and other reporting guidelines (TIDieR). The potential modifications were rated in a three-round Delphi survey followed by a consensus meeting.
+Findings
+
+Overall, 317 individuals participated in the Delphi consensus process and 30 experts attended the consensus meeting. The process led to the addition of two new protocol items, revision to five items, deletion/merger of five items, and integration of key items from other relevant reporting guidelines. Notable changes include a new open science section, additional emphasis on the assessment of harms and description of interventions and comparators, and a new item on how patients and the public will be involved in trial design, conduct, and reporting. The updated SPIRIT 2025 statement consists of an evidence based checklist of 34 minimum items to address in a trial protocol, along with a diagram illustrating the schedule of enrolment, interventions, and assessments for trial participants. To facilitate implementation, we also developed an expanded version of the SPIRIT 2025 checklist and an accompanying explanation and elaboration document.
+Conclusions and relevance
+
+Widespread endorsement and adherence to the updated SPIRIT 2025 statement have the potential to enhance the transparency and completeness of trial protocols for the benefit of investigators, trial participants, patients, funders, research ethics committees, journals, trial registries, policymakers, regulators, and other reviewers.
+Introduction
+
+“Readers should not have to infer what was probably done; they should be told explicitly.” Douglas G Altman 1
+
+Robustly designed, properly conducted, and fully reported randomised trials underpin evidence based practice and policy. As the most important record of planned methods and conduct, a well written protocol has a key role in promoting consistent and rigorous execution by the trial team. The protocol also serves as the basis for oversight and review of scientific, ethical, safety, and operational issues by funders, regulators, research ethics committees/institutional review boards (REC/IRB), journal editors, researchers, patients, and the public.2
+3
+4
+5
+6
+7
+8
+9 After trial completion, the protocol is essential for understanding and interpreting the results.
+
+Despite the central role of protocols, there is substantial variation in the completeness of protocol content.10
+11 Many trial protocols do not adequately describe important elements including the primary outcomes, treatment allocation methods, use of blinding, measurement of adverse events, sample size calculations, data analysis methods, dissemination policies, and roles of sponsors and investigators in trial design.10
+11
+12 Gaps in protocol content can lead to avoidable protocol amendments,13 inconsistent or poor trial conduct, and lack of transparency in terms of what was planned and implemented.
+
+In response to these protocol deficiencies, the SPIRIT (Standard Protocol Items: Recommendations for Interventional Trials) guidance was first published in 2013.14
+15 Aligned with the CONSORT (Consolidated Standards of Reporting Trials) guidance for reporting completed trials,16 the international SPIRIT initiative aims to improve the completeness of trial protocols by producing evidence based recommendations for a minimum set of items to be addressed in protocols. The SPIRIT 2013 guidance has been translated into seven languages and is widely endorsed by national funders, research organisations, over 150 medical journals, and the World Association of Medical Editors.
+
+In January 2020, the SPIRIT and CONSORT executive groups held a joint meeting in Oxford, UK, to discuss strategic planning. There was broad recognition of the need to update both checklists to reflect the evolving trials environment and methodological advancements, including the growing international support for improved research transparency, accessibility, and reproducibility (collectively referred to as open science)17 as well as greater patient and public involvement in research.
+
+As the SPIRIT 2013 and CONSORT 2010 statements were conceptually linked with overlapping content and implementation strategies, the two groups decided to merge into the joint SPIRIT-CONSORT executive group and to update both checklists simultaneously. The joint update was an opportunity to further align the checklists and provide consistent guidance in the reporting of trial design, conduct, and analysis—from study conception to the publication of results. Harmonising the reporting recommendations could help improve usability and adherence.18 Here, we introduce the updated SPIRIT 2025 statement; the CONSORT 2025 statement is published separately.16
+
+Summary points.
+
+A complete, transparent, and accessible protocol is critical for the planning, conduct, reporting, and external review of randomised trials
+
+The SPIRIT (Standard Protocol Items: Recommendations for Interventional Trials) 2025 statement provides guidance on items to address in trial protocols, reflecting methodological advances and feedback from users
+
+The SPIRIT 2025 statement consists of a checklist of 34 minimum items; a diagram illustrating the schedule of enrolment, interventions, and assessments; and an expanded checklist that details the critical elements of each checklist item
+
+Research teams, sponsors, editors, funders, and research ethics committees/institutional review boards should use and endorse SPIRIT 2025 to promote transparent protocol content
+
+Methods
+
+The methods have been detailed elsewhere.19
+20 In brief, we followed the EQUATOR Network guidance for developers of health research guidelines.21 We first conducted a scoping review of the literature from 2013 to 2022 to identify published comments suggesting modifications or reflecting on the strengths and challenges of SPIRIT 2013; these findings have been published separately.22 We also conducted a broader search for empirical and theoretical evidence published from 2013 to 2024 that was relevant to SPIRIT and risk of bias in randomised trials, producing the SPIRIT-CONSORT Evidence Bibliographic database.23 The evidence identified in the literature was combined with recommendations provided by the lead authors of key SPIRIT and CONSORT extensions (Harms,24 Outcomes,25 Non-pharmacological Treatment26), and the Template for Intervention Description and Replication (TIDieR),27 along with user feedback.
+
+Based on the gathered evidence, a preliminary list of five potential additions to the SPIRIT 2013 checklist was created for review in an international, three-round online Delphi survey. A total of 317 participants were recruited through professional research networks, societies, and the project website. Participants represented a broad range of roles in clinical trials, including statisticians/methodologists/epidemiologists (n=198), trial investigators (n=73), systematic reviewers/guideline developers (n=73), clinicians (n=58), journal editors (n=47), and patients and members of the public (n=17) (numbers are not mutually exclusive). During each survey round, participants rated the importance of modifications on a five-point Likert scale and provided comments or suggestions for additional items. A high level of agreement was defined by at least 80% of respondents rating the importance of a proposed modification as high (score of 4 or 5) or low (score of 1 or 2).
+
+The Delphi survey results were then discussed at a two-day online consensus meeting in March 2023, attended by 30 invited international experts representing a range of relevant groups. Meeting participants discussed potential new and modified SPIRIT checklist items, with anonymous polling of participants in cases of ongoing disagreement.
+
+The executive group met in person in April 2023 to develop a draft checklist based on the consensus meeting discussion. After a further round of review by consensus meeting participants, the executive group finalised the SPIRIT 2025 statement.
+Updated SPIRIT 2025 statement
+
+The SPIRIT 2025 statement comprises a checklist of 34 minimum protocol items (table 1) and a diagram illustrating the schedule of enrolment, interventions, and assessments (fig 1). An accompanying SPIRIT 2025 explanation and elaboration document provides background and context for each checklist item along with examples of good reporting.28 We strongly recommend that the SPIRIT 2025 explanation and elaboration document be used routinely alongside the SPIRIT 2025 statement to facilitate better understanding of and adherence to the checklist items.
+
+Table 1.
+
+SPIRIT 2025 checklist of items to address in a randomised trial protocol
+
+Section/topic
+No
+SPIRIT 2025 checklist item description
+
+Administrative information
+
+Title and structured summary
+1a
+Title stating the trial design, population, and interventions, with identification as a protocol
+
+1b
+Structured summary of trial design and methods, including items from the World Health Organization Trial Registration Data Set
+
+Protocol version
+2
+Version date and identifier
+
+Roles and responsibilities
+3a
+Names, affiliations, and roles of protocol contributors
+
+3b
+Name and contact information for the trial sponsor
+
+3c
+Role of trial sponsor and funders in design, conduct, analysis, and reporting of trial; including any authority over these activities
+
+3d
+Composition, roles, and responsibilities of the coordinating site, steering committee, endpoint adjudication committee, data management team, and other individuals or groups overseeing the trial, if applicable
+
+Open science
+
+Trial registration
+4
+Name of trial registry, identifying number (with URL), and date of registration. If not yet registered, name of intended registry
+
+Protocol and statistical analysis plan
+5
+Where the trial protocol and statistical analysis plan can be accessed
+
+Data sharing
+6
+Where and how the individual de-identified participant data (including data dictionary), statistical code, and any other materials will be accessible
+
+Funding and conflicts of interest
+7a
+Sources of funding and other support (eg, supply of drugs)
+
+7b
+Financial and other conflicts of interest for principal investigators and steering committee members
+
+Dissemination policy
+8
+Plans to communicate trial results to participants, healthcare professionals, the public, and other relevant groups (eg, reporting in trial registry, plain language summary, publication)
+
+Introduction
+
+Background and rationale
+9a
+Scientific background and rationale, including summary of relevant studies (published and unpublished) examining benefits and harms for each intervention
+
+9b
+Explanation for choice of comparator
+
+Objectives
+10
+Specific objectives related to benefits and harms
+
+Methods: Patient and public involvement, trial design
+
+Patient and public involvement
+11
+Details of, or plans for, patient or public involvement in the design, conduct, and reporting of the trial
+
+Trial design
+12
+Description of trial design including type of trial (eg, parallel group, crossover), allocation ratio, and framework (eg, superiority, equivalence, non-inferiority, exploratory)
+
+Methods: Participants, interventions, and outcomes
+
+Trial setting
+13
+Settings (eg, community, hospital) and locations (eg, countries, sites) where the trial will be conducted
+
+Eligibility criteria
+14a
+Eligibility criteria for participants
+
+14b
+If applicable, eligibility criteria for sites and for individuals who will deliver the interventions (eg, surgeons, physiotherapists)
+
+Intervention and comparator
+15a
+Intervention and comparator with sufficient details to allow replication including how, when, and by whom they will be administered. If relevant, where additional materials describing the intervention and comparator (eg, intervention manual) can be accessed
+
+15b
+Criteria for discontinuing or modifying allocated intervention/comparator for a trial participant (eg, drug dose change in response to harms, participant request, or improving/worsening disease)
+
+15c
+Strategies to improve adherence to intervention/comparator protocols, if applicable, and any procedures for monitoring adherence (eg, drug tablet return, sessions attended)
+
+15d
+Concomitant care that is permitted or prohibited during the trial
+
+Outcomes
+16
+Primary and secondary outcomes, including the specific measurement variable (eg, systolic blood pressure), analysis metric (eg, change from baseline, final value, time to event), method of aggregation (eg, median, proportion), and time point for each outcome
+
+Harms
+17
+How harms are defined and will be assessed (eg, systematically, non-systematically)
+
+Participant timeline
+18
+Time schedule of enrolment, interventions (including any run-ins and washouts), assessments, and visits for participants. A schematic diagram is highly recommended (see fig 1)
+
+Sample size
+19
+How sample size was determined, including all assumptions supporting the sample size calculation
+
+Recruitment
+20
+Strategies for achieving adequate participant enrolment to reach target sample size
+
+Methods: Assignment of interventions
+
+Randomisation:
+
+Sequence generation
+21a
+Who will generate the random allocation sequence and the method used
+
+21b
+Type of randomisation (simple or restricted) and details of any factors for stratification. To reduce predictability of a random sequence, other details of any planned restriction (eg, blocking) should be provided in a separate document that is unavailable to those who enrol participants or assign interventions
+
+Allocation concealment mechanism
+22
+Mechanism used to implement the random allocation sequence (eg, central computer/telephone; sequentially numbered, opaque, sealed containers), describing any steps to conceal the sequence until interventions are assigned
+
+Implementation
+23
+Whether the personnel who will enrol and those who will assign participants to the interventions will have access to the random allocation sequence
+
+Blinding
+24a
+Who will be blinded after assignment to interventions (eg, participants, care providers, outcome assessors, data analysts)
+
+24b
+If blinded, how blinding will be achieved and description of the similarity of interventions
+
+24c
+If blinded, circumstances under which unblinding is permissible, and procedure for revealing a participant’s allocated intervention during the trial
+
+Methods: Data collection, management, and analysis
+
+Data collection methods
+25a
+Plans for assessment and collection of trial data, including any related processes to promote data quality (eg, duplicate measurements, training of assessors) and a description of trial instruments (eg, questionnaires, laboratory tests) along with their reliability and validity, if known. Reference to where data collection forms can be accessed, if not in the protocol
+
+25b
+Plans to promote participant retention and complete follow-up, including list of any outcome data to be collected for participants who discontinue or deviate from intervention protocols
+
+Data management
+26
+Plans for data entry, coding, security, and storage, including any related processes to promote data quality (eg, double data entry; range checks for data values). Reference to where details of data management procedures can be accessed, if not in the protocol
+
+Statistical methods
+27a
+Statistical methods used to compare groups for primary and secondary outcomes, including harms
+
+27b
+Definition of who will be included in each analysis (eg, all randomised participants), and in which group
+
+27c
+How missing data will be handled in the analysis
+
+27d
+Methods for any additional analyses (eg, subgroup and sensitivity analyses)
+
+Methods: Monitoring
+
+Data monitoring committee
+28a
+Composition of data monitoring committee (DMC); summary of its role and reporting structure; statement of whether it is independent from the sponsor and funder; conflicts of interest and reference to where further details about its charter can be found, if not in the protocol. Alternatively, an explanation of why a DMC is not needed
+
+28b
+Explanation of any interim analyses and stopping guidelines, including who will have access to these interim results and make the final decision to terminate the trial
+
+Trial monitoring
+29
+Frequency and procedures for monitoring trial conduct. If there is no monitoring, give explanation
+
+Ethics
+
+Research ethics approval
+30
+Plans for seeking research ethics committee/institutional review board approval
+
+Protocol amendments
+31
+Plans for communicating important protocol modifications to relevant parties
+
+Consent or assent
+32a
+Who will obtain informed consent or assent from potential trial participants or authorised proxies, and how
+
+32b
+Additional consent provisions for collection and use of participant data and biological specimens in ancillary studies, if applicable
+
+Confidentiality
+33
+How personal information about potential and enrolled participants will be collected, shared, and maintained in order to protect confidentiality before, during, and after the trial
+
+Ancillary and post-trial care
+34
+Provisions, if any, for ancillary and post-trial care, and for compensation to those who suffer harm from trial participation
+
+Open in a new tab
+
+SPIRIT=Standard Protocol Items: Recommendations for Interventional Trials.
+Fig 1.
+
+Open in a new tab
+
+SPIRIT 2025 diagram of the schedule of enrolment, interventions, and assessments. Recommended content can be displayed using various schematic formats. *List target time points and acceptable time windows in this row (eg, 30±3 days). †Arrow indicates continuous delivery of intervention (eg, drug). ‡Example illustrates delivery of comparator at discrete time points (eg, psychotherapy)
+To present the recommendations in diverse formats, we also developed an expanded version of the SPIRIT 2025 checklist with bullet points of key issues to consider for each item (appendix 1), as done with other initiatives.29
+30
+31 The expanded checklist comprises an abridged version of elements presented in the SPIRIT 2025 explanation and elaboration document,28 with examples and references removed.
+Main changes
+
+Substantive changes made in this update are detailed in box 1. We added two new checklist items, revised the content of five items, deleted three items, merged two items, and integrated key items from CONSORT Harms 2022,24 SPIRIT-Outcomes 2022,25 and TIDieR27 into the main checklist and explanatory document. We also restructured the SPIRIT checklist and created a new open science section consolidating items critical to promoting access to information about trial methods and results, including trial registration; sharing of the full protocol, statistical analysis plan, and de-identified participant level data; and disclosure of funding sources and conflicts of interest. We have also harmonised the wording between SPIRIT and CONSORT checklist items and clarified the wording of some items. A comparison of the SPIRIT 2025 and 2013 checklists is available in appendix 2.
+
+Box 1. Summary of main changes in SPIRIT 2025.
+Addition of new checklist items:
+
+Item 11: added item on how patients and the public are involved in the design, conduct, and reporting of the trial
+
+Item 29: added item on trial monitoring (replaces prior item on auditing)
+Revised content of checklist items
+
+Item 4: revised item to include date of trial registration
+
+Item 5: revised item to include where the statistical analysis plan can be accessed in addition to the trial protocol (previously covered under item on statistical methods)
+
+Item 7b: revised item to include financial and other conflicts of interest of steering committee members
+
+Item 24a/24b: split item into separate sub-items covering (a) who will be blinded and (b) how, and revised to include description of the similarity of interventions
+
+Item 27d: revised to refer to sensitivity analyses
+Deletion/merger of checklist items
+
+Deleted item on auditing (replaced with trial monitoring)
+
+Deleted appendix items:
+
+Informed consent materials
+
+Biological specimens
+
+Merged item on access to data for trial investigators with item on data management (item 26)
+
+Merged item on authorship eligibility guidelines and use of professional writers with item on dissemination policy (item 8)
+Integration of checklist items from CONSORT Harms 2022 and TIDieR
+
+Revised items to emphasise reporting of harms (items 10, 17, 27a)24 and to call for additional details relating to interventions and comparators (item 15a)27
+Structure and organisation of checklist items
+
+Created a new section on open science that includes trial registration (item 4), access to the trial protocol and statistical analysis plan (item 5), plans for sharing de-identified participant level data (item 6), funding and conflicts of interest (item 7), and plans for dissemination of trial results (item 8)
+
+Item 14a/b: split item into separate sub-items covering eligibility criteria for (a) participants and (b) sites and personnel
+
+Item 27b/27c: split item into separate sub-items covering the analysis population and methods for handling missing data
+
+Aligned wording of SPIRIT checklist items with that of CONSORT checklist items, and vice versa
+
+Clarified and simplified wording of some items.
+
+CONSORT=Consolidated Standards of Reporting Trials; SPIRIT=Standard Protocol Items: Recommendations for Interventional Trials; TIDieR=Template for Intervention Description and Replication.
+Definition of a randomised trial protocol
+
+The protocol is a central document that provides sufficient detail to enable (a) understanding of the rationale, objectives, population, interventions, methods, statistical analyses, ethical considerations, dissemination plans, and administration of the trial; (b) replication of trial methods and conduct; and (c) appraisal of trial validity, feasibility, and ethical rigour.14
+
+The full protocol must be submitted for approval by an REC/IRB before enrolling participants.32 As a living document that is often formally amended during the trial,13
+33 every protocol version should contain a transparent audit trail documenting the dates and descriptions of changes. Important protocol amendments should be reported to REC/IRBs and trial registries as they occur, and subsequently described in reports of completed trials.34
+
+Scope of SPIRIT 2025
+
+SPIRIT 2025 addresses the minimum content of a protocol, focusing on the most common type of randomised trial—the two-group parallel design. However, most of the SPIRIT items are relevant to any type of trial. SPIRIT 2025 has been designed to complement and enhance the expanding trial registration requirements mandated by legislation, journals, and funding policies.35 SPIRIT 2025 encompasses and builds upon recommendations from the International Council for Harmonization Good Clinical Practice E6(R3) guidance36 and 2024 Declaration of Helsinki,32 including the Declaration of Helsinki’s requirement that the protocol address potential conflicts of interest and provision of post-trial care.
+
+It is feasible to address all SPIRIT 2025 checklist items in a single protocol document, as illustrated by the examples we identified from existing protocols for every item.28 There are often related documents (eg, full statistical analysis plan,37 data management plan) that provide further details on specific items. Any such documents should be referenced in the protocol and made available for review.
+
+The main purpose of SPIRIT 2025 is to promote transparency and an adequate description of what is planned—not to prescribe how a trial should be designed or conducted. The checklist also does not focus on the protocol format, which is often subject to local regulations or practice. The checklist should not be used to appraise the quality of trial design or conduct, as it is possible for the protocol of a poorly designed trial to address all checklist items by fully describing its inadequate design and conduct features. Recent guidance from the World Health Organization (WHO) outlines best practices for designing and conducting trials.38
+
+Implementation
+
+The SPIRIT 2025 statement supersedes the SPIRIT 2013 statement, which should no longer be used or cited. We encourage research organisations, sponsors, funders, REC/IRBs, journal editors and publishers to endorse SPIRIT 2025 and request that they update their resources and instructions to research teams and reviewers with reference to the updated guidance.
+
+When protocols are submitted for review or publication, we recommend the submission of a completed SPIRIT 2025 checklist that indicates where (eg, page number) checklist items are reported in the protocol. Trial investigators and sponsors should address all SPIRIT 2025 checklist items in the protocol before REC/IRB submission. If an item is not relevant for a particular trial (eg, no interim analysis planned), then this should be explicitly stated along with an explanation. We encourage investigators to ensure consistency of information in the protocol, related documents (eg, full statistical analysis plan),37 and trial registry record.39
+
+To facilitate implementation, a new SPIRIT-CONSORT website (consort-spirit.org) provides resources based on the SPIRIT and CONSORT 2025 statements, including a fillable checklist, protocol writing tools, and training materials for researchers, trainees, journal editors, peer reviewers, patients, and the public.
+Limitations
+
+As a minimum standard focused on parallel group randomised trials, SPIRIT 2025 may not encompass every protocol item relevant for a particular trial. For example, a factorial trial design has additional analytical considerations related to potential statistical interactions,40 and trials evaluating patient reported outcomes have specific considerations regarding data collection methods.41 Extensions to SPIRIT 2013 were developed to provide additional guidance on reporting different types of trial designs, data, and interventions.25
+34
+40
+41
+42
+43
+44
+45
+46
+47 We will engage with the leaders of these extensions to implement a process for aligning them with the updated SPIRIT 2025 statement. In the meantime, we recommend that the existing version of the relevant SPIRIT extensions be used.
+Potential impact
+
+The updated SPIRIT 2025 statement and its accompanying explanation and elaboration document can be helpful in several ways. SPIRIT 2025 will continue to serve as an educational resource for new investigators, trainees, peer reviewers, and REC/IRB members. The explicit incorporation of an open science section in the SPIRIT checklist will support the growing global push for greater transparency and sharing of trial materials and outputs to facilitate evidence synthesis and reproducibility of research.
+
+Trial investigators can consult the guidance when drafting their protocols to ensure that all elements are addressed. Meta-research reviews of protocols have found improved completeness of protocol content after SPIRIT 2013 was introduced.10
+11
+48
+49 In addition to improved reporting, adherence to SPIRIT 2025 may promote high quality trial design and implementation because SPIRIT is used during the planning stage of a trial. This provides an opportunity to improve the validity and successful completion of trials by reminding investigators about important issues to consider before the study begins. Better protocols can also help study personnel to implement the trial consistently across sites.
+
+Another potential benefit of SPIRIT 2025 is its impact on administrative burden. Improved completeness of protocols may improve the efficiency of external review by reducing avoidable queries to investigators about incomplete or unclear protocol related information.50
+51 High quality protocols addressing all SPIRIT items may also help to reduce the number and burden of protocol amendments during the trial—many of which can be avoided with careful consideration of key issues when developing the protocol.13
+33 Widespread adoption of SPIRIT 2025 as a common standard across REC/IRBs, funding agencies, regulatory agencies, and journals could simplify the work of trial investigators and sponsors because a SPIRIT based protocol would then fulfil the harmonised application requirements of multiple groups.
+
+Further, adherence to SPIRIT 2025 may help ensure that protocols contain the requisite information for critical appraisal and trial interpretation by peer reviewers, funders, REC/IRBs, and journals.7 High quality protocols provide important information about trial methods and conduct that is usually not available in trial registries or publications reporting completed trials. As a transparent record of the investigators’ original intent, comparison of protocols with reports of completed trials helps to identify selective reporting of results and undisclosed amendments, such as changes to primary outcomes or analyses.52
+53 These benefits of SPIRIT based protocols can only be fully realised when trial protocols are routinely made publicly available through trial registries (eg, PDF upload), journals, and online repositories.7
+54
+55
+
+The SPIRIT 2025 statement incorporates new evidence and emerging perspectives to ensure that the guidance remains relevant to users. Widespread endorsement and adoption of the updated recommendations have the potential to improve protocol content and implementation; facilitate registration, oversight, and appraisal of trials; and ultimately enhance transparency and translation to better healthcare.
+Acknowledgments
+
+SPIRIT-CONSORT executive group: Isabelle Boutron, Université Paris Cité, France; An-Wen Chan, University of Toronto, Canada; Sally Hopewell, University of Oxford, UK; Asbjørn Hróbjartsson, University of Southern Denmark, Odense, Denmark; David Moher, University of Ottawa, Canada; Kenneth Schulz, University of North Carolina at Chapel Hill, USA. Gary Collins and Ruth Tunn, both of University of Oxford, UK, were also involved in leading the SPIRIT and CONSORT 2025 update.
+
+SPIRIT-CONSORT 2025 consensus meeting participants: Rakesh Aggarwal, Jawaharlal Institute of Postgraduate Medical Education and Research, India; Michael Berkwits, Office of the Centers for Disease Control and Prevention, USA (formally JAMA and the JAMA Network at time of consensus meeting); Jesse A Berlin, Rutgers University/JAMA Network Open USA; Nita Bhandari, Society for Applied Studies, India; Nancy J Butcher, The Hospital for Sick Children, Canada; Marion K Campbell, University of Aberdeen, UK; Runcie CW Chidebe, Project PINK BLUE, Nigeria/Miami University, Ohio, USA; Diana Elbourne, London School of Hygiene and Tropical Medicine, UK; Andrew J Farmer, University of Oxford, UK; Dean A Fergusson, Ottawa Hospital Research Institute, Canada; Robert M Golub, Northwestern University, USA; Steven N Goodman, Stanford University, USA; Tammy C Hoffmann, Bond University, Australia; John PA Ioannidis, Stanford University, USA; Brennan C Kahan, University College London, UK; Rachel L Knowles, University College London, UK; Sarah E Lamb, University of Exeter, UK; Steff Lewis, University of Edinburgh, UK; Elizabeth Loder, The BMJ, UK; Martin Offringa, Hospital for Sick Children Research Institute, Canada; Dawn P Richards, Clinical Trials Ontario, Canada; Frank W Rockhold, Duke University, USA; David L Schriger, University of California, USA; Nandi L Siegfried, South African Medical Research Council, South Africa; Sophie Staniszewska, University of Warwick, UK; Rod S Taylor, University of Glasgow, UK; Lehana Thabane, McMaster University/St Joseph’s Healthcare, Canada; David Torgerson, University of York, UK; Sunita Vohra, University of Alberta, Canada; and Ian R White, University College London, UK.
+
+We dedicate SPIRIT 2025 to the late Doug Altman who was instrumental in the development of the SPIRIT and CONSORT statements and whose files and correspondence contributed to this update following his death. We gratefully acknowledge the contributions of all those who participated in the SPIRIT-CONSORT 2025 update Delphi survey. We also acknowledge Camilla Hansen Nejstgaard for conducting the scoping review to identify suggested changes to SPIRIT 2013 and for comparing SPIRIT 2025 with RoB2, Lasse Østengaard for developing the SCEB (SPIRIT-CONSORT Evidence Bibliographic) database of empirical evidence to support the development of SPIRIT 2025 and for assisting with handling references, Lina Ghosn for supporting the drafting of the expanded checklist, and Jen de Bayer and Patricia Logullo for their involvement during the consensus meeting. The SPIRIT 2025 statement is being simultaneously published in The BMJ, JAMA, The Lancet, Nature Medicine, and PLOS Medicine.
+Web extra.
+
+Extra material supplied by authors
+
+Web appendix: Supplementary materials
+
+chaa081477.ww.pdf (451.6KB, pdf) 
+
+Contributors: A-WC, IB, SH, AH, DM, and KFS were responsible for the concept; SH, IB, A-WC, GSC, AH, KFS, and DM were responsible for the funding. A-WC, IB, SH, AH, GSC, DM, and KFS drafted specific sections of the manuscript. A-WC was guarantor of the work. All authors then critically revised the manuscript for important intellectual content and approved the final version. The corresponding author attests that all listed authors meet authorship criteria and that no others meeting the criteria have been omitted.
+
+Funding: The 2025 update of SPIRIT and CONSORT was funded by an MRC-NIHR: Better Methods, Better Research grant (MR/W020483/1). The funder reviewed the design of the study but had no role in the collection, analysis or interpretation of the data; in the writing of the report; or in the decision to submit the article for publication. The views expressed are those of the authors and not necessarily those of the NIHR, the MRC, or the Department of Health and Social Care.
+
+Competing interests: All authors have completed the ICMJE uniform disclosure form at www.icmje.org/disclosure-of-interest/ and declare: support from MRC-NIHR for the submitted work; SH, IB, A-WC, AH, KFS, and DM are members of the SPIRIT-CONSORT executive group. SH, IB, A-WC, AH, KFS, GSC, DM, MKC, NJB, MO, RST, and SV are involved in the development, update, implementation, and dissemination of several reporting guidelines. GSC is the director of the UK EQUATOR Centre and a statistical editor for The BMJ, DM is the director of the Canadian EQUATOR Centre, and member of The BMJ’s regional advisory board for North America, IB is deputy director and PR is director of the French EQUATOR Centre, TCH is director of the Australasian EQUATOR Centre, JPAI is director of the US EQUATOR Centre. RA is president of the World Association of Medical Editors. MKC is chair of the MRC-NIHR: Better Methods Better Research funding panel. RCWC is executive director of Project PINK-BLUE which receives funding from Roche-Product. AF is director of the UK National Institute for Health and Care Research Health Technology Assessment Programme. DPR is a full time employee of Five02 Laboratories, which under contract to Clinical Trials Ontario provides services related to patient and public engagement; and is the volunteer vice president of the Canadian Arthritis Patient Alliance, which receives funding through independent grants from pharmaceutical companies. DLS is JAMA Associate Editor and receives editing stipends from JAMA and Annals of Emergency Medicine. IRW was supported by the MRC Programmes MCUU00004/07 and MCUU00004/09.
+
+Patient and public involvement: The SPIRIT 2025 checklist items and the explanations here were developed using input from an international Delphi survey and consensus meeting. The Delphi survey was advertised via established patient and public involvement (PPI) networks, and 17 respondents self-identified as a “patient or public representative” and completed the Delphi survey. In addition, three participants in the expert consensus meeting were patient or public representatives who were leaders in advancing PPI.
+
+Dissemination to participants and related patient and public communities: SPIRIT 2025 will be disseminated via a new website, consort-spirit.org, which will include materials designed for patients and the public.
+
+Provenance and peer review: Not commissioned; externally peer reviewed.
+
+Ethics statements
+
+Ethical approval
+
+Ethics approval was granted by the Central University Research Ethics Committee, University of Oxford (R76421/RE001). All Delphi participants provided informed consent to participate.
+References
+
+1.
+Altman DG. Better reporting of randomised controlled trials: the CONSORT statement. BMJ
+1996;313:570-1. 10.1136/bmj.313.7057.570 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+2.
+Strengthening the credibility of clinical research. Lancet
+2010;375:1225. 10.1016/S0140-6736(10)60523-5 
+
+ [DOI] [PubMed] [Google Scholar]
+
+3.
+Jones G, Abbasi K. Trial protocols at the BMJ. BMJ
+2004;329:1360. 10.1136/bmj.329.7479.1360 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+4.
+Li T, Boutron I, Al-Shahi Salman R, et al. Review and publication of protocol submissions to Trials - what have we learned in 10 years?
+Trials
+2016;18:34. 10.1186/s13063-016-1743-0 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+5.
+Krleza-Jerić K, Chan A-W, Dickersin K, Sim I, Grimshaw J, Gluud C. Principles for international registration of protocol information and results from human trials of health related interventions: Ottawa statement (part 1). BMJ
+2005;330:956-8. 10.1136/bmj.330.7497.956 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+6.
+Lassere M, Johnson K. The power of the protocol. Lancet
+2002;360:1620-2. 10.1016/S0140-6736(02)11652-7 
+
+ [DOI] [PubMed] [Google Scholar]
+
+7.
+Chan A-W, Hróbjartsson A. Promoting public access to clinical trial protocols: challenges and recommendations. Trials
+2018;19:116. 10.1186/s13063-018-2510-1 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+8.
+Zarin DA, Fain KM, Dobbins HD, Tse T, Williams RJ. 10-year update on study results submitted to ClinicalTrials.gov. N Engl J Med
+2019;381:1966-74. 10.1056/NEJMsr1907644 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+9.Public Citizen Health Research Group v. Food and Drug Administration, 964 F Supp. 413 (DDC 1997).
+
+10.
+Gryaznov D, von Niederhäusern B, Speich B, et al. Reporting quality of clinical trial protocols: a repeated cross-sectional study about the Adherence to SPIrit Recommendations in Switzerland, CAnada and GErmany (ASPIRE-SCAGE). BMJ Open
+2022;12:e053417. 10.1136/bmjopen-2021-053417 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+11.
+Speich B, Odutayo A, Peckham N, et al. A longitudinal assessment of trial protocols approved by research ethics committees: The Adherance to SPIrit REcommendations in the UK (ASPIRE-UK) study. Trials
+2022;23:601. 10.1186/s13063-022-06516-1 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+12.
+Kasenda B, von Elm E, You JJ, et al. Agreements between industry and academia on publication rights: a retrospective study of protocols and publications of randomized clinical trials. PLoS Med
+2016;13:e1002046. 10.1371/journal.pmed.1002046 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+13.
+Getz K, Smith Z, Botto E, Murphy E, Dauchy A. New benchmarks on protocol amendment practices, trends and their impact on clinical trial performance. Ther Innov Regul Sci
+2024;58:539-48. 10.1007/s43441-024-00622-9 
+
+ [DOI] [PubMed] [Google Scholar]
+
+14.
+Chan A-W, Tetzlaff JM, Altman DG, et al. SPIRIT 2013 statement: defining standard protocol items for clinical trials. Ann Intern Med
+2013;158:200-7. 10.7326/0003-4819-158-3-201302050-00583 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+15.
+Chan A-W, Tetzlaff JM, Gøtzsche PC, et al. SPIRIT 2013 explanation and elaboration: guidance for protocols of clinical trials. BMJ
+2013;346:e7586. 10.1136/bmj.e7586 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+16.
+Hopewell S, Chan A-W, Collins GS, et al. CONSORT 2025 statement: updated guideline for reporting randomised trials. BMJ
+2025;389:e081123. 10.1136/bmj-2024-081123.
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+17.United Nations Educational Scientific Cultural Organization. UNESCO Recommendation on Open Science, 2021, Accessed at https://unesdoc.unesco.org/ark:/48223/pf0000379949 on September 09, 2024.
+
+18.
+Hopewell S, Boutron I, Chan A-W, et al. An update to SPIRIT and CONSORT reporting guidelines to enhance transparency in randomized trials. Nat Med
+2022;28:1740-3. 10.1038/s41591-022-01989-8 
+
+ [DOI] [PubMed] [Google Scholar]
+
+19.Hopewell S, Chan A-W, Boutron I, et al. Protocol for updating the SPIRIT 2013 (Standard Protocol Items: Recommendations for Interventional Trials) and CONSORT 2010 (CONsolidated Standards Of Reporting Trials) Statements (version 1.0, August 2022). OSF.IO/6HJYG.
+
+20.
+Tunn R, Boutron I, Chan A-W, et al. Methods used to develop the SPIRIT 2024 and CONSORT 2024 Statements. J Clin Epidemiol
+2024;169:111309. 10.1016/j.jclinepi.2024.111309 
+
+ [DOI] [PubMed] [Google Scholar]
+
+21.
+Moher D, Schulz KF, Simera I, Altman DG. Guidance for developers of health research reporting guidelines. PLoS Med
+2010;7:e1000217. 10.1371/journal.pmed.1000217 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+22.
+Nejstgaard CH, Boutron I, Chan A-W, et al. A scoping review identifies multiple comments suggesting modifications to SPIRIT 2013 and CONSORT 2010. J Clin Epidemiol
+2023;155:48-63. 10.1016/j.jclinepi.2023.01.003 
+
+ [DOI] [PubMed] [Google Scholar]
+
+23.
+Østengaard L, Barrientos A, Boutron I, et al. Development of a topic-specific bibliographic database supporting the updates of SPIRIT 2013 and CONSORT 2010. Cochrane Evidence Synthesis and Methods.
+2024;2:e12057
+10.1002/cesm.12057. [DOI] [Google Scholar]
+
+24.
+Junqueira DR, Zorzela L, Golder S, et al. CONSORT Harms Group . CONSORT Harms 2022 statement, explanation, and elaboration: updated guideline for the reporting of harms in randomized trials. J Clin Epidemiol
+2023;158:149-65. 10.1016/j.jclinepi.2023.04.005 
+
+ [DOI] [PubMed] [Google Scholar]
+
+25.
+Butcher NJ, Monsour A, Mew EJ, et al. Guidelines for reporting outcomes in trial protocols: The SPIRIT-Outcomes 2022 Extension. JAMA
+2022;328:2345-56. 10.1001/jama.2022.21243 
+
+ [DOI] [PubMed] [Google Scholar]
+
+26.
+Boutron I, Altman DG, Moher D, Schulz KF, Ravaud P, CONSORT NPT Group . CONSORT Statement for randomized trials of nonpharmacologic treatments: A 2017 update and a CONSORT extension for nonpharmacologic trial abstracts. Ann Intern Med
+2017;167:40-7. 10.7326/M17-0046 
+
+ [DOI] [PubMed] [Google Scholar]
+
+27.
+Hoffmann TC, Glasziou PP, Boutron I, et al. Better reporting of interventions: template for intervention description and replication (TIDieR) checklist and guide. BMJ
+2014;348:g1687. 10.1136/bmj.g1687 
+
+ [DOI] [PubMed] [Google Scholar]
+
+28.
+Hróbjartsson A, Boutron I, Collins GS, et al. SPIRIT 2025 Explanation and Elaboration: updated guideline for protocols of randomised trials. BMJ
+2025;389:e081660. 10.1136/bmj-2024-081660. [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+29.
+Barnes C, Boutron I, Giraudeau B, Porcher R, Altman DG, Ravaud P. Impact of an online writing aid tool for writing a randomized trial report: the COBWEB (Consort-based WEB tool) randomized controlled trial. BMC Med
+2015;13:221. 10.1186/s12916-015-0460-y 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+30.
+Chauvin A, Ravaud P, Moher D, et al. Accuracy in detecting inadequate research reporting by early career peer reviewers using an online CONSORT-based peer-review tool (COBPeer) versus the usual peer-review process: a cross-sectional diagnostic study. BMC Med
+2019;17:205. 10.1186/s12916-019-1436-0 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+31.
+Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. Syst Rev
+2021;10:89. 10.1186/s13643-021-01626-4 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+32.
+World Medical Association . World Medical Association Declaration of Helsinki: Ethical Principles for Medical Research Involving Human Participants. JAMA
+2025;333:71-4. 10.1001/jama.2024.21972. 
+
+ [DOI] [PubMed] [Google Scholar]
+
+33.
+Getz KA, Stergiopoulos S, Short M, et al. The impact of protocol amendments on clinical trial performance and cost. Ther Innov Regul Sci
+2016;50:436-41. 10.1177/2168479016632271 
+
+ [DOI] [PubMed] [Google Scholar]
+
+34.
+Orkin AM, Gill PJ, Ghersi D, et al. CONSERVE Group . Guidelines for reporting trial protocols and completed trials modified due to the COVID-19 pandemic and other extenuating circumstances: The CONSERVE 2021 Statement. JAMA
+2021;326:257-65. 10.1001/jama.2021.9941 
+
+ [DOI] [PubMed] [Google Scholar]
+
+35.
+Chan AW, Karam G, Pymento J, et al. Reporting summary results in clinical trial registries: updated guidance from WHO. Lancet Glob Health
+2025;13:e759-68. 10.1016/S2214-109X(24)00514-X. 
+
+ [DOI] [PubMed] [Google Scholar]
+
+36.International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use. International Council for Harmonisation (ICH) harmonised guideline: Guideline for good clinical practice, E6(R3). 6 January 2025. https://www.ich.org/page/efficacy-guidelines.
+
+37.
+Gamble C, Krishan A, Stocken D, et al. Guidelines for the content of statistical analysis plans in clinical trials. JAMA
+2017;318:2337-43. 10.1001/jama.2017.18556 
+
+ [DOI] [PubMed] [Google Scholar]
+
+38.World Health Organization. Guidance for best practices for clinical trials. 2024. Accessed at https://www.who.int/publications/i/item/9789240097711 on September 09, 2024.
+
+39.
+Chan A-W, Pello A, Kitchen J, et al. Association of trial registration with reporting of primary outcomes in protocols and publications. JAMA
+2017;318:1709-11. 10.1001/jama.2017.13001 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+40.
+Kahan BC, Hall SS, Beller EM, et al. Consensus statement for protocols of factorial randomized trials: extension of the SPIRIT 2013 Statement. JAMA Netw Open
+2023;6:e2346121. 10.1001/jamanetworkopen.2023.46121 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+41.
+Calvert M, Kyte D, Mercieca-Bebber R, et al. the SPIRIT-PRO Group . Guidelines for inclusion of patient-reported outcomes in clinical trial protocols: The SPIRIT-PRO Extension. JAMA
+2018;319:483-94. 10.1001/jama.2017.21903 
+
+ [DOI] [PubMed] [Google Scholar]
+
+42.
+Porcino AJ, Shamseer L, Chan A-W, et al. SPENT group . SPIRIT extension and elaboration for n-of-1 trials: SPENT 2019 checklist. BMJ
+2020;368:m122. 10.1136/bmj.m122 
+
+ [DOI] [PubMed] [Google Scholar]
+
+43.
+Yap C, Rekowski J, Ursino M, et al. Enhancing quality and impact of early phase dose-finding clinical trial protocols: SPIRIT Dose-finding Extension (SPIRIT-DEFINE) guidance. BMJ
+2023;383:e076386. 10.1136/bmj-2023-076386 
+
+ [DOI] [PubMed] [Google Scholar]
+
+44.
+Kendall TJ, Robinson M, Brierley DJ, et al. SPIRIT-Path group . Guidelines for cellular and molecular pathology content in clinical trial protocols: the SPIRIT-Path extension. Lancet Oncol
+2021;22:e435-45. 10.1016/S1470-2045(21)00344-2 
+
+ [DOI] [PubMed] [Google Scholar]
+
+45.
+Cruz Rivera S, Liu X, Chan A-W, Denniston AK, Calvert MJ, SPIRIT-AI and CONSORT-AI Working Group. SPIRIT-AI and CONSORT-AI Steering Group. SPIRIT-AI and CONSORT-AI Consensus Group . Guidelines for clinical trial protocols for interventions involving artificial intelligence: the SPIRIT-AI extension. Nat Med
+2020;26:1351-63. 10.1038/s41591-020-1037-7 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+46.
+Dai L, Cheng CW, Tian R, et al. Standard Protocol Items for Clinical Trials with Traditional Chinese Medicine 2018: Recommendations, Explanation and Elaboration (SPIRIT-TCM Extension 2018). Chin J Integr Med
+2019;25:71-9. 10.1007/s11655-018-2999-x 
+
+ [DOI] [PubMed] [Google Scholar]
+
+47.
+Manyara AM, Davies P, Stewart D, et al. Reporting of surrogate endpoints in randomised controlled trial protocols (SPIRIT-Surrogate): extension checklist with explanation and elaboration. BMJ
+2024;386:e078525. 10.1136/bmj-2023-078525 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+48.
+Blanco D, Donadio MVF, Cadellans-Arróniz A. Enhancing reporting through structure: a before and after study on the effectiveness of SPIRIT-based templates to improve the completeness of reporting of randomized controlled trial protocols. Res Integr Peer Rev
+2024;9:6. 10.1186/s41073-024-00147-7 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+49.
+Tan ZW, Tan AC, Li T, et al. Has the reporting quality of published randomised controlled trial protocols improved since the SPIRIT statement? A methodological study. BMJ Open
+2020;10:e038283. 10.1136/bmjopen-2020-038283 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+50.
+Happo SM, Halkoaho A, Lehto SM, Keränen T. The effect of study type on research ethics committees’ queries in medical studies. Res Ethics
+2017;13:115-27
+10.1177/1747016116656912. [DOI] [Google Scholar]
+
+51.
+Russ H, Busta S, Jost B, Bethke TD. Evaluation of clinical trials by Ethics Committees in Germany--results and a comparison of two surveys performed among members of the German Association of Research-Based Pharmaceutical Companies (vfa). Ger Med Sci
+2015;13:Doc02.
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+52.
+TARG Meta-Research Group & Collaborators . Estimating the prevalence of discrepancies between study registrations and publications: a systematic review and meta-analyses. BMJ Open
+2023;13:e076264. 10.1136/bmjopen-2023-076264 
+
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+53.
+Chan A-W, Hróbjartsson A, Haahr MT, Gøtzsche PC, Altman DG. Empirical evidence for selective reporting of outcomes in randomized trials: comparison of protocols to published articles. JAMA
+2004;291:2457-65. 10.1001/jama.291.20.2457 
+
+ [DOI] [PubMed] [Google Scholar]
+
+54.
+Schönenberger CM, Griessbach A, Taji Heravi A, et al. A meta-research study of randomized controlled trials found infrequent and delayed availability of protocols. J Clin Epidemiol
+2022;149:45-52. 10.1016/j.jclinepi.2022.05.014 
+
+ [DOI] [PubMed] [Google Scholar]
+
+55.
+Spence O, Hong K, Onwuchekwa Uba R, Doshi P. Availability of study protocols for randomized trials published in high-impact medical journals: A cross-sectional analysis. Clin Trials
+2020;17:99-105. 10.1177/1740774519868310 
+
+ [DOI] [PubMed] [Google Scholar]
+
+Associated Data
+
+This section collects any data citations, data availability statements, or supplementary materials included in this article.
+
+Data Citations
+
+Hopewell S, Chan A-W, Boutron I, et al. Protocol for updating the SPIRIT 2013 (Standard Protocol Items: Recommendations for Interventional Trials) and CONSORT 2010 (CONsolidated Standards Of Reporting Trials) Statements (version 1.0, August 2022). OSF.IO/6HJYG.
+Supplementary Materials
+
+Web appendix: Supplementary materials
+
+chaa081477.ww.pdf (451.6KB, pdf) 
+
+Articles from The BMJ are provided here courtesy of BMJ Publishing Group
+
+ACTIONS
+
+                         View on publisher site
+
+                       Cite
+
+                            Collections
+
+                        Permalink
+
+PERMALINK
+
+                  Copy
+
+RESOURCES
+
+                            Similar articles
+
+                             Cited by other articles
+
+                                 Links to NCBI Databases
+
+Cite
+
+            Copy
+
+                Download .nbib
+                .nbib
+
+  Format:
+
+        AMA
+
+        APA
+
+        MLA
+
+        NLM
+
+Add to Collections
+
+            Create a new collection
+
+            Add to an existing collection
+
+                Name your collection
+               *
+
+                Choose a collection
+
+                Unable to load your collection due to an error
+
+                Please try again
+
+          Add
+
+          Cancel
+
+                Follow NCBI
+
+                        NCBI on X (formerly known as Twitter)
+
+                        NCBI on Facebook
+
+                        NCBI on LinkedIn
+
+                        NCBI on GitHub
+
+                        NCBI RSS feed
+
+                            Connect with NLM
+
+                                NLM on X (formerly known as Twitter)
+
+                                NLM on Facebook
+
+                                NLM on YouTube
+
+            National Library of Medicine
+
+ 8600 Rockville Pike
+ Bethesda, MD 20894
+
+            Web Policies
+
+            FOIA
+
+            HHS Vulnerability Disclosure
+
+            Help
+
+            Accessibility
+
+            Careers
+
+            NLM
+
+            NIH
+
+            HHS
+
+            USA.gov
+
+    Back to Top

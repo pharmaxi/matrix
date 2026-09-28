@@ -1,0 +1,576 @@
+来源：https://www.ema.europa.eu/en/human-regulatory-overview/research-development/clinical-trials-human-medicines/clinical-trials-information-system-ctis-training-support
+检索日期：2026-09-09
+
+Clinical Trials Information System (CTIS): training and support | European Medicines Agency (EMA)
+
+      Skip to main content
+
+English
+
+Select your language
+
+българскиespañolčeštinadanskDeutscheestiελληνικάEnglishfrançaisGaeilgehrvatskiitaliano
+latviešulietuviųmagyarMaltiNederlandspolskiportuguêsromânăslovenčinaslovenščinasuomisvenska  
+
+      Search
+
+    Select how you want to search using keywords
+
+  All words
+
+  Any word
+
+  Exact phrase
+
+        Medicines
+Find medicine
+Therapeutic areas: latest updates
+Download medicine data
+What we publish on medicines and when
+Medicines under evaluation
+National registers
+
+        Human regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+Medical devices
+Herbal products
+
+        Veterinary regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+
+        Committees
+Overview
+How the committees work
+CHMP
+CVMP
+PRAC
+COMP
+HMPC
+CAT
+PDCO
+Working parties and other groups
+
+        News & events
+Overview
+News
+Events
+What's new
+Committee highlights
+Publications
+Press and social media
+Podcast: Inside EMA
+EMA Campaigns
+Speeches
+Open consultations
+RSS feeds
+
+        Partners & networks
+Overview
+Reporting adverse events for veterinary medicines
+Tackling antimicrobial resistance: Information for animal health practitioners
+Veterinary medicine safety day
+EU partners
+International activities
+Patients and consumers
+Healthcare professionals
+Academia
+Pharmaceutical industry
+Networks
+Health technology assessment bodies
+One Health approach
+Animal health professionals
+One substance - one assessment
+
+        About us
+Overview
+What we do
+Who we are
+How we work
+Fees
+Support to SMEs
+Annual reports and work programmes
+History of EMA
+Careers
+Procurement
+About this website
+Data protection and privacy
+Contacts
+
+Home
+
+Human regulatory: overview
+
+Research and development
+
+Clinical trials in human medicines
+
+Clinical Trials Information System (CTIS): training and support
+
+Clinical Trials Information System (CTIS): training and support
+
+The European Medicines Agency (EMA) makes training and supporting materials available to help users of the Clinical Trials Information System (CTIS) comply with their legal obligations. 
+
+HumanClinical trials
+
+  Page contents
+Page contents
+
+        Handbook for clinical trial sponsors
+
+        Frequently asked questions for clinical trial sponsors
+
+        Also on this topic
+
+        Protection of personal data and commercially confidential information 
+
+        Additional reference materials for CTIS users
+
+        Training and information events
+
+        Contact point
+
+        Page update history
+
+        Related EU legislation
+
+        Related content
+
+Handbook for clinical trial sponsors
+
+The CTIS sponsor handbook is the reference document that clinical trial sponsors should use when applying for a clinical trial authorisation through CTIS. They should also use the handbook when entering any other information in CTIS.
+
+The handbook is aimed at:
+
+pharmaceutical companies;
+
+contract research organisations (CROs);
+
+small and medium-sized enterprises (SMEs);
+
+academic sponsors;
+
+and other organisations working on clinical trials.
+
+EMA regularly updates the handbook.
+
+Clinical Trial Information System (CTIS) - Sponsor handbook
+Reference Number: EMA/148347/2026
+
+English (EN) (9.64 MB - PDF)
+First published: 29/07/2021
+
+            Last updated: 17/07/2026
+
+            View
+
+Frequently asked questions for clinical trial sponsors
+
+The CTIS Sponsor Frequently Asked Questions (FAQ) is based on questions frequently raised by sponsors during CTIS events such as walk-in clinics, bitesize talks, and through the EMA CTIS Service Desk. It serves as complementary document to the Sponsor Handbook, which is the main operational guidance for sponsors when using CTIS.
+
+EMA regularly updates the FAQ.
+
+Clinical Trial Information System (CTIS) - Sponsor Frequently Asked Questions (FAQ)
+Reference Number: EXT/40478/2026 v.1.0
+
+English (EN) (1.31 MB - PDF)
+First published: 26/03/2026
+
+            Last updated: 09/04/2026
+
+            View
+
+Also on this topic
+
+Clinical Trials Regulation
+
+Clinical Trials Information System
+
+Clinical Trials Information System (CTIS): online training modules for authorities
+
+Protection of personal data and commercially confidential information 
+
+Information on clinical trials submitted in CTIS is made available on the CTIS public portal, in line with the revised CTIS transparency rules applicable as of June 2024. 
+
+Before uploading data and documents to CTIS, sponsors should be fully aware of the publication rules, see: 
+
+Clinical Trials Information System: CTIS transparency rules
+
+The roles and responsibilities of each party regarding the processing of personal data in CTIS is described by the joint controllership arrangement. For more information, see:
+
+Clinical Trials Information System: Processing of personal data
+
+All reference documents on CTIS transparency rules can be found on the Accelerating Clinical Trials in the EU website. For more information, see:
+
+Accelerating Clinical Trials in the EU (ACT EU): Implementation of the Clinical Trials Regulation
+
+Additional reference materials for CTIS users
+
+                Expand section
+
+                Collapse section
+
+                          Public holidays recorded in CTIS
+
+European Union Member State Public Holidays Recorded in CTIS (year: 2027)
+Reference Number: EMA/167500/2026
+
+English (EN) (257.4 KB - PDF)
+First published: 03/08/2026
+
+            View
+
+European Union Member State Public Holidays Recorded in CTIS (year: 2026)
+Reference Number: EMA/240605/2025
+
+English (EN) (230.06 KB - PDF)
+First published: 25/07/2025
+
+            View
+
+                          CTIS structured data and documents
+
+Clinical Trial Information System (CTIS) structured data form - Initial application, additional Member State Concerned, (Multi trial) substantial modification, non-substantial modification, and Request for information (RFI)
+Reference Number: EMA/343883/2021
+
+English (EN) (1.04 MB - XLSX)
+First published: 29/07/2021
+
+            Last updated: 07/11/2025
+
+            View
+
+Clinical Trial Information System (CTIS) structured data form - Notifications, Annual Safety Report (ASR) and results
+Reference Number: EMA/297654/2021
+
+English (EN) (1.21 MB - XLSX)
+First published: 29/07/2021
+
+            Last updated: 23/10/2025
+
+            View
+
+Clinical Trial Information System (CTIS) list values
+
+English (EN) (213.82 KB - XLSX)
+First published: 16/12/2021
+
+            View
+
+                          Q&A on Alternate IMPD-Q and AxMP guidance
+
+Q&A from CTIS Bitesize Talk on Alternate IMPD-Q and new guidance AxMP (24/04/2024)
+
+English (EN) (279.16 KB - PDF)
+First published: 18/11/2024
+
+            View
+
+                          Guidance on Annual Safety Reports in the new safety module
+
+Sponsor guidance:  New safety module on the annual safety report
+Reference Number: EMA/178285/2026
+
+English (EN) (3.19 MB - PDF)
+First published: 31/07/2026
+
+            Last updated: 03/09/2026
+
+            View
+
+Training and information events
+
+EMA offers live training sessions to provide additional learning opportunities. They include bitesize talks, walk-in clinics and webinars.
+
+Through the CTIS walk-in clinics, sponsors can ask their questions to CTIS experts and receive practical guidance about the system.
+
+CTIS bitesize talks are themed events offering users live system demonstrations on a specific CTIS functionality. They also include question and answers on specific themes.
+
+In addition, EMA introduced troubleshooting sessions on the Organisation Management System (OMS). They help CTIS users by clarifying outstanding issues related to registering organisation and / or location data in the OMS for use in CTIS.
+
+The Sponsor FAQs collects the most frequently asked questions on CTIS that remain applicable across all the events listed below, consolidating reusable guidance and removing content tied to processes that are no longer current
+
+Recordings and supporting materials become available after each event. Past events on processes that are no longer applicable are not displayed.
+
+Select the expandable panels below to access both past and upcoming events:
+
+                Expand section
+
+                Collapse section
+
+Walk-in clinics
+
+Clinical Trials Information System (CTIS): Walk-in clinic - October 2026
+
+Clinical Trials Information System (CTIS): Walk-in clinic - April 2026
+
+Clinical Trials Information System (CTIS): Walk-in clinic - February 2026
+
+Clinical Trials Information System (CTIS): Walk-in clinic - November 2025
+
+Clinical Trials Information System (CTIS): Walk-in-clinic - September 2025
+
+Clinical Trials Information System (CTIS): Walk-in clinic - May 2025
+
+Clinical Trials Information System (CTIS): Walk-in clinic - January 2025
+
+Clinical Trials Information System (CTIS): Walk-in clinic - November 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - September 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - July 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - May 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - March 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - January 2024
+
+Clinical Trials Information System (CTIS): Walk-in clinic - December 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - November 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - October 2023 - Cancelled
+
+Clinical Trials Information System (CTIS): Walk-in clinic - September 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - August 2023 - Cancelled
+
+Clinical Trials Information System (CTIS): Walk-in clinic - July 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - June 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - May 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - April 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - March 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - January 2023
+
+Clinical Trials Information System (CTIS): Walk-in clinic - November 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - October 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - September 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - August 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - June 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - June 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - May 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - 5 May 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - April 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - April 2022
+
+Clinical Trials Information System (CTIS): Walk-in clinic - March 2022
+
+Bitesize talks
+
+Clinical Trials Information System (CTIS) bitesize talk: Annual safety report (ASR) new safety module (23/07/2026)
+
+Clinical Trials Information System (CTIS) Bitesize talk: Redesign of the CTIS training material for sponsor users (09/07/2025)
+
+Clinical Trials Information System (CTIS) bitesize talk: Change of sponsor in CTIS (05/03/2025)
+
+Clinical Trials Information System (CTIS) bitesize talk: Notifications including serious breach (16/10/2024)
+
+Clinical Trials Information System (CTIS) bitesize talk: Revised transparency rules and the new CTIS public portal (20/06/2024)
+
+CTIS Bitesize Talk: Alternate IMPD-Q and new guidance AxMP (24/04/2024)
+
+Clinical Trials Information System (CTIS) bitesize talk: Training materials, CTIS pre-requisites, and updates on transparency rules (29/11/2023)
+
+Clinical Trials Information System (CTIS) bitesize talk: Part I-only applications and Part II requirements in CTIS (30/08/2023)
+
+Clinical Trials Information System (CTIS) bitesize talk: IMPD-Q only submission (10/05/2023)
+
+Clinical Trials Information System (CTIS) bitesize talk: Annual safety report (ASR) (15/12/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Notifications - Part 2 (23/11/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Notifications - Part 1 (28/09/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Additional Member State concerned (MSC) application (23/06/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Modifications (31/05/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Requests for information (28/04/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: Initial clinical trial application (23/03/2022)
+
+Clinical Trials Information System (CTIS) bitesize talk: User access and role management (24/02/2022)
+
+DIA Sponsor end user training
+
+Details on trainings organised externally by DIA are also included here:
+
+Clinical Trials Information System (CTIS) sponsor end user training programme - March 2026 (09-12/03/2026)
+
+Clinical Trials Information System (CTIS) sponsor end user training programme - June 2026 (08-11/06/2026)
+
+Clinical Trials Information System (CTIS) sponsor end user training programme - October 2026 (19-22/10/2026)
+
+Organisation Management System (OMS) troubleshooting series
+
+Organisation Management System (OMS) Trouble Shooting Session for CTIS users - November 2022 (24/11/2022)
+
+Organisation Management System (OMS) Trouble Shooting Session for CTIS users - October 2022 (19/10/2022)
+
+Organisation Management System (OMS) Trouble Shooting Session for CTIS users - September 2022 (22/09/2022)
+
+Organisation Management System (OMS) Trouble Shooting Session for CTIS users - July 2022 (21/07/2022)
+
+Organisation Management System (OMS) Trouble Shooting Session for CTIS users - June 2022 (30/06/2022)
+
+Events for academia and small and medium-sized enterprises (SMEs)
+
+ACT EU Training for non-commercial sponsors: Transitioning trials to the CTR (CTIS) (09/02/2024)
+
+SME and academia Clinical Trials Information System (CTIS) two-part training webinar - Day 2 (04/03/2021)
+
+SME and academia Clinical Trials Information System (CTIS) two-part training webinar - Day 1 (22/02/2021)
+
+Webinar for small and medium-sized enterprises (SMEs) and academia on the Clinical Trials Regulation and the Clinical Trials Information System (CTIS) (29/11/2021)
+
+Webinars, information days, demonstrations and other events
+
+Clinical Trials Information System (CTIS): Information day (17/06/2026)
+
+Clinical Trials Information System (CTIS): Information day (22/05/2025)
+
+Clinical Trials Information System (CTIS): Information day (17/10/2024)
+
+Clinical Trials Information System Webinar: Last Year of Transition (25/03/2024)
+
+Clinical Trials Information System (CTIS): Information day (17/10/2023)
+
+Clinical Trials Information System Webinar: Second Year of Transition (04/07/2023)
+
+Clinical Trials Information System (CTIS): Readiness for mandatory use of the Clinical Trials Regulation from 31 January 2023 (20/01/2023)
+
+Clinical Trials Information System (CTIS) webinar: Six months of CTIS and looking forward (01/07/2021)
+
+Clinical Trials Information System (CTIS): Virtual information day (26/01/2021)
+
+Clinical Trials Information System (CTIS) demonstration for stakeholders (20/01/2022)
+
+Contact point
+
+For queries related to the use of the CTIS that cannot be answered through the CTIS Sponsor handbook, users should refer to the CTIS support page.
+
+For questions on the content of clinical trial applications (structured data and documents), users should refer to the relevant Member States contact points.
+
+For queries related to the Clinical Trials Regulation users should refer to the EudraLex CTR Q&A or to the Member States contact points.
+
+Send a question to EMA.
+
+Page update history  
+An update log is available to show the date and summary of changes to this webpage. It does not include updates to linked documents or minor edits like typos or broken link fixes.
+
+The tracking of updates begins in March 2026.
+
+                          See update history
+
+26 March 2026
+
+'Frequently asked questions for clinical trial sponsors' section added
+
+      Related EU legislation                
+
+Clinical Trials Regulation EU No. 536/2014
+
+Regulation (EU) 2016/679 (GDPR)
+
+Regulation (EU) 2018/1725 (EUDPR)
+
+      Related content                
+
+Clinical Trials Regulation
+
+Clinical trials in human medicines
+
+Clinical Trials Information System (CTIS): online training modules
+
+Accelerating Clinical Trials in the EU (ACT EU)
+
+Supporting SMEs
+
+Academia
+
+Share this page
+
+    Back to top
+
+Product emergency hotline
+
+OUTSIDE WORKING HOURS
+
+  About us
+
+  What we do
+
+  Careers
+
+  Committees & working parties
+
+  Regulatory network
+
+  European experts
+
+  About this website
+
+  Languages
+
+  Accessibility
+
+  Glossaries
+
+  Cookies
+
+  Website data protection notice
+
+  Data protection at EMA
+
+  Frequently asked questions
+
+  Search tips
+
+  Access to documents
+
+  Contacts
+
+  Send a question
+
+  EMA Service Desk (system support)
+
+  Services and databases
+
+European Medicines Agency
+Domenico Scarlattilaan 6
+1083 HS Amsterdam
+The Netherlands
+Tel: +31 (0)88 781 6000
+How to find us
+Postal address and deliveries
+Business hours and holidays
+
+RSS Feed
+BlueskyFollow EMA on Bluesky. Opens in a new window.
+YouTubeFollow EMA on YouTube. Opens in a new window.
+LinkedInFollow EMA on LinkedIn. Opens in a new window.
+
+© 1995 - 2026 European Medicines Agency
+European Union agencies network
+
+An agency of the European Union

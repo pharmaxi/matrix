@@ -53,3 +53,6 @@ prometheus-client>=0.19.0  # Prometheus 指标暴露
 # ── PDF生成与图像处理（v5升级）──
 weasyprint>=53.0            # HTML转PDF报告生成
 Pillow>=10.0.0              # 图像处理与PDF渲染支持
+
+# 临床参考资料 API 与正文索引
+-r requirements-reference.txt

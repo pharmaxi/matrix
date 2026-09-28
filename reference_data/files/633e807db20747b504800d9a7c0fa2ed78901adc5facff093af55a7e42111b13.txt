@@ -1,0 +1,293 @@
+来源：https://www.ema.europa.eu/en/ich-e2d-post-approval-safety-data-management-scientific-guideline
+检索日期：2026-09-09
+
+ICH E2D post-approval safety data management - scientific guideline | European Medicines Agency (EMA)
+
+      Skip to main content
+
+English
+
+Select your language
+
+българскиespañolčeštinadanskDeutscheestiελληνικάEnglishfrançaisGaeilgehrvatskiitaliano
+latviešulietuviųmagyarMaltiNederlandspolskiportuguêsromânăslovenčinaslovenščinasuomisvenska  
+
+      Search
+
+    Select how you want to search using keywords
+
+  All words
+
+  Any word
+
+  Exact phrase
+
+        Medicines
+Find medicine
+Therapeutic areas: latest updates
+Download medicine data
+What we publish on medicines and when
+Medicines under evaluation
+National registers
+
+        Human regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+Medical devices
+Herbal products
+
+        Veterinary regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+
+        Committees
+Overview
+How the committees work
+CHMP
+CVMP
+PRAC
+COMP
+HMPC
+CAT
+PDCO
+Working parties and other groups
+
+        News & events
+Overview
+News
+Events
+What's new
+Committee highlights
+Publications
+Press and social media
+Podcast: Inside EMA
+EMA Campaigns
+Speeches
+Open consultations
+RSS feeds
+
+        Partners & networks
+Overview
+Reporting adverse events for veterinary medicines
+Tackling antimicrobial resistance: Information for animal health practitioners
+Veterinary medicine safety day
+EU partners
+International activities
+Patients and consumers
+Healthcare professionals
+Academia
+Pharmaceutical industry
+Networks
+Health technology assessment bodies
+One Health approach
+Animal health professionals
+One substance - one assessment
+
+        About us
+Overview
+What we do
+Who we are
+How we work
+Fees
+Support to SMEs
+Annual reports and work programmes
+History of EMA
+Careers
+Procurement
+About this website
+Data protection and privacy
+Contacts
+
+Home
+
+ICH E2D post-approval safety data management - scientific guideline
+
+ICH E2D post-approval safety data management - scientific guideline
+
+This guideline provides guidance on definitions and standards for post-approval safety information management and reporting, as well as on good case management practices.
+
+HumanScientific guidelines
+
+  Page contents
+Page contents
+
+        Current effective version
+
+        Document history
+
+        Related content
+
+        Topics
+
+The original ICH E2D Guideline has been published in May 2003 to establish an internationally standardized procedure to improve the quality of post-approval drug safety information and to harmonise the way of gathering and reporting it. The guideline provides guidance on definitions and standards for post-approval safety information management and reporting, as well as on good case management practices.
+
+Since its original publication new sources of post-approval safety information have emerged or are more frequently used (e.g. digital platforms, social media, mobile health technologies, market research programs, patient support programs, non-interventional studies, literature), which vary in characteristics and contributions to the quality of the safety data received.
+
+The revised Guideline ICH E2D(R1) provides updates on the definitions, standards, and regulatory guidance for the management and reporting of post-approval drug safety information with the aim to support appropriate safety surveillance of medicinal products based on the current practices and needs. New guidance is also included focusing on the management of safety data from non-interventional studies with primary data collection, as well as from non-interventional studies with secondary use of data. Where applicable, the guideline notes where local and regional requirements may vary and, as such, marketing authorization holders should refer to the relevant regional and local regulatory authority’s requirements.
+
+A presentation highlighting the significant changes to the original ICH E2D Guideline from 2003 is available for support; Stakeholders should refer to the complete E2D(R1) Guideline to obtain a full overview on all the changes and updates.
+
+ICH E2D(R1) Post-Approval Safety Data: Definitions and Standards for Management and Reporting of Individual Case Safety Reports (ICSRs)
+
+Some training material has been developed with practical examples illustrating the concepts used in ICH E2D(R1) and the updates to ICH E2B(R3) coding practices.
+
+ICH E2D(R1) Post Approval Safety Data: Definitions and Standards for Management and Reporting of Individual Case Safety Reports (ICSRs) Training material
+
+An information paper has also been published to explain the alignment of ICH E2B(R3) specifications with the revised ICH E2D guideline. It provides information on the updates to the two existing ICH E2B(R3) data-elements: “C.1.3 Type of Report” and “C.5.4 Study Type Where Reaction(s) / Event(s) Were Observed”. ICH Code List 8 (CL8) has been updated to accommodate the new values in data element C.5.4 that should allow to better classify solicited reports originating from patient support programs, market research programs, or from organized data collection systems with source data from digital platforms. The implementation in the EU of the new values will be addressed at a later stage through the change management process for the EudraVigilance system.
+
+Information Paper Regarding Alignment with ICH E2D(R1) Guideline
+
+Implementation in the EU of the ICH E2D(R1) guideline
+
+The ICH E2D(R1) guideline comes officially into effect in the EU on 18 March 2026. An implementation strategy document has been developed to support the practical implementation of the Guideline in the EU. It includes guidance for Marketing Authorisation Holders (MAHs), as well as for National Competent Authorities and Inspectors on the transition to the new definition for Patient Support Program and to the new required detailed documentations for Organised Data Collection Systems not conducted according to a protocol.
+
+Keywords: Adverse event (AE), adverse drug reaction (ADR), spontaneous reports, solicited reports, organised data collection system (ODCS), digital platform, social media, mobile health technologies, patient support program (PSP), market research program (MRP), non-interventional studies with primary data collection, non-interventional studies with secondary use of data, lack of efficacy, overdose, abuse, misuse, medication error, occupational exposure, exposure during pregnancy and breastfeeding, post-approval drug safety information, individual case safety report (ICSR), duplicate management, follow-up information, reporting timeframes.
+
+Current effective version
+
+EU implementation strategy of ICH E2D(R1) Guideline - Post-approval safety data: Definitions and standards for management and reporting of individual case safety reports
+Reference Number: EMA/11141/2026
+
+English (EN) (200.64 KB - PDF)
+First published: 06/03/2026
+
+            Last updated: 27/03/2026
+
+            View
+
+ICH E2D(R1) Guideline on post-approval safety data: definitions and standards for management and reporting of individual case safety reports - Step 5
+Adopted
+                Consultation dates: 22/02/2024
+  to  22/06/2024
+
+                Reference Number: EMA/CHMP/ICH/59123/2024
+                Legal effective date: 18/03/2026
+
+English (EN) (802.47 KB - PDF)
+First published: 09/10/2025
+
+            View
+
+Document history
+
+ICH E2D(R1) Guideline on post-approval safety data Step 2b - Revision 1
+Draft: consultation closed
+                Consultation dates: 22/02/2024
+  to  22/06/2024
+
+                Reference Number: EMA/CHMP/ICH/59123/20241
+                Summary: 
+This guideline provides recommendations that are harmonised to the extent possible given differences in post-market safety reporting requirements among ICH regions. Where applicable, this guideline notes where local and regional requirements may vary and, as such, marketing authorisation holders (MAHs) should refer to the relevant local or regional regulatory authority’s requirements.
+
+Comments should be provided using this template. The completed comments form should be sent to ich@ema.europa.eu
+
+English (EN) (908.45 KB - PDF)
+First published: 01/03/2024
+
+            View
+
+Overview of comments on 'ICH E2D(R1) Guideline on post-approval safety data Step 2b - Revision 1'
+Reference Number: EMA/303542/2024
+
+English (EN) (317.98 KB - PDF)
+First published: 02/08/2024
+
+            View
+
+ ICH E2D(R1) Public consultation explanatory note
+
+English (EN) (175.83 KB - PDF)
+First published: 28/02/2024
+
+            View
+
+International Conference on Harmonisation of Technical Requirements for Registration of Pharmaceuticals for Human Use topic E 2 D: Postapproval safety data management - Step 5
+Adopted
+                Reference Number: CPMP/ICH/3945/03
+                Legal effective date: 01/05/2004
+
+English (EN) (181.92 KB - PDF)
+First published: 30/11/2003
+
+            Last updated: 30/11/2003
+
+            View
+
+      Related content                
+
+ICH: efficacy
+
+Topics      
+
+Scientific guidelines
+
+Share this page
+
+    Back to top
+
+Product emergency hotline
+
+OUTSIDE WORKING HOURS
+
+  About us
+
+  What we do
+
+  Careers
+
+  Committees & working parties
+
+  Regulatory network
+
+  European experts
+
+  About this website
+
+  Languages
+
+  Accessibility
+
+  Glossaries
+
+  Cookies
+
+  Website data protection notice
+
+  Data protection at EMA
+
+  Frequently asked questions
+
+  Search tips
+
+  Access to documents
+
+  Contacts
+
+  Send a question
+
+  EMA Service Desk (system support)
+
+  Services and databases
+
+European Medicines Agency
+Domenico Scarlattilaan 6
+1083 HS Amsterdam
+The Netherlands
+Tel: +31 (0)88 781 6000
+How to find us
+Postal address and deliveries
+Business hours and holidays
+
+RSS Feed
+BlueskyFollow EMA on Bluesky. Opens in a new window.
+YouTubeFollow EMA on YouTube. Opens in a new window.
+LinkedInFollow EMA on LinkedIn. Opens in a new window.
+
+© 1995 - 2026 European Medicines Agency
+European Union agencies network
+
+An agency of the European Union

@@ -139,6 +139,10 @@ export default defineConfig({
     host: true,
     open: false,
     cors: true,
+    proxy: {
+      '/library': { target: process.env.VITE_API_URL || 'http://localhost:18765' },
+      '/api/library': { target: process.env.VITE_API_URL || 'http://localhost:18765' },
+    },
   },
   preview: {
     port: 4173,

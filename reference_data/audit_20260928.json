@@ -1,0 +1,424 @@
+{
+  "checked_on": "2026-09-28",
+  "catalog_sha256": "326f4c13ce2a945beaa58df3f30351e6e83a207e0aea515d834cee10a005120b",
+  "text_corpus_sha256": "be318bef5ad105874736f2e93a9bfa57c68b5cc42739603ae9c010778871da08",
+  "empty_text_pdf_pages": [
+    {
+      "file_id": "ICH029-F002",
+      "page": 3,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH029-F002",
+      "page": 4,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH029-F002",
+      "page": 5,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH029-F002",
+      "page": 6,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH029-F002",
+      "page": 7,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "FDA004-F002",
+      "page": 26,
+      "visual_triage": "logo_image",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH045-F004",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 6,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 12,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 16,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 18,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 24,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 40,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 50,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 56,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 62,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 64,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 72,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 74,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 80,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 84,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 96,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 98,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 100,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 102,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 118,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO002-F002",
+      "page": 120,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH016-F005",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO001-F002",
+      "page": 25,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO001-F002",
+      "page": 26,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "WHO001-F002",
+      "page": 27,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH026-F005",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "ICH026-F005",
+      "page": 2,
+      "visual_triage": "stamp_showthrough",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "CN018-F003",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F005",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F005",
+      "page": 2,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F005",
+      "page": 3,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F005",
+      "page": 4,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F005",
+      "page": 5,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F008",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F009",
+      "page": 1,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F009",
+      "page": 2,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP009-F009",
+      "page": 3,
+      "visual_triage": "visible_text_needs_ocr",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP010-F007",
+      "page": 6,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    },
+    {
+      "file_id": "JP010-F009",
+      "page": 6,
+      "visual_triage": "visual_blank",
+      "ocr_completed": false
+    }
+  ],
+  "unsupported_documents": [
+    {
+      "file_id": "CN001-F002",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "CN001-F003",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "CN035-F002",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "CN037-F002",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "CN030-F004",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "ICH046-F004",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "ICH046-F005",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "ICH046-F006",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "JP001-F009",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "EU004-F006",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "EU004-F007",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "EU004-F008",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    },
+    {
+      "file_id": "CN016-F002",
+      "status": "unsupported_format",
+      "pages": 0,
+      "text_pages": 0,
+      "error": ""
+    }
+  ],
+  "note": "45个空文字页已逐页查看缩略图并分流。未做OCR、逐字转录或图表医学语义校勘。",
+  "http_smoke": {
+    "checked_on": "2026-09-28",
+    "http_stats_files": 400,
+    "M10_first_two": [
+      "ICH046-F007",
+      "ICH046-F008"
+    ],
+    "fulltext_query": "incurred sample reanalysis",
+    "fulltext_total_hits": 24,
+    "first_locations": [
+      {
+        "id": "ICH046-F007",
+        "page": 4
+      },
+      {
+        "id": "ICH046-F007",
+        "page": 24
+      }
+    ],
+    "download_hash_verified": true,
+    "coverage": {
+      "documents": 400,
+      "pdfs": 241,
+      "pdf_pages": 6959,
+      "pdf_pages_with_text": 6914,
+      "web_snapshots": 146,
+      "text_units": 7105,
+      "units_with_text": 7060,
+      "unsupported_formats": 13,
+      "errors": 0
+    }
+  },
+  "automated_tests": {
+    "passed": 32,
+    "command": "python -m pytest tests/unit/test_reference_library.py tests/unit/test_translation_quality.py -q -o addopts=''",
+    "scope": "资料接口与翻译审计的离线功能测试；不等于线上来源或医学语义验收"
+  },
+  "file_checks": {
+    "registered_records": 400,
+    "passed": 400,
+    "unique_assets": 399,
+    "checks": [
+      "exists",
+      "size",
+      "sha256"
+    ]
+  },
+  "visual_triage_summary": {
+    "visual_blank": 25,
+    "logo_image": 1,
+    "stamp_showthrough": 1,
+    "visible_text_needs_ocr": 18
+  }
+}

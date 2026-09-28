@@ -639,6 +639,8 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
 
     async def _pipeline():
         step_start = time.time()
+        from reference_library import preflight
+        reference_context = preflight(drug_name, dosage_form, specification)
         _semaphore = asyncio.Semaphore(SERVER_MAX_CONCURRENT)
 
         try:
@@ -733,6 +735,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         total_data_size = sum(len(json.dumps(v, default=str)) for v in result_dict.values() if isinstance(v, dict)) / 1024
         logger.info(f"[Pipeline-{task_id}] 📝 进入解析阶段 | 已收集数据源={success_count}/{len(enabled_datasources)} | 总数据量={total_data_size:.1f}KB")
 
+        data["reference_library"] = reference_context
         # Use this task's evidence for every report; shared per-drug files may be stale.
         from main import parse_and_summarize
         parsed_data = parse_and_summarize(data, drug_name)
@@ -1263,6 +1266,9 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
             },
         ],
     )
+
+    from routes.reference_library import router as reference_library_router
+    app.include_router(reference_library_router)
 
     # 响应压缩中间件
     if getattr(config, 'RESPONSE_COMPRESSION_ENABLED', True):

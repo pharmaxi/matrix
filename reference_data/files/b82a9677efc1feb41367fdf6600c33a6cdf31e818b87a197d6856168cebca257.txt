@@ -1,0 +1,329 @@
+来源：https://www.ema.europa.eu/en/investigation-bioequivalence-scientific-guideline
+检索日期：2026-09-09
+
+Investigation of bioequivalence - Scientific guideline | European Medicines Agency (EMA)
+
+      Skip to main content
+
+English
+
+Select your language
+
+българскиespañolčeštinadanskDeutscheestiελληνικάEnglishfrançaisGaeilgehrvatskiitaliano
+latviešulietuviųmagyarMaltiNederlandspolskiportuguêsromânăslovenčinaslovenščinasuomisvenska  
+
+      Search
+
+    Select how you want to search using keywords
+
+  All words
+
+  Any word
+
+  Exact phrase
+
+        Medicines
+Find medicine
+Therapeutic areas: latest updates
+Download medicine data
+What we publish on medicines and when
+Medicines under evaluation
+National registers
+
+        Human regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+Medical devices
+Herbal products
+
+        Veterinary regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+
+        Committees
+Overview
+How the committees work
+CHMP
+CVMP
+PRAC
+COMP
+HMPC
+CAT
+PDCO
+Working parties and other groups
+
+        News & events
+Overview
+News
+Events
+What's new
+Committee highlights
+Publications
+Press and social media
+Podcast: Inside EMA
+EMA Campaigns
+Speeches
+Open consultations
+RSS feeds
+
+        Partners & networks
+Overview
+Reporting adverse events for veterinary medicines
+Tackling antimicrobial resistance: Information for animal health practitioners
+Veterinary medicine safety day
+EU partners
+International activities
+Patients and consumers
+Healthcare professionals
+Academia
+Pharmaceutical industry
+Networks
+Health technology assessment bodies
+One Health approach
+Animal health professionals
+One substance - one assessment
+
+        About us
+Overview
+What we do
+Who we are
+How we work
+Fees
+Support to SMEs
+Annual reports and work programmes
+History of EMA
+Careers
+Procurement
+About this website
+Data protection and privacy
+Contacts
+
+Home
+
+Investigation of bioequivalence - Scientific guideline
+
+Investigation of bioequivalence - Scientific guideline
+
+HumanScientific guidelines
+
+  Page contents
+Page contents
+
+        Current effective version
+
+        Document history - Revision 1 (current version)
+
+        Document history - First version
+
+        Related content
+
+        Topics
+
+This guidance specifies the requirements for the design, conduct, and evaluation of bioequivalence studies for immediate release dosage forms with systemic action. 
+
+On 25 January 2025, the date of coming into effect, ICH Guideline M13A on bioequivalence for immediate-release solid oral dosage forms will supersede applicable parts of this EMA guideline related to bioequivalence study considerations and data analysis for a non-replicate study design (see Tier 1 in the ICH M13 Concept_Paper - ich.org).
+
+Note: Appendix III of the EMA guideline is already superseded by the ICH M9 Guideline on biopharmaceutics classification system-based biowaivers.
+
+Specific considerations to enable the practical application of ICH Guideline M13A in the European Union and the transition from the current EMA Guideline on the investigation of bioequivalence have been published and are available in the section below. 
+
+Keywords: Bioequivalence, pharmacokinetics, biowaiver, BCS-based biowaiver, in vitro dissolution, generics
+
+Current effective version
+
+Guideline on the investigation of bioequivalence (Rev.1)
+Adopted
+                Reference Number: CPMP/EWP/QWP/1401/98 Rev. 1
+                Legal effective date: 01/08/2010
+
+English (EN) (232.75 KB - PDF)
+First published: 29/01/2010
+
+            Last updated: 10/03/2010
+
+            View
+
+Considerations regarding the implementation of ICH M13A on bioequivalence for immediate-release solid oral dosage forms
+Adopted
+                Reference Number: EMA/531548/2024
+
+English (EN) (149.2 KB - PDF)
+First published: 26/02/2025
+
+            View
+
+Document history - Revision 1 (current version)
+
+Guideline on the investigation of bioequivalence (Rev.1)
+Adopted
+                Reference Number: CPMP/EWP/QWP/1401/98 Rev. 1
+                Legal effective date: 01/08/2010
+
+English (EN) (232.75 KB - PDF)
+First published: 29/01/2010
+
+            Last updated: 10/03/2010
+
+            View
+
+Overview of comments received on draft guideline on the investigation of bioequivalence CPMP/EWP/QWP/1401/98 Rev. 1
+Reference Number: EMA/CHMP/EWP/26817/2010
+
+English (EN) (1.5 MB - PDF)
+First published: 10/02/2010
+
+            Last updated: 10/02/2010
+
+            View
+
+Draft guideline on the investigation of bioequivalence
+Draft: consultation closed
+                Reference Number: CPMP/EWP/QWP/1401/98 Rev. 1
+
+English (EN) (435.84 KB - PDF)
+First published: 24/07/2008
+
+            Last updated: 24/07/2008
+
+            View
+
+Concept paper on BCS-based biowaiver
+Reference Number: EMEA/CHMP/EWP/213035/2007
+
+English (EN) (43.41 KB - PDF)
+First published: 24/05/2007
+
+            Last updated: 24/05/2007
+
+            View
+
+Recommendation on the need for revision of (CHMP) (note for guidance on the investigation of bioavailability and bioequivalence)
+Reference Number: EMEA/CHMP/EWP/200943/2007
+
+English (EN) (37.52 KB - PDF)
+First published: 24/05/2007
+
+            Last updated: 24/05/2007
+
+            View
+
+Document history - First version
+
+Note for guidance on the investigation of bioavailability and bioequivalence
+Adopted
+                Reference Number: CPMP/EWP/QWP/1401/98
+                Legal effective date: 01/01/2002
+
+English (EN) (99.45 KB - PDF)
+First published: 26/07/2001
+
+            Last updated: 26/07/2001
+
+            View
+
+      Related content                
+
+Clinical efficacy and safety: clinical pharmacology and pharmacokinetics
+
+Directive 2001/83/EC
+
+Pharmacokinetic and clinical evaluation of modified-release dosage forms - Scientific guideline
+
+Clinical pharmacology and pharmacokinetics: questions and answers
+
+Product-specific bioequivalence guidance
+
+Appendix IV of the guideline on the investigation on bioequivalence: presentation of biopharmaceutical and bioanalytical data in module 2.7.1
+
+Clinical development of fixed combination medicinal products
+
+Clinical requirements for locally applied, locally acting products containing known constituents
+
+ICH E3 Structure and content of clinical study reports
+
+ICH E6 (R1) Good clinical practice
+
+ICH E8 General considerations for clinical trials
+
+ICH E9 Statistical principles for clinical trials
+
+Pharmacokinetic and clinical evaluation of modified-release dosage forms
+
+Pharmacokinetic studies in man
+
+Requirements for clinical documentation for orally inhaled products (OIP) including the requirements for demonstration of therapeutic equivalence between two inhaled products for use in the treatment of asthma and chronic obstructive pulmonary disease (COPD) in adults and for use in the treatment of asthma in children and adolescents
+
+Topics      
+
+Scientific guidelines
+
+Share this page
+
+    Back to top
+
+Product emergency hotline
+
+OUTSIDE WORKING HOURS
+
+  About us
+
+  What we do
+
+  Careers
+
+  Committees & working parties
+
+  Regulatory network
+
+  European experts
+
+  About this website
+
+  Languages
+
+  Accessibility
+
+  Glossaries
+
+  Cookies
+
+  Website data protection notice
+
+  Data protection at EMA
+
+  Frequently asked questions
+
+  Search tips
+
+  Access to documents
+
+  Contacts
+
+  Send a question
+
+  EMA Service Desk (system support)
+
+  Services and databases
+
+European Medicines Agency
+Domenico Scarlattilaan 6
+1083 HS Amsterdam
+The Netherlands
+Tel: +31 (0)88 781 6000
+How to find us
+Postal address and deliveries
+Business hours and holidays
+
+RSS Feed
+BlueskyFollow EMA on Bluesky. Opens in a new window.
+YouTubeFollow EMA on YouTube. Opens in a new window.
+LinkedInFollow EMA on LinkedIn. Opens in a new window.
+
+© 1995 - 2026 European Medicines Agency
+European Union agencies network
+
+An agency of the European Union

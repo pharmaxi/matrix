@@ -1,0 +1,62 @@
+# 临床资料库接入与使用
+
+本模块接入已有 BE、一期临床和跨项目共性工作资料，包含 192 个资料条目、400 个文件记录、399 份按 SHA256 去重的原件。原始文件保留，软件许可证不改变第三方资料的使用条件。
+
+## 入口
+
+PharmaIntel 顶部新增“临床资料库”。后端提供 `/library` 页面，页面支持登记信息筛选、文件编号查询、原件下载和已提取正文检索。
+
+也可独立运行，无须配置模型或在线药品数据源：
+
+```bash
+pip install -r requirements-reference.txt
+python -m reference_library verify
+python -m reference_library search "M10" --topic 07
+python -m reference_library index
+python -m reference_library search "incurred sample reanalysis" --fulltext --limit 5
+python -m reference_library serve --port 18766
+```
+
+独立服务仅监听 `127.0.0.1`，打开 `http://127.0.0.1:18766/library`。完整 PharmaIntel 服务使用原有 `python server.py`，资料库路由与原服务共用监听地址和中间件。Vite 开发模式为资料库入口与 API 配置了代理。
+
+## 融合方式
+
+1. `main.run_query_pipeline` 和 `server.run_pipeline_sync` 在在线来源查询前执行本地目录检索，保留实际药名查询、剂型/规格请求和未执行的身份筛选。
+2. 药名关键词候选与跨项目通用参考分别记录。关键词命中不等于该药有产品特定指南，更不等于获批、BCS分类、BE结论或豁免。
+3. 保持 `llm_integration.generate_report` / `generate_dual_report` 统一入口和既有翻译审计。原文输入不被修改；资料目录中的题名、ID和版本属于引用元数据，单列在报告附录，不计作指南全文翻译。
+4. 自动前置检索只读取登记信息。全文查询由用户明确发起，只返回真实提取的页内片段和PDF物理页码。没有用模型生成引文、翻译全部原件或宣布项目适用性通过。
+
+## 数据结构
+
+- `reference_data/catalog.json`：便携目录，保留原文件ID、题名及依据、版次、来源、日期、语言、发布地区、业务标签、中文状态和未关闭事项。
+- `reference_data/files/`：内容地址化原件；同 SHA256 只保存一份，多个原记录仍分别保留。
+- `data/reference_index.sqlite`：本机生成的正文索引，不提交 Git。通过文件ID、SHA256和格式组成的索引指纹发现内容变化；只有元数据变化时可继续使用原有文字索引，并展示当前元数据。
+
+可用 `MATRIX_REFERENCE_ROOT` 指向采用本模块 schema 的其他目录，用 `MATRIX_REFERENCE_INDEX` 指定本机索引路径。配置路径缺失会明确报错，不会静默换用另一份资料。无需某台电脑的固定盘符或绝对路径。
+
+导入已有资料库：
+
+```bash
+python scripts/import_reference_library.py "<资料库根目录>"
+```
+
+仅复制原登记清单中的文件，每份核对大小和SHA256；越界路径、重复ID及相同ID替换为不同内容会拒绝。新增版本应使用新文件ID。
+
+## API
+
+| 路径 | 用途 |
+|---|---|
+| `GET /api/library` | 数量、主题、筛选项、后续核验事项 |
+| `GET /api/library/search?q=M10&topic=07` | 登记信息查询，含分页与实际过滤条件 |
+| `GET /api/library/fulltext?q=ISR` | 已提取正文查询，含PDF物理页码与摘录范围 |
+| `GET /api/library/files/ICH046-F007` | 按已登记ID返回原件，发送前核对路径与SHA256 |
+
+正文索引不存在、索引内容指纹过期、查询错误与未命中分别返回不同状态。正文模式当前不支持地区/主题过滤，界面相应禁用这些控件，CLI拒绝组合使用，避免把未执行的过滤描述成已执行。
+
+## 解析与资料边界
+
+PDF通过隔离进程逐份提取文字并设置超时，防止单份异常中断整批。索引生成成功不代表OCR、图表结构恢复、全文准确转录或医学语义核准。DOC、XLSX和ZIP原件可下载，但当前不自动提取正文。网页保存本仍是网页快照，只有摘要的论文明确保留摘要身份。
+
+本轮重新尝试核心CDE中文与DSUR附件共9项，均未取得可核验正文，保留失败记录，没有关闭这些缺口。原有中文译稿、TFDA区域中文和MSSO支持文件不因此升级为CDE当前官方译文。
+
+当前功能测试、实际索引覆盖及已知限制见 [接入核验记录](REFERENCE_LIBRARY_VALIDATION_20260928.md)。

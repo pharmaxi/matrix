@@ -1,0 +1,1087 @@
+来源：https://pmc.ncbi.nlm.nih.gov/articles/PMC12975132/
+检索日期：2026-09-09
+
+Deep Dive into Generic Drug Applications to Seek Harmonization of Bioequivalence Criteria for Narrow Therapeutic Index Drugs - PMC
+
+      Skip to main content
+
+                        An official website of the United States government
+
+                    Here's how you know
+
+                    Here's how you know
+
+                            Official websites use .gov
+
+                            A
+                            .gov website belongs to an official
+                            government organization in the United States.
+
+                            Secure .gov websites use HTTPS
+
+                            A lock (
+
+                                    Lock
+
+                                    Locked padlock icon
+
+) or https:// means you've safely
+                                connected to the .gov website. Share sensitive
+                                information only on official, secure websites.
+
+                            Search
+
+                                Log in
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log out
+
+                        Search…
+
+                            Search NCBI
+
+            Primary site navigation
+
+                    Search
+
+                    Logged in as:
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log in
+
+Search PMC Full-Text Archive
+
+Search in PMC
+
+                                Journal List
+
+                                User Guide
+
+PERMALINK
+
+                  Copy
+
+    As a library, NLM provides access to scientific literature. Inclusion in an NLM database does not imply endorsement of, or agreement with,
+    the contents by NLM or the National Institutes of Health.
+
+    Learn more:
+    PMC Disclaimer
+    |
+
+        PMC Copyright Notice
+
+Pharm Res. Author manuscript; available in PMC: 2026 Mar 11.
+
+Published in final edited form as: Pharm Res. 2025 Dec 16;42(12):2469–2483. doi: 10.1007/s11095-025-03957-6
+
+Search in PMC
+
+Search in PubMed
+
+View in NLM Catalog
+
+Add to search
+
+Deep Dive into Generic Drug Applications to Seek Harmonization of Bioequivalence Criteria for Narrow Therapeutic Index Drugs
+
+Mirette Mina
+
+Mirette Mina
+
+1Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Mirette Mina
+
+1, Zhen Zhang
+
+Zhen Zhang
+
+2Office of Bioequivalence, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Zhen Zhang
+
+2, Wanjie Sun
+
+Wanjie Sun
+
+3Office of Biostatistics, Office of Translational Sciences, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Wanjie Sun
+
+3, Krista Anim Anno
+
+Krista Anim Anno
+
+1Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+4Current affiliation: Office of Therapeutic Biologics and Biosimilars, Office of New Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Krista Anim Anno
+
+1,4, Lei Zhang
+
+Lei Zhang
+
+1Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Lei Zhang
+
+1, Wenlei Jiang
+
+Wenlei Jiang
+
+1Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+Find articles by Wenlei Jiang
+
+1,a
+
+Author information
+
+Article notes
+
+Copyright and License information
+
+1Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+2Office of Bioequivalence, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+3Office of Biostatistics, Office of Translational Sciences, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+4Current affiliation: Office of Therapeutic Biologics and Biosimilars, Office of New Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland 20993
+
+AUTHOR CONTRIBUTIONS
+
+Mirette Mina, PharmD – Performed Research, Analyzed Data, and Wrote Manuscript.
+
+Zhen Zhang, PhD – Performed Research, Analyzed Data, and Wrote Manuscript.
+
+Wanjie Sun, PhD – Analyzed Data and Wrote Manuscript.
+
+Krista Anim Anno, PharmD – Performed Research.
+
+Lei Zhang, PhD – Designed Research, Analyzed Data, and Wrote Manuscript.
+
+Wenlei Jiang, PhD – Designed Research, Performed Research, Analyzed Data, and Wrote Manuscript.
+
+a
+Corresponding author: Mailing address: Office of Research and Standards, Office of Generic Drugs, Center for Drug Evaluation and Research, U.S. Food and Drug Administration, Silver Spring, Maryland, United States, Wenlei.Jiang@fda.hhs.gov
+
+Issue date 2025 Dec.
+
+PMC Copyright notice
+
+PMCID: PMC12975132  NIHMSID: NIHMS2152089  PMID: 41402683
+
+The publisher's version of this article is available at Pharm Res
+
+Abstract
+
+Purpose:
+
+U.S. Food and Drug Administration (FDA) recommends reference scaled limits and variability comparison for bioequivalence (BE) demonstration of narrow therapeutic (NTI) drugs while most other regulatory agencies apply direct tightening of BE limits. This study evaluates strengths and limitations of different BE criteria using abbreviated new drug application (ANDA) data received by FDA to support harmonization of NTI drug BE criteria.
+Methods:
+
+We analyzed four-way fully-replicated crossover BE study data in NTI ANDAs, applying BE criteria from different agencies and alternative criteria (e.g., Paixão’s criteria, modified Paixão’s and FDA criteria) to compare passing rates.
+Results:
+
+Current EMA and FDA criteria seem stringent with NTI drugs having moderate and low within-subject variability (e.g., SWR), respectively. Capping BE limits at 90.00–111.11% when σWR ≤ 0.10 in alternative FDA criteria improved passing rates and better aligns with NTI quality standards. An additional point estimate constraint of 90.00–111.11% enforced geometric mean ratio closer to 1 but reduced passing rates when SWR was moderate to high. FDA’s regulatory constant resulted in slightly less stringent scaled BE limits than Paixão’s, but may better align with observed SWR ranges for NTI drugs. Alpha adjustment reduced Type I error but slightly decreased study passing rates.
+Conclusion:
+
+Alternative FDA criteria with capping at 90.00–111.11% when σWR ≤ 0.10 and applying alpha adjustment provides reasonably stringent standards for BE demonstration of NTI drugs. This in-depth analysis of ANDA BE data will help ICH M13C Expert Working Group make informed decisions about harmonization options for BE demonstration of NTI drugs.
+Keywords: narrow therapeutic index, bioequivalence, within-subject variability, variability comparison, ICH M13
+INTRODUCTION
+
+The International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use (ICH) is a leading organization that brings together regulatory authorities and pharmaceutical industries from around the globe to develop harmonized guidelines supporting global drug development. The mission of ICH is “harmonisation for better health”, where it serves to ensure safe, effective, and high-quality drugs are developed worldwide [1]. Global regulatory harmonization can result in efficient drug development ultimately increasing patient access to drugs.
+
+In July 2024, “M13A Bioequivalence for Immediate-Release Solid Oral Dosage Forms,” was finalized and adopted by ICH. Since then, M13A has been implemented by some ICH regulatory members including FDA to support global generic drug development [2, 3]. This guidance is the first of a three-series guidance, which describes scientific and technical standards to support bioequivalence (BE) assessment and provides recommendations on conducting BE studies for solid oral immediate release (IR) drugs. Kotsybar et al. summarized FDA’s BE recommendations for oral IR products before FDA implemented ICH M13A, and highlighted the importance of harmonization and the impact of M13A on generic drug development [4]. The third guideline in the series, ICH M13C, which aims to harmonize global recommendations on adaptive study designs and BE criteria for highly variable drugs and narrow therapeutic index (NTI) drugs, will include guidance on data analysis and BE assessment for NTI drugs [5], which is the focus of our research.
+
+According to FDA, NTI drugs refer to “drugs where small differences in dose or blood concentration may lead to serious therapeutic failures and/or adverse drug reactions that are life-threatening or result in persistent or significant disability or incapacity” [6]. Within FDA, an NTI drug working group evaluates potential NTI drugs based on overall drug product properties [7, 8]. In this paper, we use the term NTI drugs and NTI drug products interchangeably. A recent publication described FDA’s initiatives to ensure safety and quality of NTI drugs, agency’s current thinking on BE recommendations for NTI drugs, and the benefits of global regulatory harmonization [7]. For generic NTI drugs, since 2012, FDA has recommended a fully replicated, four-way crossover BE study (two-sequence, two-treatment, four-period design) [8]. The BE assessment uses mixed scaling with reference scaled average BE (RSABE) and unscaled average BE (ABE) limits, plus within-subject variability (WSV) comparison (σWT vs. σWR) of pharmacokinetic (PK) parameters AUC (area under the curve) and Cmax (maximum drug concentration) for the test (T) and reference (R) products [8]. Most other regulatory agencies have different BE approaches and criteria for NTI drugs [9, 10, 11].
+
+To support ICH M13C development for NTI drugs, FDA scientists conducted a series of research: In Part 1, Anim Anno et al. [11] analyzed the impact of FDA’s BE criteria on NTI application approval through a survey of PK BE data of abbreviated new drug applications (ANDAs) submitted to FDA between 2013 and 2022. Of 175 four-way crossover BE studies, 89% passed and 11% failed 2012 FDA NTI BE criteria (current FDA criteria), with most failures due to reference scaled limits on Cmax. In Part 2, Sun et al. [12] proposed alternative FDA BE criteria, (e.g., capping BE limits at 90.00–111.11%, adding point estimate constraint (PEC)), and compared performance (e.g., Type I error rate, power, and sample size) by simulation with current and alternative EMA criteria proposed by Paixão et al. [13, 14, 15]. In Part 3 (current paper), we apply various BE criteria from different regulatory agencies and proposed alternative criteria to four-way fully-replicated crossover BE data received by FDA (data collected from Part 1 study) to (a) compare study passing rates, and (b) analyze strengths and limitations of each criterion in different SWR regions.
+
+The collective outcomes of these research provide theoretical and data-centric basis for harmonization, supporting ICH M13C guideline development. Harmonization of BE criteria for NTI drugs has a substantial impact on drug development and assessment, as well as patient access [5]. Harmonized BE criteria can reduce global drug development burdens such as streamlining necessary BE studies and recruiting fewer subjects. Applicants are more likely to obtain drug approval via consistent regulatory assessment in multiple jurisdictions, resulting in high quality, safe and effective drugs available to patients globally.
+MATERIALS AND METHODS
+
+NTI Data Collection
+
+The ANDA collection process, type of ANDAs, and PK BE data obtained, were previously described in Part 1 of this research [11]. BE study data include PK parameters (AUCt [area under the curve from time zero to last measurable concentration], AUCi [area under the curve from time zero to infinity], and Cmax), point estimate or geometric mean ratio (GMR), and 90% confidence interval (CI). Additionally, critical bound, SWT, SWR, SWT/SWR, and upper limit of 90% equal-tailed CI for σWT/σWR were retrieved using FDA’s internal review database. A critical bound value or 95% upper confidence bound must be ≤ 0 for a BE study to pass the RSABE limits. The upper limit of 90% equal-tailed CI for σWT/σWR must be ≤ 2.500 to pass the variability comparison criterion [16, 17].
+Compilation of NTI BE Criteria
+
+BE criteria for NTI drugs were compiled from regulatory agencies including FDA, European Medicines Agency (EMA), Health Canada, and [Japan] Pharmaceuticals and Medical Devices Agency (PMDA) [18, 19, 20]. Paixão’s proposed alternative BE criteria for EMA in published literature [13, 14, 15] were also included. Furthermore, we explored modifications to Paixão’s criteria, and included proposed alternative FDA BE criteria in Part 2 [12] in this study. Table I summarizes specific information for each criterion, including study design, BE limits for AUC and Cmax, and whether variability comparison was applied.
+Table I.
+
+Summary of Bioequivalence Criteria for Narrow Therapeutic Index Drugs Evaluated
+
+Regulatory Agency and Alternative Criteria
+Study Design
+BE Limits for AUC
+BE Limits for Cmax
+
+Variability Comparison
+
+Regulatory Agency
+
+FDA
+4-way fully replicated crossover
+RSABE & ABE limits of 80.00–125.00% (AUCt and AUCi)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500
+
+EMA
+2-way crossover
+ABE limits of 90.00–111.11% (AUCt)
+ABE limits of 80.00–125.00% (or 90.00–111.11% if Cmax is important for safety, efficacy, or drug level monitoring)
+Not applied
+
+Health Canada
+2-way crossover
+ABE limits of 90.0–112.0% (AUCt)
+ABE limits of 80.0–125.0%
+Not applied
+
+[Japan] PMDA
+2-way crossover
+ABE limits of 80–125% (AUCt)
+Same as BE Limits for AUC
+Not applied
+
+Alternative Criteria
+
+Alternative FDA 0
+4-way fully replicated crossover
+RSABE & ABE limits of 80.00–125.00% (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500
+
+Alternative FDA 1
+4-way fully replicated crossover
+RSABE & ABE limits of 80.00–125.00% (AUCt)
+ABE limits of 80.00–125.00%
+Upper σWT / σWR 90% CI < 2.500
+
+Alternative FDA 2
+4-way fully replicated crossover
+RSABE & ABE limits of 80.00–125.00% (AUCt)
+Same as BE Limits for AUC
+Not applied
+
+Alternative FDA 3
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 95.00–105.26% if σWR ≤ 0.048684 (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500
+
+Alternative FDA 4
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500
+
+Alternative FDA 5
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + α=0.0338 (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500.
+
+Alternative FDA 6
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + PEC 90.00–111.11% (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500.
+
+Alternative FDA 7
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 (AUCt)
+Same as BE Limits for AUC
+Not applied
+
+Alternative FDA 8
+4-way fully replicated crossover
+Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + PEC 90.00–111.11% + α=0.0338 (AUCt)
+Same as BE Limits for AUC
+Upper σWT / σWR 90% CI < 2.500.
+
+Paixão’s proposal 1
+3-way partially replicated crossover
+ABE with 90.00–111.11% limit for reference WSCV below 13.93% (i.e., SWR ≤ 0.1386), ABEL for reference WSCV between 13.93% and 30% (i.e., 0.1386 < SWR ≤ 0.29356), and ABE with 80.00–125.00% limit for reference WSCV above 30% (i.e., SWR > 0.29356) (AUCt)
+ABE limits of 80.00–125.00% (or 90.00–111.11% if Cmax is important for safety, efficacy, or drug level monitoring)
+Not applied
+
+Paixão’s proposal 2
+3-way partially replicated crossover
+Paixão’s proposal 1 + PEC 90.00–111.11%
+ABE limits of 80.00–125.00% (or 90.00–111.11% if Cmax is important for safety, efficacy, or drug level monitoring)
+Not applied
+
+Modified Paixão’s proposal 1
+3-way partially replicated crossover
+Paixão’s proposal 1
+Same as BE Limits for AUC
+Not applied
+
+Modified Paixão’s proposal 2
+3-way partially replicated crossover
+Paixão’s proposal 2 + PEC 90.00–111.11%
+Same as BE Limits for AUC
+Not applied
+
+Open in a new tab
+
+Note: Total of 17 criteria are listed.
+Application of Different NTI BE Criteria to Test vs. Reference Products
+
+Four-way fully replicated crossover BE studies submitted to FDA were evaluated using the aforementioned criteria to determine passing rates. For agencies recommending two-way crossover study design (e.g., EMA), BE data from four-way crossover study were used to generate GMR and 90% CI from the mixed model for unscaled ABE analysis [16]. Statistical Analysis System (SAS® 9.4) was used to perform the analysis to generate BE study outcomes using PK datasets from ANDA BE reviews. Passing rates for studies were calculated as the percentage of studies that passed each BE criterion out of total number of BE studies. We also calculated passing rates for PK parameters within SWR ranges: ≤ 0.05, > 0.05 and ≤ 0.10, > 0.10 and ≤ 0.20, and > 0.20, i.e., the percentage of the number of PK parameters passing BE criteria out of total number of PK parameters within each range. Additionally, the number of passed and failed PK parameters were plotted vs. test/reference (T/R) GMR to examine their relationship within each SWR range for different BE criteria.
+Exploratory Analysis of Hypothetical Reference vs. Reference Products
+
+R vs. R data were generated from four-way fully-replicated crossover study data by removing test products (i.e., converting 2-sequence, 4-period to 2-sequence, 2-period study design). The two R products are then randomized to two sequences: ‘T’R and R’T’, where ‘T’ represents the reference product treated as ‘test’. In total, 200 hypothetical ‘T’R datasets were created for exploratory analysis. These data were evaluated using different BE criteria to calculate passing rates and determine if they approached 100% for each SWR range (≤ 0.05, > 0.05 and ≤ 0.10, > 0.10 and ≤ 0.20, and > 0.20). Percentages were reported as median and range across datasets.
+
+For analyses of passed and failed PK parameters vs. T/R GMR and the exploratory analysis of hypothetical R vs. R products, we included AUCt, AUCi, and Cmax, to increase the total number of PK parameters available for evaluation, particularly in lower SWR regions where fewer data points are typically available. Specific PK parameters to which BE criteria were applied are identified in corresponding table and figure legends for each analysis.
+RESULTS
+
+NTI BE Criteria and Modifications Considered
+
+In total, 17 NTI BE criteria were compiled and studied (Table I & Fig. 1), including 4 current criteria from regulatory agencies (FDA, EMA, Health Canada, and PMDA) [7, 18, 19, 20]), 2 proposed criteria from Paixão et al. [13, 14], and 11 alternative criteria: 2 modifications of Paixão’s criteria and 9 modifications of current FDA criteria.
+Fig. 1.
+
+Open in a new tab
+
+Passing Rates of Bioequivalence Studies from Narrow Therapeutic Index Abbreviated New Drug Applications (ANDA) Submitted to FDA Based on Regulatory Agencies’ and Alternative Bioequivalence Criteria
+
+Note: Passing rate for alpha adjusted criteria (i.e., alternative FDA 5 and 8) were calculated out of 173 BE studies with 348 PK parameters for which there were PK datasets available.
+Currently, three agencies (EMA, Health Canada, and PMDA) [18, 19, 20]) recommend two-way crossover BE studies and ABE limits (Table I), while FDA [7, 16] recommends four-way fully-replicated crossover studies, RSABE and ABE limits, and variability comparison. Association of Southeast Asian Nations, [Australia] Therapeutic Goods Administration, [New Zealand] Medicines and Medical Devices Safety Authority, and South African Health Products Regulatory Authority adopted EMA’s BE guidelines for NTI drugs [21, 22, 23, 24]. Therefore, these agencies will be incorporated with EMA for all related analyses. Likewise, [China] National Medical Products Administration and FDA criteria will be considered as one since they recommend the same NTI BE criteria. For EMA, Health Canada, and PMDA, BE limits for AUC are applied to AUCt only, as stated in their respective guidelines [18, 19, 20]. For FDA, BE limits applied to both AUCt and AUCi (in addition to Cmax) for IR products prior to ICH M13A implementation. Post ICH M13A implementation, for IR products, BE limits apply to AUCt only and Cmax [2, 3]. We proposed applying BE limits to AUCt in alternative FDA criteria (Fig. 1), for both IR products (based on ICH M13A) and modified release (MR) products (for consistent data comparison).
+
+The 2 criteria previously proposed by Paixão et al. [13, 14] are referred to as Paixão’s proposals 1 and 2 in this paper. Both recommend three-way partially replicated crossover design and a mixed scaling approach, which includes: ABE with 90.00–111.11% limit when reference within-subject coefficient of variation (WSCV) is below 13.93%, i.e., SWR ≤ 0.1386); average bioequivalence with expanding limits (ABEL) when reference WSCV is 13.93–30%, i.e., 0.1386 < SWR ≤ 0.29356); and ABE with 80.00–125.00% limit when reference WSCV is above 30%, i.e., SWR > 0.29356. Both proposals apply tighter BE limits to AUCt only and to Cmax if clinically significant (similar to EMA approach); neither include variability comparison (Table I). Proposal 2 differs from proposal 1 by adding PEC within 90.00–111.11% to AUC. For our modified Paixão’s proposals 1 and 2, we applied NTI BE criteria to both AUCt and Cmax to enable comparison with current FDA and alternative FDA criteria. We acknowledge Paixão et al.’s recent decision tree approach [15]; however, due to implementation challenges mentioned by Sun et al. [12], we did not include this method for analysis.
+
+For the nine alternative FDA criteria discussed in the paper, we modified current FDA’s BE criteria (mixed scaling: RSABE + ABE with 80.00–125.00% limit, and variability comparison) with different combinations (Sun et al. [12], Table I) in details below:
+
+(0) Apply RSABE to AUCt and Cmax
+
+(1) Apply RSABE to AUC only
+
+(2) Same as (0) and remove variability comparison
+
+(3) Same as (0) and cap the reference scaled ABE limits at 95.00–105.26% when σWR ≤ 0.048684
+
+(4) Same as (0) and cap the reference scaled limits at 90.00–111.11% when σWR is ≤ 0.10
+
+(5) Same as (4) and apply alpha adjustment (0.0338) [12] to ABE with 90.00–111.11% limit and RSABE
+
+(6) Same as (4) and apply PEC within 90.00–111.11% to both AUC and Cmax
+
+(7) Same as (4) and remove variability comparison
+
+(8) Same as (5) and apply PEC within 90.00–111.11% to both AUC and Cmax
+
+NTI ANDA BE Data Evaluated Against Different BE Criteria: Percentage of Passing Studies
+
+Previously, a total of 175 four-way fully replicated crossover BE studies from 86 ANDAs were collected, comprising 10 active pharmaceutical ingredients (APIs) and 14 NTI drugs including both IR and MR products [11]. The T/R potency ratios, averaged across ANDAs with at least four studies and two test batches for each NTI drug, ranged from 0.97 to 1.02 (data not shown). The standard deviation of the 14 averaged T/R potency ratios was 0.015. All collected four-way crossover BE data were evaluated using 17 BE criteria to calculate the passing rates of studies (Table I & Fig. 1). The passing rates varied across different criteria. Among the four regulatory criteria, EMA criteria yielded the lowest passing rate (78.29%) due to tighter ABE limits of 90.00–111.11% for AUC. Passing rates increased with Health Canada criteria (80.00%), FDA criteria (88.57%), and PMDA criteria (99.43%). Paixão’s proposal 1 and 2 had passing rates of 90.86% and 89.71%, respectively, when applied to AUCt only. When modified to apply both AUCt and Cmax, passing rates decreased to 78–80% (Fig. 1).
+
+Alternative FDA criteria (alt. FDA 0–8) yielded passing rates ranging from 84.97% to 95.43% depending on the modification applied (Fig. 1). Applying FDA NTI limits to AUCt and Cmax vs. AUCt, AUCi, and Cmax (alt. FDA 0 vs FDA) produced identical passing rates of 88.57%.
+
+Several modifications improved passing rates of studies. Removing variability comparison increased passing rates slightly: alt. FDA 2 (89.14%) vs. alt. FDA 0 (88.57%), and alt. FDA 7 (93.14%) vs. alt. FDA 4 (92.00%). Applying FDA NTI limits on AUCt only (alt. FDA 1) produced the highest passing rate of 95.43%. Capping BE limits at the lower end yielded passing rates of 89.14% for 95.00–105.26% limits (alt. FDA 3) and 92.00% for 90.00–111.11% limits (alt. FDA 4).
+
+Other modifications decreased passing rates of studies. Adding PEC to capping reduced the passing rate to 86.29% (alt. FDA 6). Alpha adjustment slightly decreased passing rates from 92% (alt. FDA 4) to 90.17% (alt. FDA 5). Combining PEC with alpha-adjusted criteria (alt. FDA 8) produced the lowest passing rate of 84.97%.
+NTI ANDA BE Data Evaluated Against Different BE Criteria: Percentage of Passing PK Parameters in Different SWR Ranges
+
+We analyzed passing rates for PK parameters within four SWR ranges: ≤ 0.05, > 0.05 and ≤ 0.10, > 0.10 and ≤ 0.20, and > 0.20 (Table II). Our dataset of 352 PK parameters (AUCt and Cmax) was distributed as: 6 (< 2%), 65 (18%), 200 (57%), and 81 (23%) parameters in the mentioned SWR ranges, respectively (Table II). With alt. FDA 0 and current FDA criteria, passing rates for SWR ≤ 0.05 were 66.67% and 75%, respectively, and for 0.05 < SWR ≤ 0.10 were 84.62% and 86.52%, respectively. In contrast, other agency criteria achieved > 96.92% for SWR ≤ 0.10. In addition, four PK parameters across two studies (both involving MR products) failed variability comparison. All these parameters had SWR ≤ 0.1 and BE limits within 90.00–111.11% (Table III). Excluding variability comparison failure, passing rates remained the same when SWR ≤ 0.05 for all evaluated criteria but slightly increased in 0.05 < SWR ≤ 0.10 region. On the other hand, when SWR > 0.20, with EMA and Health Canada criteria, passing rates were between 75–78%, in comparison to above 98.7% with other agency criteria.
+Table II.
+
+Passing Rates for Test vs. Reference Products of Pharmacokinetic Parameters in Different SWR Regions in Four-way Crossover Bioequivalence Studies from Narrow Therapeutic Index Abbreviated New Drug Applications Submitted to FDA Based on Different Bioequivalence Criteria
+
+PK Parameters (AUCt, AUCi, and Cmax) 
+[N=470 (177 (AUCt); 118 (AUCi); 175 (Cmax))]
+
+SWR ≤ 0.05
+SWR > 0.05 and ≤ 0.10
+SWR > 0.10 and ≤ 0.20
+SWR > 0.20
+
+BE Criteria
+N=8 (1.7%)
+N=89 (18.9%)
+N=263 (56.0%)
+N=110 (23.4%)
+
+FDA (current)
+75.00%
+86.52%
+95.44%
+99.09%
+
+PK Parameters (AUCt and Cmax) 
+[N=352 (177 (AUCt); 175 (Cmax))]
+
+SWR ≤ 0.05
+SWR > 0.05 and ≤ 0.10
+SWR > 0.10 and ≤ 0.20
+SWR > 0.20
+
+BE Criteria
+N=6 (1.7%)
+N=65 (18.5%)
+N=200 (56.8%)
+N=81 (23.0%)
+
+EMA
+100.00%
+96.92%
+92.00%
+75.31%
+
+Health Canada
+100.00%
+96.92%
+92.50%
+77.78%
+
+PMDA
+100.00%
+100.00%
+100.00%
+98.77%
+
+Alternative FDA 0 (FDA NTI limits on AUCt and Cmax)
+66.67%
+84.62%
+94.00%
+98.77%
+
+Alternative FDA 1 (FDA NTI limits on AUCt only)
+83.33%
+90.77%
+99.50%
+98.77%
+
+Alternative FDA 2 (FDA without variability comparison)
+66.67%
+87.69%
+94.00%
+98.77%
+
+Alternative FDA 3 (Alt. FDA 0 + cap at 95.00–105.26% if σWR ≤ 0.048684)
+83.33%
+84.62%
+94.00%
+98.77%
+
+Alternative FDA 4 (Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10)
+83.33%
+92.31%
+94.00%
+98.77%
+
+Alternative FDA 6 (Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + PEC)
+83.33%
+92.31%
+91.50%
+88.89%
+
+Alternative FDA 7 (Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + without variability comparison)
+100.00%
+95.38%
+94.00%
+98.77%
+
+Paixão’s proposal 1 (AUCt only)
+100.00%
+96.92%
+94.50%
+96.30%
+
+Paixão’s proposal 2 (AUCt only + PEC)
+100.00%
+96.92%
+94.50%
+93.83%
+
+Modified Paixão’s proposal 1 (AUCt & Cmax)
+100.00%
+95.38%
+80.50%
+90.12%
+
+Modified Paixão’s proposal 2 (AUCt & Cmax + PEC)
+100.00%
+95.38%
+80.50%
+86.42%
+
+With alpha adjustment [N=348 (175 (AUCt); 173 (Cmax))]
+
+SWR ≤ 0.05a
+
+SWR > 0.05 and ≤ 0.10
+SWR > 0.10 and ≤ 0.20
+SWR > 0.20
+
+BE Criteria
+N=4 (1.1%)
+N=63 (18.1%)
+N=200 (57.5%)
+N=81 (23.3%)
+
+Alternative FDA 5 (Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + α=0.0338)
+
+92.06%
+92.00%
+98.77%
+
+Alternative FDA 8 (Alt. FDA 0 + cap at 90.00–111.11% if σWR ≤ 0.10 + PEC + α=0.0338)
+
+92.06%
+90.50%
+86.42%
+
+Open in a new tab
+
+a
+Four PK parameters (2 PK parameters with SWR ≤ 0.05; 2 PK parameters with SWR > 0.05 and ≤ 0.10) were not included in analysis because no original PK data set were submitted by applicant, thus reanalysis with alpha adjustment was not conducted.
+Table III.
+
+Example of Studies with Pharmacokinetic Parameters Failing Variability Comparison
+
+NTI Drug Product*
+
+PK parameters
+T/R GMR
+90% CI
+Critical bound
+SWT
+
+SWR
+
+SWT / SWR
+
+Upper SWT / SWR 90% CI
+
+Drug X MR Product 1
+Cmax
+
+0.9830
+96.28–100.37
+> 0 (failed)
+0.09
+0.04
+2.20
+> 2.5 (failed)
+
+Drug X MR Product 2
+AUCt
+
+0.9502
+90.79–99.45
+< 0
+0.22
+0.08
+2.67
+> 2.5 (failed)
+
+AUCi
+
+0.9521
+91.15–99.46
+< 0
+0.20
+0.09
+2.37
+> 2.5 (failed)
+
+Cmax
+
+1.0348
+98.55–108.66
+< 0
+0.23
+0.10
+2.30
+> 2.5 (failed)
+
+Open in a new tab
+
+*
+The specific drug name was not reported in this table to avoid disclosure of any proprietary information.
+
+FDA criteria showed increasing passing rates with higher SWR (75.00% to 99.09%) while EMA criteria showed the opposite trend (100.00% to 75.31%). For Paixão’s proposals 1 and 2, when their proposed mixed scaling approach was applied to AUCt, the passing rate was above 90% for each SWR range. However, when the mixed scaling approach was applied to both AUCt and Cmax in modified Paixão’s proposals 1 and 2, the passing rate significantly decreased, e.g., from 94.50% to 80.50% when SWR > 0.10 (Table II).
+
+When applying alternative FDA criteria to AUCt and Cmax, e.g. capping at either 95.00–105.26% or 90.00–111.11%, the passing rate for PK parameters in regions with SWR ≤ 0.05 increased significantly to 83.33%. When SWR > 0.05 and ≤ 0.10, the passing rate increased to 92.31% if capping at 90.00–111.11%. When SWR > 0.10, the passing rate is not substantially impacted (all > 94%). PEC had no impact on passing rates at lower SWR ranges (≤ 0.20) but decreased them by almost 10% (from 98.77% to 88.89%) at higher SWR ranges (> 0.20). When variability comparison was removed, the passing rate increased from 83.33% to 100% for SWR ≤ 0.05 (i.e., driven by 1 out of the 6 total PK parameters in this range failed variability comparison), slightly increased from 92.3% to 95.38% for 0.05 < SWR ≤ 0.1, but did not have much impact for larger SWR ranges as no variability comparison failed in these regions. When alpha adjustment was further applied to alternative FDA criteria with capping limits at 90.00–111.11%, the passing rates slightly decreased across SWR ranges greater than 0.05 (Table II). When PEC was added to alpha-adjusted criteria (alt. FDA 8), passing rates remained similar to alt. FDA 5 for SWR < 0.20. However, the addition of PEC reduced passing rates by > 10% when SWR > 0.20, consistent with the previously observed pattern that PEC addition decreases passing rates in higher SWR ranges (e.g., alt. FDA 4 vs. 6).
+NTI ANDA BE Data Evaluated Against Different BE Criteria: Investigate Passed and Failed PK Parameters in Relationship to T/R GMR
+
+Six BE criteria including current FDA criteria, three alternative FDA criteria (alt. FDA 3, 4, and 6) and two modified Paixão’s proposals were evaluated in relation to T/R GMR (Figs. 2–5). This analysis assesses whether average and/or reference scaled limits are appropriately stringent relative to T/R GMR across SWR ranges. It is important to note that current and alternative FDA criteria include variability comparison (unless specified otherwise), while Paixão’s and modified Paixão’s proposals do not. Therefore, study failure due to variability comparison based on current and alternative FDA criteria passing in the region of SWR ≤ 0.10 were still included in this analysis.
+Fig. 2.
+
+Open in a new tab
+
+Test/Reference Geometric Mean Ratio Distribution for Passed and Failed Pharmacokinetic Parameters (AUCt, AUCi, and Cmax) with SWR ≤ 0.05 (N=8) for FDA, Alternative FDA Criteria, and Modified Paixão’s Proposals
+
+Light blue: Passed NTI BE criteria; Dark blue: Failed due to reference scaled limits alone or failed both reference scaled limits and variability comparison; Gray: Failed only variability comparison.
+
+Note: NTI Bioequivalence criteria producing identical passing results are grouped within the same panel. For example, panel B included alternative FDA 3, 4, 6 and panel C included modified Paixão’s proposals 1 & 2.Fig. 5.
+
+Open in a new tab
+
+Test/Reference Geometric Mean Ratio Distribution for Passed and Failed Pharmacokinetic Parameters (AUCt, AUCi, and Cmax) with SWR > 0.20 (N=110) for FDA, Alternative FDA Criteria, and Modified Paixão’s Proposals
+
+Light blue: Passed NTI BE criteria; Dark blue: Failed due to reference scaled limits alone.
+
+Note: NTI Bioequivalence criteria producing identical passing results are grouped within the same panel.
+As shown in Fig. 2, when SWR ≤ 0.05, the GMR of PK parameters ranged between 0.96 and 1.03. Two PK parameters with GMR of 0.97–0.99 failed current FDA criteria (Fig. 2A). One failed due to not passing the reference scaled limits on Cmax, and the other failed both reference scaled limits and variability comparison on Cmax. When capping limits were applied in the low SWR region (Fig. 2B), both PK parameters passed ABE limits; however, one still failed alternative criteria due to failing the variability comparison criterion. In contrast, all PK parameters passed both Paixão’s (data not shown) and modified Paixão’s proposals (Fig. 2C), which caps limits at 90.00–111.00% in the low SWR region but do not include variability comparison.
+
+When SWR > 0.05 and ≤ 0.10, the GMR of PK parameters ranged between 0.92 and 1.12. When GMR was 0.93–0.95 or 1.03–1.05, FDA and capping limits at 95.00–105.26% (Fig. 3A) resulted in more PK parameter BE failures than capping at 90.00–111.11% (Fig. 3B) and modified Paixão’s proposals (Fig. 3C).
+Fig. 3.
+
+Open in a new tab
+
+Test/Reference Geometric Mean Ratio Distribution for Passed and Failed Pharmacokinetic Parameters (AUCt, AUCi, and Cmax) with SWR > 0.05 and ≤ 0.10 (N=89) for FDA, Alternative FDA Criteria, and Modified Paixão’s Proposals
+
+Light blue: Passed NTI BE criteria; Dark blue: Failed due to reference scaled limits alone or failed both reference scaled limits and variability comparison; Gray: Failed only variability comparison.
+
+Note: NTI Bioequivalence criteria producing identical passing results are grouped within the same panel.
+When SWR > 0.10 and ≤ 0.20, the GMR of PK parameters ranged between 0.85 and 1.18. When GMR > 1.11, adding PEC increased BE failures (Fig. 4B vs Fig. 4A). Modified Paixão’s criteria resulted in more failures than original Paixão’s (data not shown) as well as current and alternative FDA criteria (Fig. 4C)
+Fig. 4.
+
+Open in a new tab
+
+Test/Reference Geometric Mean Ratio Distribution for Passed and Failed Pharmacokinetic Parameters (AUCt, AUCi, and Cmax) with SWR > 0.10 and ≤ 0.20 (N=263) for FDA, Alternative FDA Criteria, and Modified Paixão’s Proposals
+
+Light blue: Passed NTI BE criteria; Dark blue: Failed due to reference scaled limits alone.
+
+Note: NTI Bioequivalence criteria producing identical passing results are grouped within the same panel.
+When SWR > 0.20, the GMR of PK parameters ranged between 0.87 and 1.18. Criteria with PEC resulted in more PK parameter BE failures with GMR deviating further from 1 (e.g., > 1.11 and < 0.9) (Fig. 5B, Fig. 5D).
+Exploratory Analysis of Hypothetical Reference vs. Reference Products Subjected to Reference Scaled Criteria
+
+Eight BE criteria (current FDA criteria, 3 alternative FDA criteria (alt. FDA 3, 4, and 6), 2 Paixão’s proposals, and 2 modified Paixão’s proposals) were included for the exploratory evaluation of hypothetical reference vs. reference products (Table IV). The purpose of this in-depth analysis was to evaluate whether these BE criteria should give close to 100% passing rate in different SWR ranges when comparing identical products (R vs. R). All studies have sufficient power for this analysis.
+Table IV.
+
+Exploratory Analysis of Passing Rates for Hypothetical Reference vs. Reference Products of Pharmacokinetic Parameters in Different SWR Regions in Four-way Crossover Bioequivalence Studies from Narrow Therapeutic Index Abbreviated New Drug Applications Submitted to FDA
+
+PK Parameters (AUCt, AUCi, and Cmax) 
+[N=463 (177 (AUCt); 111 (AUCi); 175 (Cmax))]a
+
+SWR > 0.05 and ≤ 0.10 
+(% passed [median & range])
+SWR > 0.10 and ≤ 0.20 
+(% passed [median & range])
+SWR > 0.20 
+(% passed [median & range])
+
+BE Criteria
+N=(83–93) (17.9–20.1%)
+N=(260–276) (56.2–59.6%)
+N=(103–113) (22.2–24.4%)
+
+FDA (AUCt, AUCi, & Cmax)
+96.04% (89.01–100.00%)
+98.53% (95.49–100.00%)
+94.55% (87.27–100.00%)
+
+Alternative FDA 3 (FDA + cap at 95.00–105.26% if σWR
+≤ 0.048684)
+96.47% (89.01–100.00%)
+98.53% (95.49–100.00%)
+94.55% (87.27–100.00%)
+
+Alternative FDA 4 (FDA + cap at 90.00–111.11% if σWR
+≤ 0.10)
+98.85% (94.38–100.00%)
+98.53% (95.49–100.00%)
+94.55% (87.27–100.00%)
+
+Alternative FDA 6 (FDA + cap at 90.00–111.11% if σWR
+≤ 0.10 + PEC)
+98.85% (94.38–100.00%)
+98.50% (95.49–100.00%)
+92.66% (84.82–100.00%)
+
+Paixão’s proposal 1 (AUCt & AUCi)
+100.00% (95.51–100.00%)
+93.58% (89.14–98.11%)
+92.49% (84.40–100.00%)
+
+Paixão’s proposal 2 (AUCt & AUCi + PEC)
+100.00% (95.51–100.00%)
+93.58% (89.14–98.11%)
+91.93% (83.02–100.00%)
+
+Modified Paixão’s proposal 1 (AUCt, AUCi, & Cmax)
+98.85% (94.38–100.00%)
+89.93% (83.33–96.97%)
+90.00% (80.73–100.00%)
+
+Modified Paixão’s proposal 2 (AUCt, AUCi, & Cmax + PEC)
+98.85% (94.38–100.00%)
+89.93% (83.33–96.97%)
+89.81% (79.82–100.00%)
+
+Open in a new tab
+
+a
+Number of PK parameters within each SWR range differ from T vs. R analysis due to variation in sequence in two hundred randomized datasets. Seven PK parameters (2 PK parameters with SWR ≤ 0.05; 4 PK parameters with SWR > 0.05 and ≤ 0.10; 1 PK parameter with SWR > 0.20) are not included because no original PK data were submitted by applicant. Due to the small number of PK parameters within the range of SWR ≤ 0.05 observed, exploratory analysis in this region is not reliable, thus data are not reported.
+
+When SWR was between 0.05 and 0.20, all FDA and 3 alternative FDA criteria had median passing rates above 96%. However, modified Paixão’s proposals 1 and 2, which also apply BE limits to AUCt, AUCi, and Cmax, had a median passing rate of 89.93% for 0.10 < SWR ≤ 0.20 (Table IV). This pattern continued when SWR > 0.20: modified Paixão’s proposals had lower passing rates (89.81–90.00%) compared to FDA and alternative FDA criteria (92.66–94.55%). Consistent with our T vs. R observations (Table II), passing rates decreased when PEC was applied to PK parameters with higher SWR (> 0.20).
+DISCUSSION
+
+To understand strengths and limitations of different NTI BE criteria, we subjected the same FDA dataset reported previously in Part 1 of our research [11] to different criteria to analyze passing rates. When subjecting the four-way crossover BE study data (T vs. R) to current regulatory BE criteria, the following criteria provided the lowest to highest passing rate: EMA < Health Canada < FDA < PMDA. EMA criteria are the most stringent with 78.29% of studies passed, while PMDA criteria allowed 99.43% studies passed (Fig. 1). Except for FDA and NMPA criteria, none of the other regulatory criteria examine NTI drug variability [18, 19, 20, 21, 22, 23, 24].
+
+We believe that NTI BE criteria should have consistent stringency (i.e., similar passing rates) across NTI drugs with different variability and are able to identify products with significantly different variability. When analyzing the passing rates based on PK parameters at different SWR regions, with FDA criteria, the passing rates improve as SWR increases; while with EMA criteria, the passing rates decrease as SWR increases. These trends of passing rates are consistent with simulation results [12, 25].
+
+EMA and Health Canada criteria were more stringent in the upper region where SWR > 0.20, covering 23% of total PK parameters: their passing rate was ~20% lower than those when subjecting to FDA and PMDA criteria (Table II), leading to a “larger sample size” for a “moderate to high” SWR. This has been pointed out as “increasing the burden for the development of generics” for NTI drugs [13]. Conversely, the current FDA criteria are more stringent in the lower region where SWR ≤ 0.10, particularly for SWR ≤ 0.05: study passing rate with FDA criteria was 10% lower than those subjected to EMA and Health Canada criteria when 0.05 < SWR ≤ 0.1 and 25% lower when SWR ≤ 0.05. These lower passing rates are not due to possible potency differences between T and R as their potency values are similar. In general, for T and R batches used in BE studies, there are minimal differences in potency, evidenced by T/R potency ratios close to 1 with a small standard deviation in all applications evaluated in our study. The lower passing rate at the lower SWR regions with current FDA criteria is a result of failing tighter reference scaled limits and/or variability comparison.
+
+Because fewer than 2% of PK parameters fall in SWR ≤ 0.05 region, relatively low passing rates may not be accurately estimated. Additionally, stringent reference scaled limits have relatively low impact on overall study passing rates due to a small percentage of PK parameters in this region. Nevertheless, for small SWR, FDA’s reference scaled limits continue to narrow, making it harder to pass BE even for products with T/R GMR close to 1 (Fig. 2A).
+
+To overcome the disadvantage of applying one-size-fits-all stringent EMA limits (90.00–111.11%) to all NTI drugs regardless of SWR, especially for studies with moderate to large SWR [6, 8, 13, 14, 15, 25], Paixão et al. proposed the ABEL approach for NTI BE assessment and capping BE limits within 90.00–111.11% in the lower SWR region and within 80.00–125.00% in the upper SWR region of NTI drugs. In the recent 6th GBHI conference, there was consensus in applying mixed scale limits to assess BE of NTI drugs depending on reference within subject variability, via either fully or partially replicated designs [10].
+
+Considering stringent BE limits with current FDA criteria in the lower SWR region based on both simulation and application data, we proposed modifying current FDA criteria with capping (95.00–105.26% or 90.00–111.11%) in the lower SWR region. Other modifications under evaluation include: applying PEC of 90.00–111.11%; applying alpha adjustment; removing variability comparison; and applying tighter limits to AUC only. As shown in Fig. 1, capping at 95.00–105.26% (alt. FDA 3) had minimal impact on passing rates. However, capping at 90.00–111.11% in the lower SWR region improved passing rates, while adding PEC (90.00–111.11%) decreased passing rates. Criteria with alpha adjustment applied resulted in slightly lower passing rates than those without alpha adjustment, but controls Type I error rate at the nominal level [12]. Removing variability comparison slightly increased passing rates from 88.57% (current FDA criteria) to 89.14% (alt. FDA 2). Applying tighter limits to AUC only (rather than both AUC and Cmax) significantly increased passing rates from 88.57% to 95.43% (alt. FDA 1), as most studies failed due to Cmax.
+
+Regarding variability comparison, previous work by Sun et al., Jiang et al., Jayachandran et al., and Benet et al., suggested that it would provide additional assurance of BE for NTI drugs [12, 25, 26, 27], while Endrenyi et al. commented that variability comparison is interesting but not more important or essential for comparing formulations of NTI drugs than any other drugs [28]. A recent study by Lechat et al. concluded that interchangeability between reference and generic NTI drugs can only be assumed either if the within-subject variance of generic is less or equal to the within-subject variance of reference or if the distribution of the generic/generic individual exposure ratios is included within the therapeutic margins of the reference drug [29]. Evaluation of NTI drugs in our dataset indicates that different formulations of the same API can exhibit different WSV. Only 2 MR products failed variability comparison possibly due to their more complex formulation design than IR products in the low SWR region (≤ 0.1). It was questioned whether it is worthwhile to conduct four-way fully-replicated studies for all oral dosage forms regardless of formulation complexity to obtain and compare test and reference WSV. Our data showed that NTI drugs which passed 90.00–111.11% BE limits still failed variability comparison (Table III), indicating that tighter reference scaled BE limits alone will not ensure comparable R and T variability. Without the variability comparison criterion, test and reference products with about threefold differences in variability may be approved, which may lead to significant clinical risk if patients switched between brand and generic NTI drugs [30].
+
+We acknowledge that four-way fully-replicated studies do involve longer study duration, potentially higher patient dropouts, albeit a smaller sample size [12], than 3-way partially replicated studies (e.g., Paixão’s proposal), which may sometimes increase BE study costs. Compared to non-NTI drugs, we believe that variability comparison is critical for NTI drugs. Physicians or patients would not have much confidence in prescribing or taking a generic drug with much higher WSV (e.g., SWT = 0.3) while the innovator drug has a relatively lower WSV (e.g., SWR = 0.1). Is it possible to obtain both test and reference WSV with a 3-way study design? FDA scientists are evaluating a 3-way fully-replicated crossover study design that may enable drug developers to select either 4-way or 3-way fully-replicated crossover study for scaling the BE limits and comparing WSVs of the T vs. R NTI drugs.
+
+FDA currently applies tighter BE criteria consistently to both AUC and Cmax [3]. In contrast, EMA, Health Canada, and Paixão’s proposal only applies tighter criteria to AUC, while conventional BE limits of 80.00–125.00% are applied to Cmax unless deemed clinically relevant in which tighter criteria would be applied. Based on current understanding of NTI drugs, where small differences in drug dose and/or blood concentration may lead to serious therapeutic failures and/or adverse drug reactions … [6], the Cmax in general should be considered clinically relevant. In addition, more BE study failures due to Cmax than AUC were observed, possibly because Cmax is more sensitive to detect formulation differences. Therefore, we prefer that consistent tighter criteria be applied to both AUC and Cmax.
+
+Since we considered variability comparison and tighter BE limits for both Cmax and AUC to be necessary, our further comparison focused on alternative FDA criteria (alt. FDA 3, 4, and 6) and modified Paixão’s criteria (1 & 2), which apply NTI criteria to both AUC and Cmax. A major difference between these criteria is the use of different regulatory constants: FDA utilizes k = 1.05361 [6, 10] while Paixão et al. utilized k = 0.760 [10, 13, 14], resulting in slightly wider limits for alternative FDA criteria (Fig. 6). Another key difference is that FDA scales BE limits using the population within-subject sigma (σWR), whereas Paixão et al. derive BE limits based on the sample within-subject sigma (SWR) observed in the study data. σWR is more appropriate because BE limits in hypothesis testing should remain constant across all study samples. More details regarding σWR and SWR are provided in Sun et al. [12].
+
+Fig. 6.
+
+Open in a new tab
+
+Comparison of Bioequivalence Acceptance Limits for FDA Criteria, Alternative FDA Criteria with Capping Limits, and Paixão’s Proposal 1 at Different Within-Subject Sigma of Reference Values
+When subjecting BE study data to alternative reference scaled BE criteria, the lowest to highest passing rate for BE studies are ranked as follows: modified Paixão’s proposal 2 < modified Paixão’s proposal 1 < alt. FDA 6 < alt. FDA 3 < alt. FDA 4 (Fig. 1).
+
+When analyzing the passing rate based on PK parameters at different SWR region using different reference scaled criteria, all modified criteria achieved passing rates above 80% in all regions (Table II). Alternative FDA criteria had lower passing rates than modified Paixão’s methods at lower SWR (≤ 0.10) due to the additional variability comparison criterion. We further compared alt. FDA 7 (which removes variability comparison) with modified Paixão’s proposal 1 (which applies tighter criteria to both AUC and Cmax). In SWR ≤ 0.10 region, both criteria resulted in similar passing rates, as expected due to identical BE limit capping to 90.00–111.11%. However, when SWR > 0.10, modified Paixão’s proposals had approximately 10% lower passing rates than alternative FDA criteria due to tighter reference scaled limits in that region.
+
+In the exploratory R vs R analysis, the passing rate should be close to 100% and consistent across all examined SWR regions since identical products are being compared. FDA criteria + capping BE limits (95.00–105.26% or 90.00–111.11%) provided similar median passing rates (> 94.55%) with maximum difference less than 4% throughout the SWR regions. In contrast, modified Paixão’s proposals 1 provided lower median passing rates (around 90%) in SWR > 0.10 region with maximum difference of approximately 9% throughout the SWR regions (Table IV). These data suggest that BE limits based on the Paixão’s regulatory constant are less consistent across SWR regions and may be too stringent compared to those based on FDA regulatory constant, as up to 10% of studies may fail when comparing identical products with SWR above 0.10.
+
+Most (~80%) NTI drugs have average SWR less than 0.21 [11], meaning the majority of NTI drugs need to meet BE limits tighter than 80.00–125.00% while about 20% of NTI drugs (SWR > 0.21, moderate variability) need to meet BE limits of 80.00–125.00%. These data further support the use of FDA’s regulatory constant as it provides reasonably tight reference scaled BE limits for the majority of NTI drugs. For the remaining 20% of NTI drugs, although the same ABE limits of 80.00–125.00% are applied as for non-NTI drugs, additional variability comparison provides extra assurance that generic and brand products are comparable.
+
+To ensure therapeutic substitution of generic and reference NTI drugs, less deviation of GMR from 1 is allowed as SWR decreases. In other words, the smaller the SWR, the closer the T/R GMR should be to 1 for NTI drugs. However, a balance is needed so that criteria are not too stringent, resulting in failure of drug products with GMR very close to 1 and tight CI. We further compared how PK parameters in different SWR regions failed different criteria in relation to GMR. As shown in Fig. 2 and Fig. 3, capping at 90.00–111.11% when σWR ≤ 0.10 (alt. FDA 4) may be more reasonable than capping at 95.00–105.26% when σWR ≤ 0.05 (alt. FDA 3) as it provided meaningful improvement in passing rates in the 0.05 < SWR ≤ 0.10 region for studies with GMR close to 1. It also aligns better with NTI quality standards as the NTI assay limits are recommended to be 95.0–105.0% based on USP general guidelines [31], translating to maximum 10% differences (hypothetical worst-case scenario) between batches.
+
+Regarding additional PEC (90.00–111.11%), PEC has no impact on passing rates for PK parameters in SWR ≤ 0.10 region. In SWR > 0.10 region (Fig. 4A and Fig. 4B; Fig. 5A and Fig. 5B), applying PEC 90.00–111.11% failed more studies with GMR deviating further from 1 (~10% off). However, the impact of PEC was only evident for Paixão’s criteria when SWR > 0.20, possibly because Paixão’s scaled limits are already tight in the 0.10 < SWR ≤ 0.20 region. Across SWR regions, when comparing R vs R, alt. FDA 6 (applying PEC), showed about 6% higher median passing rates in SWR ≤ 0.20 region compared to SWR > 0.20. While PEC enforces T/R GMR closer to 1, it may make even identical products with SWR > 0.20 more difficult to pass. Thus, not applying PEC seems more reasonable if consistent passing rates are preferred across SWR ranges. We are still evaluating the clinical relevance of the proposed PEC for BE assessment of NTI drugs.
+
+Criteria with alpha adjustment applied (alt. FDA 5 and 8) resulted in slightly lower passing rates than those without alpha adjustment (alt. FDA 4 and 6), consistent with simulation results showing that alpha adjustment has a small impact on power and sample size [12]. Selection of specific alpha adjustment parameters and how alpha adjustment controls Type I error work are detailed in Sun et al. [12] and not repeated in this paper.
+CONCLUSION
+
+This research utilized ANDA BE data to help assess the strengths and weaknesses of different regulatory and alternative NTI BE criteria. Direct tightening of BE limits by EMA or Health Canada failed more studies with moderate SWR, while FDA’s current criteria are more stringent for products with low SWR. Capping at 90.00–111.11% when σWR ≤ 0.10 in alternative FDA criteria improved passing rates for products with GMR very close to 1 and better aligns with NTI quality standards. Criteria with alpha adjustment applied resulted in slightly lower passing rates than those without alpha adjustment, but control Type I error rate at a nominal level. PEC 90.00–111.11% enforced T/R GMR closer but may fail very similar products with moderate to high SWR. FDA’s regulatory constant resulted in slightly less stringent scaled BE limits than Paixão’s regulatory constant and may better align with SWR ranges of NTI drugs.
+
+We consider variability comparison between test and reference products essential due to clinical concerns regarding NTI drugs where small concentration changes matter. Additionally, Cmax should generally be considered clinically relevant, therefore, tighter BE criteria should be applied to both Cmax and AUC.
+
+The findings from this in-depth analysis of NTI ANDA BE data, along with theoretical modeling simulations described by Sun et al. [12], provide solid evidence to help the ICH M13C Expert Working Group understand the strengths and limitations of different criteria and make informed decisions about the harmonization options for BE demonstration of NTI drugs.
+ACKNOWLEDGEMENTS
+
+Part of the article findings was presented at the American College of Clinical Pharmacology (ACCP) 2024 Annual Meeting, Bethesda, Maryland, American Society for Clinical Pharmacology & Therapeutics (ASCPT) 2024 Annual Meeting, Colorado Springs, Colorado, and Global Bioequivalence Harmonization Initiative (GBHI) – 6th International Workshop, Rockville, Maryland, 2024. The authors would like to thank Robert Lionberger, Mark Donnelly, Mehul Metha, Ramana Uppoor, Bing Li, and Nilufer Tampal at the FDA for their review on the manuscript.
+
+FUNDING STATEMENT
+
+This project was supported in part by an appointment of Dr. Mirette Mina to the Research Participation Program at the U.S. Food and Drug Administration (FDA) administered by the Oak Ridge Institute for Science and Education through an interagency agreement between the U.S. Department of Energy and the U.S. FDA. Funding was received from the Office of Global Policy and Strategy of the FDA.
+ABBREVIATIONS
+
+ABE
+
+Average bioequivalence
+ABEL
+
+Average bioequivalence with expanding limits
+ANDA
+
+Abbreviated new drug application
+API
+
+Active pharmaceutical ingredient
+AUC
+
+Area under the curve
+AUCi
+
+Area under the curve from time zero to infinity
+AUCt
+
+Area under the curve from time zero to last measurable concentration
+BE
+
+Bioequivalence
+CI
+
+Confidence interval
+Cmax
+
+Maximum drug concentration
+CV
+
+Coefficient of variation
+DR
+
+Delayed release
+EMA
+
+European Medicines Agency
+ER
+
+Extended release
+FDA
+
+U.S. Food and Drug Administration
+GMR
+
+Geometric mean ratio
+ICH
+
+Internal Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use
+IR
+
+Immediate release
+MR
+
+Modified release
+NDA
+
+New drug application
+NTI
+
+Narrow therapeutic index
+PEC
+
+Point estimate constraint
+PK
+
+Pharmacokinetic
+PMDA
+
+Pharmaceuticals and Medical Devices Agency
+PSG
+
+Product-specific guidance
+RLD
+
+Reference listed drug
+RS
+
+Reference standard
+RSABE
+
+Reference scaled average bioequivalence
+SWR
+
+Estimate of within-subject standard deviation of reference
+SWT
+
+Estimate of within-subject standard deviation of test
+σWR
+
+Within-subject standard deviation of reference
+σWT
+
+Within-subject standard deviation of test
+WSV
+
+Within-subject variability
+
+Footnotes
+
+CONFLICT OF INTEREST
+
+The authors declared no competing interests for this work. This manuscript reflects the views of the authors and should not be construed to represent FDA’s views or policies.
+
+REFERENCES
+
+1.International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use. Mission Available at: https://www.ich.org/page/mission. Accessed 20 November 2023.
+
+2.U.S. Food and Drug Administration. M13A: bioequivalence for immediate-release solid oral dosage forms - implementing the final guidance. 2024. Available at: https://www.fda.gov/drugs/news-events-human-drugs/m13a-bioequivalence-immediate-release-solid-oral-dosage-forms-implementing-final-guidance-11212024#:~:text=In%20July%202024%2C%20the%20International,Release%20Solid%20Oral%20Dosage%20Forms%E2%80%9D%20. Accessed 21 November 2024.
+
+3.M13A bioequivalence for immediate-release solid oral dosage forms. 2024. Available at: https://www.fda.gov/media/165049/download. Accessed 21 November 2024.
+
+4.Kotsybar J, Hakeem S, Zhang L, Jiang W. Global harmonization of immediate-release solid oral drug product bioequivalence recommendations and the impact on generic drug development. Clin Transl Sci. 2023;00:1–9. 10.1111/cts.13670. [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+5.International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use. ICH final concept paper: M13: bioequivalence for immediate-release solid oral dosage forms
+2020. Available at: https://database.ich.org/sites/default/files/ICH_M13_Concept_Paper_2020_0710.pdf. Accessed 17 November 2023.
+
+6.Jiang W, Yu LX. Bioequivalence for narrow therapeutic index drugs. In: Yu LX, Li BV, editors. FDA Bioequivalence Standards. New York, NY: Springer. 2014. p. 191–216. doi: 10.1007/978-1-4939-1252-0_8. https://link.springer.com/chapter/10.1007/978-1-4939-1252-0_8. [DOI] [Google Scholar]
+
+7.Donnelly M, Fang L, Madabushi R, Zhu H, Luke M, Canterbury C, et al. 
+Narrow therapeutic index drugs: FDA experience, views, and operations. Clin Pharmacol Ther. 2025;117(1):116–29. 10.1002/cpt.3460.
+ [DOI] [PubMed] [Google Scholar]
+
+8.Yu LX, Jiang W, Zhang X, Lionberger R, Makhlouf F, Schuirmann DJ, et al. 
+Novel bioequivalence approach for narrow therapeutic index drugs. Clin Pharmacol Ther. 2015;97(3):286–291. 10.1002/cpt.28.
+ [DOI] [PubMed] [Google Scholar]
+
+9.Mehta M, Schug B, Blume HH, Beuerle G, Jiang W, Koenig J, et al. 
+The global bioequivalence harmonisation initiative (GBHI): report of the fifth international EUFEPS/AAPS conference. Eur J Pharm Sci. 2023;190:106566. 10.1016/j.ejps.2023.106566.
+ [DOI] [PubMed] [Google Scholar]
+
+10.Schug B, Beuerle G, Bilensoy E, Cook J, Fernandes E, Haertter S, et al. 
+the global bioequivalence harmonisation initiative (GBHI): report of the sixth international EUFEPS/PQRI conference. Eur J Pharm Sci. 2025;212:107129. 10.1016/j.ejps.2025.107129.
+ [DOI] [PubMed] [Google Scholar]
+
+11.Anim Anno K, Mina M, Zhang Z, Zhang L, Jiang W. Analysis on the impact of U.S. FDA’s narrow therapeutic index bioequivalence criteria on generic drug applications. AAPS J. 2025;27(1):42. 10.1208/s12248-025-01020-1.
+ [DOI] [PubMed] [Google Scholar]
+
+12.Sun W, Schuirmann D, Makhlouf F, Donnely M, Jiang W, Zhang H, et al. 
+A proposal for alternative FDA bioequivalence criteria for narrow therapeutic index drug products to support future harmonization. Pharm Res. 2025;42(10):1677–1690. 10.1007/s11095-025-03915-2.
+ [DOI] [PubMed] [Google Scholar]
+
+13.Paixão P, Guerreiro RB, Silva N, Blake K, Bonelli M, Morais JAG, et al. 
+A proposed approach for the determination of the bioequivalence acceptance range for narrow therapeutic index drugs in the European Union. Clin Pharmacol Ther. 2022;111(2):470–6. 10.1002/cpt.2451.
+ [DOI] [PubMed] [Google Scholar]
+
+14.Paixão P, Silva N, Guerreiro RB, Blake K, Bonelli M, Morais JAG, et al. 
+Evaluation of a proposed approach for the determination of the bioequivalence acceptance range for narrow therapeutic index drugs in the European Union. Pharmaceutics. 2022;14(11). 10.3390/pharmaceutics14112349. [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+15.Paixão P, Garcia Arieta A, Silva N, Petric Z, Bonelli M, Morais JAG, et al. 
+A two-way proposal for the determination of bioequivalence for narrow therapeutic index drugs in the European Union. Pharmaceutics. 2024;16(5). 10.3390/pharmaceutics16050598. [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+16.U.S. Food and Drug Administration. Statistical approaches to establishing bioequivalence guidance for industry. 2022. Available at: https://www.fda.gov/media/163638/download. 17 November 2023.
+
+17.U.S. Food and Drug Administration. Draft guidance on warfarin sodium. 2012. Available at: https://www.accessdata.fda.gov/drugsatfda_docs/psg/Warfarin_Sodium_tab_09218_RC12-12.pdf. Accessed 17 November 2023.
+
+18.European Medicines Agency. Guideline on the investigation of bioequivalence. 2010. Available at: https://www.ema.europa.eu/en/documents/scientific-guideline/guideline-investigation-bioequivalence-rev1_en.pdf. Accessed 27 November 2023. [DOI] [PubMed]
+
+19.Health Canada. Comparative bioavailability standards: formulations used for systemic effects. 2018. Available at: http://www.hc-sc.gc.ca/dhp-mps/alt_formats/pdf/prodpharma/applic-demande/guide-ld/bio/gd_standards_ld_normes-eng.pdf.2012. Accessed 27 November 2023.
+
+20.National Institute of Health Sciences. guideline for bioequivalence studies of generic products. 2020. Available at: http://www.nihs.go.jp/drug/be-guide(e)/Generic/GL-E_120229_BE_rev140409.pdf. Accessed 27 November 2023.
+
+21.Association of Southeast Asian Nations. ASEAN guideline for the conduct of bioequivalence studies. 2015. Available at: https://asean.org/wp-content/uploads/2012/10/BE_Guideline_FinalMarch2015_endorsed_22PPWG.pdf. Accessed 27 November 2023.
+
+22.Therapeutic Goods Administration. Guideline on the investigation of bioequivalence. 2011. Available at: https://www.tga.gov.au/resources/resource/international-scientific-guidelines/international-scientific-guideline-guideline-investigation-bioequivalence. Accessed 27 November 2023.
+
+23.Medicines and Medical Device Safety Authority. Guideline on the regulation of therapeutic products in New Zealand. 2018. Available at: https://www.medsafe.govt.nz/regulatory/Guideline/GRTPNZ/bioequivalence-of-medicines.pdf. Accessed 27 November 2023.
+
+24.South African Health Products Regulatory Authority. Quality and bioequivalence guideline. 2023. Available at: https://www.sahpra.org.za/wp-content/uploads/2022/01/SAHPGL-PEM-02_v8_Quality-and-Bioequivalence-Guideline25.pdf. Accessed 27 November 2023.
+
+25.Jiang W, Makhlouf F, Schuirmann DJ, Zhang X, Zheng N, Conner D, et al. 
+A bioequivalence approach for generic narrow therapeutic index drugs: evaluation of the reference-scaled approach and variability comparison criterion. AAPS J. 2015;17(4):891–901. 10.1208/s12248-015-9753-5.
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+26.Jayachandran P, Okochi H, Frassetto LA, Park W, Fang L, Zhao L, et al. 
+Evaluating within-subject variability for narrow therapeutic index drugs. Clin Pharmacol Ther. 2019;105(2):411–6. 10.1002/cpt.1293.
+ [DOI] [PubMed] [Google Scholar]
+
+27.Benet LZ, Jayachandran P, Carroll KJ, Getz EB. Batch-to-batch and within-subject variability: what do we know and how do these variabilities affect clinical pharmacology and bioequivalence?
+Clin Pharmacol Ther. 2019;105:326–8. 10.1002/cpt.1294.
+ [DOI] [PubMed] [Google Scholar]
+
+28.Endrenyi L, Tothfalusi L. Determination of bioequivalence for drugs with narrow therapeutic index: reduction of the regulatory burden. J Pharm Pharm Sci. 2013;16:676–82. 10.18433/j31k51.
+ [DOI] [PubMed] [Google Scholar]
+
+29.Lechat P, Kir F, Marquet P, Woillard JB. Within-subject pharmacokinetic variability has a strong influence on individual exposure ratios in bioequivalence studies, hence on drug formulation interchangeability. Eur J Clin Pharmacol. 2023;79(11):1565–78. 10.1007/s00228-023-03565-6.
+ [DOI] [PubMed] [Google Scholar]
+
+30.U.S. Food and Drug Administration. Meeting of the pharmaceutical science and clinical pharmacology advisory committee. 2011. Available at: https://wayback.archive-it.org/7993/20170403224114/https://www.fda.gov/AdvisoryCommittees/CommitteesMeetingMaterials/Drugs/AdvisoryCommitteeforPharmaceuticalScienceandClinicalPharmacology/ucm240583.htm. Accessed 12 November 2025.
+
+31.United States Pharmacopeia-National Formulary. General chapter <1090>: assessment of drug product performance—bioavailability, bioequivalence, and dissolution. In: USP-NF. Rockville, MD: United States Pharmacopeia. 10.31003/USPNF_M99809_04_01. [DOI] [Google Scholar]
+
+ACTIONS
+
+                         View on publisher site
+
+                        PDF (1.7 MB)
+
+                       Cite
+
+                            Collections
+
+                        Permalink
+
+PERMALINK
+
+                  Copy
+
+RESOURCES
+
+                            Similar articles
+
+                             Cited by other articles
+
+                                 Links to NCBI Databases
+
+Cite
+
+            Copy
+
+                Download .nbib
+                .nbib
+
+  Format:
+
+        AMA
+
+        APA
+
+        MLA
+
+        NLM
+
+Add to Collections
+
+            Create a new collection
+
+            Add to an existing collection
+
+                Name your collection
+               *
+
+                Choose a collection
+
+                Unable to load your collection due to an error
+
+                Please try again
+
+          Add
+
+          Cancel
+
+                Follow NCBI
+
+                        NCBI on X (formerly known as Twitter)
+
+                        NCBI on Facebook
+
+                        NCBI on LinkedIn
+
+                        NCBI on GitHub
+
+                        NCBI RSS feed
+
+                            Connect with NLM
+
+                                NLM on X (formerly known as Twitter)
+
+                                NLM on Facebook
+
+                                NLM on YouTube
+
+            National Library of Medicine
+
+ 8600 Rockville Pike
+ Bethesda, MD 20894
+
+            Web Policies
+
+            FOIA
+
+            HHS Vulnerability Disclosure
+
+            Help
+
+            Accessibility
+
+            Careers
+
+            NLM
+
+            NIH
+
+            HHS
+
+            USA.gov
+
+    Back to Top

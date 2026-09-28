@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
-import { submitQuery, pollTask, downloadReport, healthCheck, fetchDatasources, FALLBACK_DATASOURCES, type TaskStatus, type DataSourceProgress as DSProgressType, type DatasourceConfig, type DatasourcesResponse } from "./lib/api";
+import { API_BASE, submitQuery, pollTask, downloadReport, healthCheck, fetchDatasources, FALLBACK_DATASOURCES, type TaskStatus, type DataSourceProgress as DSProgressType, type DatasourceConfig, type DatasourcesResponse } from "./lib/api";
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { useQueryHistory } from "./hooks/useQueryHistory";
 import DosageFormDropdown, { type DosageForm, DOSAGE_FORMS } from "./components/DosageFormDropdown";
@@ -512,6 +512,7 @@ function AppContent() {
             )}
           </div>
           <div className="flex items-center gap-2 sm:gap-4">
+            <a href={`${API_BASE}/library`} target="_blank" rel="noopener noreferrer" className="text-sm text-white underline underline-offset-4">临床资料库</a>
             <ThemeToggle />
             <div className="hidden sm:flex items-center gap-2 px-2 py-1 rounded bg-white/10">
               {serverOk === true && (

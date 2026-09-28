@@ -1,0 +1,4 @@
+# Metadata CLI uses the standard library. These enable the API and PDF text index.
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+pypdfium2>=4.30,<6
