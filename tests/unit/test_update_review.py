@@ -1,5 +1,6 @@
 """Update-review opinions are not approvals. Tests use labelled synthetic data."""
 import copy
+import importlib.util
 import json
 import os
 import subprocess
@@ -8,7 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from test_reference_incremental import case, dates, sample_record, write_json
+# Load the existing WP2-A fixtures by exact sibling path; pytest may import
+# this file as a package in a full checkout but as a top-level file in isolation.
+_spec = importlib.util.spec_from_file_location("matrix_wp2a_review_fixtures", Path(__file__).with_name("test_reference_incremental.py"))
+_fixtures = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_fixtures)
+case, dates, sample_record, write_json = _fixtures.case, _fixtures.dates, _fixtures.sample_record, _fixtures.write_json
 from reference_library import incremental as inc
 from reference_library import update_review as rev
 
