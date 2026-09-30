@@ -1,0 +1,12 @@
+{
+  "baseline_date": "2026-09-26",
+  "meaning": "入口网页核验状态；不是适配器或具体产品检索状态。每次任务重检。",
+  "sources": [
+    {"id":"FDA","entry":"https://www.fda.gov/drugs/drug-approvals-and-databases/about-drugsfda","status":"page_read","extra":"https://www.fda.gov/drugs/guidances-drugs/product-specific-guidances-generic-drug-development","domains":["fda.gov","accessdata.fda.gov"]},
+    {"id":"EMA","entry":"https://www.ema.europa.eu/en/medicines/national-registers-authorised-medicines","status":"page_read","domains":["ema.europa.eu"],"note":"应扩展至适用国家监管域名，不因EMA未命中判未批准。"},
+    {"id":"PMDA","entry":"https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0001.html","status":"page_read","domains":["pmda.go.jp"],"note":"英文选择性译文；补日文原文路径。"},
+    {"id":"NMPA_CDE","entry":"https://www.nmpa.gov.cn/datasearch/home-index.html","status":"access_failed_undetermined","extra":"https://www.cde.org.cn/","extra_status":"page_read","domains":["nmpa.gov.cn","cde.org.cn"],"note":"需分别登记NMPA与CDE子任务。"},
+    {"id":"HealthCanada","entry":"https://www.canada.ca/en/health-canada/services/drugs-health-products/drug-products/drug-product-database.html","status":"page_read","extra":"https://www.canada.ca/en/health-canada/services/drugs-health-products/drug-products/drug-product-database/what-data-extract-drug-product-database.html","domains":["canada.ca","health-products.canada.ca"],"note":"DPD API文档自动访问失败；无API联通结论。"},
+    {"id":"PubMed","entry":"https://pubmed.ncbi.nlm.nih.gov/help/","status":"page_read","extra":"https://eutilities.github.io/site/API_Key/usageandkey/","domains":["pubmed.ncbi.nlm.nih.gov","ncbi.nlm.nih.gov"]}
+  ]
+}

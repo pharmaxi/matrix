@@ -1,0 +1,450 @@
+{
+  "title": "药品调研技能包\n使用说明与报告样式",
+  "drug": "通用技能与非临床样式示例",
+  "as_of": "2026-09-26",
+  "kind": "template",
+  "identity": {
+    "scope": "本文件介绍技能包的使用、报告内容、证据和版式要求；不是任何具体药物的调研结论。"
+  },
+  "coverage": {
+    "FDA": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    },
+    "EMA": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    },
+    "PMDA": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    },
+    "NMPA_CDE": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    },
+    "HealthCanada": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    },
+    "PubMed": {
+      "state": "not_searched",
+      "note": "未指定具体药物，本例不冒称执行了该药检索。"
+    }
+  },
+  "sources": [
+    {
+      "id": "FDA",
+      "title": "FDA. About Drugs@FDA",
+      "url": "https://www.fda.gov/drugs/drug-approvals-and-databases/about-drugsfda",
+      "accessed_at": "2026-09-26",
+      "access_level": "webpage",
+      "version": "本次访问页面",
+      "language": "en"
+    },
+    {
+      "id": "EMA",
+      "title": "EMA. National registers of authorised medicines",
+      "url": "https://www.ema.europa.eu/en/medicines/national-registers-authorised-medicines",
+      "accessed_at": "2026-09-26",
+      "access_level": "webpage",
+      "version": "本次访问页面",
+      "language": "en"
+    },
+    {
+      "id": "PMDA",
+      "title": "PMDA. Review Reports: Drugs",
+      "url": "https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0001.html",
+      "accessed_at": "2026-09-26",
+      "access_level": "webpage",
+      "version": "本次访问页面",
+      "language": "en"
+    },
+    {
+      "id": "HC",
+      "title": "Health Canada. Drug Product Database",
+      "url": "https://www.canada.ca/en/health-canada/services/drugs-health-products/drug-products/drug-product-database.html",
+      "accessed_at": "2026-09-26",
+      "access_level": "webpage",
+      "version": "本次访问页面",
+      "language": "en"
+    },
+    {
+      "id": "PUB",
+      "title": "NLM. PubMed User Guide",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/help/",
+      "accessed_at": "2026-09-26",
+      "access_level": "webpage",
+      "version": "本次访问页面",
+      "language": "en"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C001",
+      "text": "本技能面向药品立项、BE与早期临床开发调研。输入药名后，先核对成分、单复方、盐型、剂型、释放特征、给药途径和规格，再开展五地监管与PubMed检索；没有给定规格时分产品展示，不擅自采用某一制剂。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C002",
+      "text": "建议指令：调研【药名】，按drug-research-report执行五地监管及PubMed分类检索，输出专业中文Word报告、分类文献目录、来源链接与证据缺口，重点解释对BE/早期临床开发的影响。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C003",
+      "text": "标准交付由主报告和证据附件构成。主报告先交代可支持的结论及其对项目的意义，再展开监管、PK/BE、生物分析和临床实施内容；附件保留检索日志、分类文献、来源定位与待补证事项。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C004",
+      "text": "本次交付是可供宿主执行的技能规程和可运行的辅助工具，不是已联通原PharmaIntel全部接口的新版软件。Word导出只消费已整理的证据，不会自行生成没有来源的药物事实。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C005",
+      "text": "正式药品报告按十四个模块组织：执行摘要；范围与方法；药物/制剂身份；五地监管与原研；药理/生物药剂学；人体PK/ADME；食物/给药方式/DDI/特殊人群；BE与临床药理；生物分析；临床实施与安全性；设计建议/情景；项目风险与证据缺口；分类文献/冲突；参考文献与附件。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C006",
+      "text": "建议增加四项面向项目决策的内容：地区参比资格差异，采血与样本稳定性对临床执行的约束，已发表BE/食物研究与目标制剂的直接性，以及需要申办方、研究者、统计和分析负责人确认的决策清单。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C007",
+      "text": "关键PK参数不脱离研究条件单独呈现。每项C<sub>max</sub>、T<sub>max</sub>、AUC<sub>0–t</sub>、AUC<sub>0–∞</sub>或t<sub>1/2</sub>均需保留剂型、剂量、餐态、人群、检测物、单位、统计量和原文位置。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C008",
+      "text": "样本量、清洗期、采血时长和分析物选择不能作为模板常量。只有关键依据充分时才提出有条件的设计建议；缺少CVw等输入时，应列情景假设或补证任务，不能捏造实测数据。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C009",
+      "text": "FDA Drugs@FDA可作为具体产品批准、说明书及可得审评资料的入口，但历史资料覆盖有边界，不能假设每个药物的完整审评文件均已公开。",
+      "status": "source_supported",
+      "source_ids": [
+        "FDA"
+      ],
+      "locators": {
+        "FDA": "About Drugs@FDA / What is in Drugs@FDA?"
+      },
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "critical": false
+    },
+    {
+      "id": "C010",
+      "text": "EMA网站仅覆盖其评价的药品。未找到EPAR时，应补查适用的国家监管目录，不能直接写成该药在欧盟未获批准。",
+      "status": "source_supported",
+      "source_ids": [
+        "EMA"
+      ],
+      "locators": {
+        "EMA": "Introduction / EMA website only features medicines evaluated by EMA"
+      },
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "critical": false
+    },
+    {
+      "id": "C011",
+      "text": "PMDA英文审评报告属于选择性翻译；日文原文优先。英文检索结果不足时，应补查日文药品及审评资料。",
+      "status": "source_supported",
+      "source_ids": [
+        "PMDA"
+      ],
+      "locators": {
+        "PMDA": "Review Reports / translation notice"
+      },
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "critical": false
+    },
+    {
+      "id": "C012",
+      "text": "加拿大DPD提供获准销售药物的信息，并链接人用药的Product Monograph；产品状态和说明书版本需要单独记录。",
+      "status": "source_supported",
+      "source_ids": [
+        "HC"
+      ],
+      "locators": {
+        "HC": "Access the database"
+      },
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "critical": false
+    },
+    {
+      "id": "C013",
+      "text": "PubMed部分筛选依赖出版类型或MeSH索引，可能漏掉尚未完成相关索引的新文章。检索不能只依赖一种严格筛选，也不应只保留免费全文。",
+      "status": "source_supported",
+      "source_ids": [
+        "PUB"
+      ],
+      "locators": {
+        "PUB": "Article type / MeSH and filters"
+      },
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "critical": false
+    },
+    {
+      "id": "C014",
+      "text": "文献按PK/ADME、BE/相对BA、食物/给药方式、DDI、生物分析、安全性、特殊人群、制剂/建模和疗效背景九主题分类。主题、直接性、方法质量及全文取得状态分别记录。NMPA/CDE访问失败必须记录失败，不据此判断无批准或无研究。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C015",
+      "text": "证据链以主张为最小单元：报告表述或数值→稳定claim_id→source_id→原文页码/章节/表格→适用研究条件。正文引用编号可变，内部来源和主张ID保持稳定，以便后续更新、追溯和差异比较。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C016",
+      "text": "原句出现在摘要、原句支持本条结论、研究适用于目标产品、已经人工复核，是四个不同问题。旧系统的verified不得一次性代表四者；软件检查成功也不能替代专业阅读和另一人的复核。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C017",
+      "text": "跨来源差异首先核对产品、剂型剂量、餐态、人群、单次或稳态、检测物、统计量和版本。不得把算术均值与几何均值、总CV与个体内CV、母药与代谢物混成同一指标，也不使用无依据的统一差异阈值。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C018",
+      "text": "涉及数值、单位、图表和结论的证据必须逐项核实；不利结果、阴性研究、失败记录、勘误和撤稿提示均应保留。缺证时注明缺口及其影响，不以流畅行文掩盖不确定性。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C019",
+      "text": "交付前分别检查内容、结构、页面显示和链接功能。本包机器校验仅覆盖部分结构约束；它不证明文献查全、医学真实性、正式审批或全部系统能力已完成。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C020",
+      "text": "中文正文、标题和表格使用宋体；英文、拉丁字母和数字使用Times New Roman。单位符号按既定house style斜体，数值保持正体；真实上下标用于科学符号，不能仅用小字号或下划线模拟。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C021",
+      "text": "科学排版示例：C<sub>max</sub>、AUC<sub>0–t</sub>、AUC<sub>0–∞</sub>、t<sub>1/2</sub>；单位<i>mg</i>、<i>mL</i>、<i>ng/mL</i>、<i>h</i>；面积单位<i>m<sup>2</sup></i>。此处仅示范样式，不提供任何药物参数。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C022",
+      "text": "正文参考文献以蓝色方括号数字编号，并链接至文末条目；文末题名链接至真实官方网页或原文。目录、页码、页眉和页脚使用纯蓝色#0000FF，外部超链接加下划线。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C023",
+      "text": "运行scripts/toolkit.py的validate先检查数据关系，再用render导出Word和Markdown。目录使用真实书签与页码域；须按实际渲染结果更新页码，并再次检查分页、表格和链接。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C024",
+      "text": "本次没有绑定最近批准模板的完整文件。因此字号、行距和页边距为可调整候选；字体名称和颜色等明确要求已固化。当前渲染环境缺少宋体和Times New Roman，预览采用替代字体，最终在具备授权字体的Windows/Office环境复核。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C025",
+      "text": "保留原PharmaIntel工程，不按同一版本号或“最终版”目录名选择覆盖。先确认用户正在使用的源树、提交或文件哈希，再接入药名识别、来源状态、证据主张及报告导出接口。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C026",
+      "text": "本包的本地工具分别完成：生成六源候选检索任务与九主题PubMed查询；获取限定数量的PubMed题录/摘要；导出JSON、CSV、RIS和原XML；检查报告结构；生成Word/Markdown。PubMed自动采集不代表取得全文或完成医学分类。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C027",
+      "text": "仍需单独验收：原PharmaIntel当前代码、五地适配器、单药真实业务链路、客户端安装、Windows/Office字体显示和另一位协作者试用。不得把本次技能包、单元测试或GitHub上传作为这些事项的通过证明。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    },
+    {
+      "id": "C028",
+      "text": "GitHub仅保存通用规则、脚本、合成案例和变更记录。真实临床资料、客户报告、个人信息、密钥、数据库及受限全文留在授权的本地环境。每次规则变动保留依据、适用边界、影响范围和回归结果，经独立分支与PR协作。",
+      "status": "author_note",
+      "source_ids": [],
+      "locators": {},
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "critical": false
+    }
+  ],
+  "sections": [
+    {
+      "title": "使用方式与交付范围",
+      "claim_ids": [
+        "C001",
+        "C002",
+        "C003",
+        "C004"
+      ],
+      "page_break_before": true
+    },
+    {
+      "title": "药品调研报告的标准内容",
+      "claim_ids": [
+        "C005",
+        "C006",
+        "C007",
+        "C008"
+      ],
+      "page_break_before": true
+    },
+    {
+      "title": "官方资料检索与文献分类",
+      "claim_ids": [
+        "C009",
+        "C010",
+        "C011",
+        "C012",
+        "C013",
+        "C014"
+      ],
+      "page_break_before": true
+    },
+    {
+      "title": "证据链、科学判断与质量复核",
+      "claim_ids": [
+        "C015",
+        "C016",
+        "C017",
+        "C018",
+        "C019"
+      ],
+      "page_break_before": true
+    },
+    {
+      "title": "报告版式、引用与导出",
+      "claim_ids": [
+        "C020",
+        "C021",
+        "C022",
+        "C023",
+        "C024"
+      ],
+      "page_break_before": true
+    },
+    {
+      "title": "原系统接入与后续协作",
+      "claim_ids": [
+        "C025",
+        "C026",
+        "C027",
+        "C028"
+      ],
+      "page_break_before": true
+    }
+  ]
+}

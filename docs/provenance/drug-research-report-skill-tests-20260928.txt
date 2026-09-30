@@ -1,0 +1,50 @@
+test_abstract_snapshot_stays_abstract_without_pdf_page (test_matrix_context.MatrixContextTests.test_abstract_snapshot_stays_abstract_without_pdf_page) ... ok
+test_catalog_change_between_preflight_and_text_is_error (test_matrix_context.MatrixContextTests.test_catalog_change_between_preflight_and_text_is_error) ... ok
+test_changed_asset_rejects_all_returned_snippets (test_matrix_context.MatrixContextTests.test_changed_asset_rejects_all_returned_snippets) ... ok
+test_cli_error_record_saved_and_existing_output_not_overwritten (test_matrix_context.MatrixContextTests.test_cli_error_record_saved_and_existing_output_not_overwritten) ... 未完成：输出已存在；请使用新运行路径
+ok
+test_cli_works_outside_repository (test_matrix_context.MatrixContextTests.test_cli_works_outside_repository) ... ok
+test_corrupt_index_is_error_not_no_hits (test_matrix_context.MatrixContextTests.test_corrupt_index_is_error_not_no_hits) ... ok
+test_explicit_text_preserves_physical_page_hash_and_unreviewed_state (test_matrix_context.MatrixContextTests.test_explicit_text_preserves_physical_page_hash_and_unreviewed_state) ... ok
+test_invalid_explicit_query_is_recorded (test_matrix_context.MatrixContextTests.test_invalid_explicit_query_is_recorded) ... ok
+test_metadata_only_preserves_plan_filters_and_open_issues (test_matrix_context.MatrixContextTests.test_metadata_only_preserves_plan_filters_and_open_issues) ... ok
+test_missing_configured_library_is_error_without_fallback (test_matrix_context.MatrixContextTests.test_missing_configured_library_is_error_without_fallback) ... ok
+test_missing_index_not_found_is_never_invented (test_matrix_context.MatrixContextTests.test_missing_index_not_found_is_never_invented) ... ok
+test_no_product_hit_does_not_promote_general_guidance (test_matrix_context.MatrixContextTests.test_no_product_hit_does_not_promote_general_guidance) ... ok
+test_result_and_excerpt_truncation_remain_visible (test_matrix_context.MatrixContextTests.test_result_and_excerpt_truncation_remain_visible) ... ok
+test_stale_index_keeps_specific_status (test_matrix_context.MatrixContextTests.test_stale_index_keeps_specific_status) ... ok
+test_unregistered_external_asset_cannot_supply_text (test_matrix_context.MatrixContextTests.test_unregistered_external_asset_cannot_supply_text) ... ok
+test_valid_no_hits_keeps_complete_query_distinct (test_matrix_context.MatrixContextTests.test_valid_no_hits_keeps_complete_query_distinct) ... ok
+test_access_failure_preserves_warning (test_toolkit.ToolkitTests.test_access_failure_preserves_warning) ... ok
+test_all_six_coverage_required (test_toolkit.ToolkitTests.test_all_six_coverage_required) ... ok
+test_critical_abstract_is_not_fulltext (test_toolkit.ToolkitTests.test_critical_abstract_is_not_fulltext) ... ok
+test_critical_conditions_required (test_toolkit.ToolkitTests.test_critical_conditions_required) ... ok
+test_docx_structure (test_toolkit.ToolkitTests.test_docx_structure) ... ok
+test_duplicate_claim_id (test_toolkit.ToolkitTests.test_duplicate_claim_id) ... ok
+test_duplicate_source_id (test_toolkit.ToolkitTests.test_duplicate_source_id) ... ok
+test_false_searched_without_log_rejected (test_toolkit.ToolkitTests.test_false_searched_without_log_rejected) ... ok
+test_indirect_cannot_be_direct_fact (test_toolkit.ToolkitTests.test_indirect_cannot_be_direct_fact) ... ok
+test_inference_is_distinct (test_toolkit.ToolkitTests.test_inference_is_distinct) ... ok
+test_invalid_container (test_toolkit.ToolkitTests.test_invalid_container) ... ok
+test_minimal_valid (test_toolkit.ToolkitTests.test_minimal_valid) ... ok
+test_missing_locator (test_toolkit.ToolkitTests.test_missing_locator) ... ok
+test_missing_source (test_toolkit.ToolkitTests.test_missing_source) ... ok
+test_no_medical_approval_state (test_toolkit.ToolkitTests.test_no_medical_approval_state) ... ok
+test_no_overwrite (test_toolkit.ToolkitTests.test_no_overwrite) ... ok
+test_notes_cannot_bypass_draft_evidence (test_toolkit.ToolkitTests.test_notes_cannot_bypass_draft_evidence) ... ok
+test_plan_is_not_search (test_toolkit.ToolkitTests.test_plan_is_not_search) ... ok
+test_pubmed_failure_retains_log (test_toolkit.ToolkitTests.test_pubmed_failure_retains_log) ... ok
+test_pubmed_no_abstract_not_fulltext (test_toolkit.ToolkitTests.test_pubmed_no_abstract_not_fulltext) ... ok
+test_pubmed_parse_and_correction (test_toolkit.ToolkitTests.test_pubmed_parse_and_correction) ... ok
+test_pubmed_truncation_disclosed (test_toolkit.ToolkitTests.test_pubmed_truncation_disclosed) ... ok
+test_query_injection_rejected (test_toolkit.ToolkitTests.test_query_injection_rejected) ... ok
+test_quote_match_not_support (test_toolkit.ToolkitTests.test_quote_match_not_support) ... ok
+test_table_width_rejected (test_toolkit.ToolkitTests.test_table_width_rejected) ... ok
+test_unbound_numeric_table_rejected (test_toolkit.ToolkitTests.test_unbound_numeric_table_rejected) ... ok
+test_url_scheme_rejected (test_toolkit.ToolkitTests.test_url_scheme_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 43 tests in 0.340s
+
+OK
+本地候选与未执行的在线计划已保存；医学支持及翻译未核验。

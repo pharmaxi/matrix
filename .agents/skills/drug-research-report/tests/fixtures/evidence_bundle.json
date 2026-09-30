@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "title": "合成组装测试，不作为临床证据",
+  "drug": "SYNTHETIC",
+  "as_of": "2026-09-28",
+  "identity": {"scope": "仅验证机械映射", "identity_status": "unconfirmed"},
+  "coverage": {
+    "FDA": {"state": "not_searched"},
+    "EMA": {"state": "not_searched"},
+    "PMDA": {"state": "not_searched"},
+    "NMPA_CDE": {"state": "not_searched"},
+    "HealthCanada": {"state": "not_searched"},
+    "PubMed": {"state": "partial", "query": "synthetic fixture", "checked_at": "2026-09-28T00:00:00Z", "total_hits": 8, "retrieved": 1, "truncated": true}
+  },
+  "sources": [{
+    "id": "S1", "title": "Synthetic fixture, not a clinical source", "url": "https://example.test/fixture",
+    "accessed_at": "2026-09-28", "access_level": "webpage", "version": "fixture-v1", "language": "zh"
+  }],
+  "evidence": [
+    {"id": "C1", "section": 6, "text": "合成受控文本。", "status": "source_supported", "source_ids": ["S1"], "locators": {"S1": "Synthetic section"}, "support_review": "content_checked", "applicability": "direct", "critical": false},
+    {"id": "C2", "section": 8, "text": "合成候选原文，尚未核对。", "status": "candidate", "source_ids": ["S1"], "locators": {"S1": "Synthetic candidate section"}, "support_review": "not_checked", "applicability": "unknown", "critical": false, "quote_match": true}
+  ]
+}
