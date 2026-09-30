@@ -5,6 +5,7 @@ on:
     branches: ['agent/matrix-library-20261001']
     paths-ignore: ['reference_data/browse/**']
   pull_request:
+    branches: ['codex/port-drug-research-report-20260928']
     paths:
       - 'reference_library/**'
       - 'reference_data/**'
