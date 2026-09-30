@@ -71,4 +71,6 @@ jobs:
             scripts/verify_release_baseline.py
             requirements-release.txt
             docs/REFERENCE_RELEASE_PACKAGE.md
+          # Only the selected synthetic package contains hidden completion markers.
+          include-hidden-files: true
           retention-days: 14

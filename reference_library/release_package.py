@@ -131,8 +131,11 @@ def inspect_index(library: ReferenceLibrary, path: Path) -> dict:
                         and [u[0] for u in units] == list(range(1,n+1))
                         and all(u[3] == f"PDF第{u[0]}页" for u in units), "PDF physical locator mismatch: "+fid)
             elif fmt == "html-text":
+                # Match Path.read_text universal-newline decoding in the existing indexer.
+                # This comparison does not rewrite the sealed source bytes or its hash.
+                source_text = inc._file(library.file_path(fid)).decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
                 require(status == "web_text_snapshot" and len(units) == 1 and units[0][0] == 0
-                        and units[0][1] == inc._file(library.file_path(fid)).decode("utf-8"), "web snapshot mismatch: "+fid)
+                        and units[0][1] == source_text, "web snapshot mismatch: "+fid)
             elif fmt in {"doc", "docx"}:
                 side = fulltext.read_word_sidecar(library, record)
                 require(side is not None and status == side["status"] and

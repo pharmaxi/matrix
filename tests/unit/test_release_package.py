@@ -283,3 +283,21 @@ def test_real_full_corpus_fresh_index_review_navigation_and_relocation(tmp_path)
         target=Path(evidence);target.mkdir(parents=True,exist_ok=True)
         fx.write_json(target/'full-corpus-result.json',dict(real_guidance_added=False,original_records=400,candidate_records=401,
                        base_tree_unchanged=True,sealed_candidate_unchanged=True,result=result,verification=verified,index=index))
+
+
+@pytest.mark.parametrize('newline', ['\r\n', '\r', '\n'])
+def test_web_snapshot_newline_decoding_matches_existing_indexer(case, newline):
+    # Existing Path.read_text performs universal-newline conversion in the index.
+    # The immutable source bytes/hash must retain their original newline form.
+    blob = ('SYNTHETIC header' + newline + 'next line' + newline).encode('utf-8')
+    row = case['bundle']['files'][0]['record']
+    row['sha256'] = inc.digest(blob); row['bytes'] = len(blob)
+    row['asset_path'] = 'files/' + row['sha256'] + '.txt'
+    (case['inbox'] / 'next.txt').write_bytes(blob)
+    c = provision(case); result = build(c)
+    assert pack.verify(c['output'], result['manifest_sha256'])['documents'] == 2
+    assert (c['dest'] / row['asset_path']).read_bytes() == blob
+    assert (c['output'] / 'library' / row['asset_path']).read_bytes() == blob
+    with sqlite3.connect(c['output'] / pack.INDEX) as db:
+        stored = db.execute("SELECT text FROM pages WHERE file_id='SYN001-F002'").fetchone()[0]
+    assert stored == 'SYNTHETIC header\nnext line\n'
