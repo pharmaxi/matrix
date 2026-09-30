@@ -148,3 +148,33 @@ def test_shared_report_wrapper_keeps_originals_and_translation_contract(tiny, mo
     assert "本地资料库前置检索" in result["template_report"]
     assert "ICH046-F007" in result["template_report"]
     assert result["llm_status"] == "disabled"
+
+
+
+def test_word_sidecar_locations_partial_status_and_cache_invalidation(tiny, tmp_path, monkeypatch):
+    monkeypatch.setattr('reference_library.fulltext.extract_pdf_pages', lambda p: [(1, 'PDF text')])
+    target = tiny.root / 'extracted'
+    target.mkdir()
+    payload = {'schema_version': 1, 'file_id': 'TEST-F001',
+               'source_sha256': tiny.by_id['TEST-F001']['sha256'],
+               'ocr_used': False, 'project_applicability_verified': False,
+               'status': 'text_partial_image_formula_unextracted', 'method': 'non-OCR',
+               'units': [{'location': 'Word表1/行2/单元格3', 'text': 'ISR 15.0%'}]}
+    sidecar = target / 'TEST-F001.json'
+    sidecar.write_text(json.dumps(payload))
+    database = tmp_path / 'word.sqlite'
+    assert build_index(tiny, database)['unsupported_formats'] == 0
+    hit = search_pages(tiny, database, 'ISR')['items'][0]
+    assert hit['pdf_page'] is None and '#page=' not in hit['download_href']
+    assert hit['location'] == 'Word表1/行2/单元格3'
+    assert hit['extraction_status'] == 'text_partial_image_formula_unextracted'
+    assert hit['project_applicability_verified'] is False
+    payload['units'][0]['text'] = 'ISR 20.0%'
+    sidecar.write_text(json.dumps(payload))
+    assert search_pages(tiny, database, 'ISR')['status'] == 'stale_index'
+    payload['source_sha256'] = '0' * 64
+    sidecar.write_text(json.dumps(payload))
+    assert build_index(tiny, database)['errors'] == 1
+    assert search_pages(tiny, database, 'ISR')['total_hits'] == 0
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT status,error FROM documents WHERE file_id='TEST-F001'").fetchone() == ('parse_failed', 'ValueError')
