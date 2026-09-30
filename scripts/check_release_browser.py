@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from scripts.demo_update_review import generate
 from reference_library import release_package as pack, incremental as inc
+from reference_library.catalog import ReferenceLibrary
 
 
 def run(destination: Path) -> dict:
@@ -18,7 +19,7 @@ def run(destination: Path) -> dict:
     demo=destination/'synthetic';generate(demo)
     args=(demo/'synthetic-base',demo/'synthetic-inbox/bundle.json',demo/'synthetic-candidate',demo/'review')
     plan=pack.prepare(*args);out=destination/'package';built=pack.build(*args,out,plan['plan_sha256'])
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, expect
     errors=[];external=[];requests=[]
     with sync_playwright() as p:
         executable=os.getenv('MATRIX_CHROMIUM_EXECUTABLE')
@@ -32,6 +33,8 @@ def run(destination: Path) -> dict:
             if not target.is_relative_to(out.resolve()) or not target.is_file():route.fulfill(status=404,body='not found');return
             requests.append(u.path)
             mime=mimetypes.guess_type(target.name)[0] or 'application/octet-stream'
+            if mime.startswith('text/') or mime=='application/json':
+                mime += '; charset=utf-8'  # Synthetic fixtures and generated pages are UTF-8.
             route.fulfill(status=200,body=target.read_bytes(),content_type=mime)
         page.route('**/*',serve)
         page.goto('http://matrix.test/OPEN_FIRST.html')
@@ -42,8 +45,14 @@ def run(destination: Path) -> dict:
         page.get_by_role('link',name='01 演示主题',exact=True).click()
         page.get_by_role('link',name=re.compile('DEMO1-F002')).click()
         assert page.locator('#file-DEMO1-F002').count()==1
-        page.get_by_role('link',name='打开原件',exact=True).nth(1).click()
-        assert '无医学结论或监管含义' in page.locator('body').inner_text()
+        original=ReferenceLibrary(out/'library').by_id['DEMO1-F002']
+        expected_text=(out/'library'/original['asset_path']).read_text(encoding='utf-8')
+        page.locator('a[href="../library/'+original['asset_path']+'"]').click()
+        page.wait_for_url('http://matrix.test/library/'+original['asset_path'])
+        expect(page.locator('body')).to_have_text(expected_text)
+        assert '无医学结论或监管含义' in expected_text
+        source_charset=page.evaluate('document.characterSet')
+        assert source_charset.upper()=='UTF-8'
         page.goto('http://matrix.test/OPEN_FIRST.html')
         page.get_by_role('link',name='查看及填写复核意见').click()
         assert '建议纳入' in page.locator('body').inner_text()
@@ -54,6 +63,8 @@ def run(destination: Path) -> dict:
     checked=pack.verify(out,built['manifest_sha256'])
     result={'synthetic_only':True,'page_errors':errors,'external_requests':external,
             'local_request_count':len(requests),'original_opened':True,'review_opened':True,
+            'original_file_id':original['file_id'],'original_sha256':original['sha256'],
+            'source_character_set':source_charset,
             'build':built,'verification':checked}
     (destination/'browser-result.json').write_bytes(inc.encode(result))
     # The digest is handed off outside the sealed package.
