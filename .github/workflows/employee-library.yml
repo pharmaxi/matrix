@@ -32,7 +32,9 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install focused dependencies
-        run: python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt
+        run: |
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt 'beautifulsoup4>=4.12,<5'
+          python -m pip freeze > employee-dependencies.txt
       - name: Preserve both increments and protected evidence
         run: python scripts/verify_employee_baseline.py
       - name: Existing report and evidence contracts
@@ -49,11 +51,13 @@ jobs:
           python scripts/build_reference_navigation.py --check
           git diff --exit-code -- reference_data/catalog.json reference_data/files .agents sources
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: employee-library-navigation-and-tests
           path: |
             reference_data/browse/
             employee-test-results.xml
+            employee-dependencies.txt
           retention-days: 14
 
   publish-candidate-navigation:
