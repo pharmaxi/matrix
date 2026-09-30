@@ -1,0 +1,3 @@
+# WP2-C only: reuse the reference parser; render existing navigation safely.
+-r requirements-reference.txt
+markdown-it-py>=3,<5

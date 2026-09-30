@@ -1,0 +1,74 @@
+name: Reference handoff package checks
+on:
+  push:
+    branches: ['agent/matrix-release-package-20261001']
+  pull_request:
+    branches: ['agent/matrix-update-review-20261001']
+permissions:
+  contents: read
+concurrency:
+  group: reference-handoff-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused package and regression dependencies
+        run: |
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-release.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1' 'playwright>=1.40,<2'
+          mkdir -p "$RUNNER_TEMP/handoff-evidence"
+          python -m pip freeze > "$RUNNER_TEMP/handoff-evidence/dependencies.txt"
+      - name: Protect original library, all prior layers and schemas
+        run: python scripts/verify_release_baseline.py
+      - name: Existing report and evidence regression suite
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Real full-corpus update, review, fresh index and handoff verification
+        env:
+          MATRIX_WP2_FULL_CORPUS: '1'
+          MATRIX_WP2B_FULL_CORPUS: '1'
+          MATRIX_WP2C_FULL_CORPUS: '1'
+          MATRIX_WP2C_EVIDENCE_DIR: ${{ runner.temp }}/handoff-evidence
+        run: >-
+          python -m pytest tests/unit/test_release_package.py tests/unit/test_update_review.py
+          tests/unit/test_reference_incremental.py -q -o addopts=''
+          --junitxml="$RUNNER_TEMP/handoff-evidence/package-tests.xml"
+      - name: Existing staff, library, translation and EMA regressions
+        run: >-
+          python -m pytest tests/unit/test_employee_navigation.py tests/unit/test_reference_library.py
+          tests/unit/test_translation_quality.py tests/unit/test_chinese_report_integration.py
+          tests/unit/test_ema_identity.py -q -o addopts=''
+          --junitxml="$RUNNER_TEMP/handoff-evidence/existing-tests.xml"
+      - name: Install Chromium in CI only
+        run: python -m playwright install --with-deps chromium
+      - name: Synthetic package browser links and source opening
+        run: python scripts/check_release_browser.py --output "$RUNNER_TEMP/handoff-browser"
+      - name: Recheck unchanged staff navigation and protected paths
+        run: |
+          python scripts/build_reference_navigation.py --check
+          python scripts/verify_release_baseline.py
+          git diff --exit-code -- reference_data .agents sources
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-handoff-package-evidence
+          path: |
+            ${{ runner.temp }}/handoff-evidence/
+            ${{ runner.temp }}/handoff-browser/package/
+            ${{ runner.temp }}/handoff-browser/browser-result.json
+            ${{ runner.temp }}/handoff-browser/package-page.png
+            ${{ runner.temp }}/handoff-browser/release-manifest.sha256
+            reference_library/release_package.py
+            tests/unit/test_release_package.py
+            scripts/check_release_browser.py
+            scripts/verify_release_baseline.py
+            requirements-release.txt
+            docs/REFERENCE_RELEASE_PACKAGE.md
+          retention-days: 14
