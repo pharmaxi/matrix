@@ -1,0 +1,1083 @@
+{
+  "schema_version": 1,
+  "task": "Matrix PR4 live minimal acceptance",
+  "baseline_head": "356bf432ab66f9442fc33394fdaf593a7a8d0d54",
+  "timezone": "Asia/Shanghai",
+  "checked_date": "2026-09-30",
+  "identity": {
+    "input": "warfarin",
+    "target": "single-ingredient oral warfarin sodium tablets; no universal strength",
+    "regional_branches": [
+      "US COUMADIN sodium tablet",
+      "Ireland Warfarin Teva sodium clathrate tablet",
+      "Japan Warfarin Potassium tablet (separate salt)"
+    ],
+    "unresolved": [
+      "China product/approval/reference identity",
+      "Canada current product/PM verification"
+    ],
+    "human_review": "not_performed"
+  },
+  "acceptance": "partial_not_passed",
+  "scope": "host-directed six-source minimum retrieval; not adapter/application/full medical report acceptance",
+  "queries": [
+    {
+      "source": "FDA",
+      "query": "warfarin; warfarin sodium; NDA 009218; site:fda.gov \"warfarin sodium\" \"guidance\"",
+      "entry": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=009218",
+      "state": "partial",
+      "hits": [
+        "NDA009218/COUMADIN",
+        "2017 SUPPL118 label",
+        "December2012 PSG",
+        "May2026 PSG_009218"
+      ],
+      "read_level": "webpage + PDF original, selected pages visually checked",
+      "failure": null,
+      "support": "产品记录、历史标签版本及2026草案建议可分别支持有限主张；不证明供货或中国参比。",
+      "limits": "非全成分/全ANDA穷尽检索，未独立核Orange Book、未完整审阅32页标签。",
+      "id": "Q01",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "EMA",
+      "query": "warfarin; site:ema.europa.eu warfarin; site:hpra.ie warfarin tablets licence",
+      "entry": "https://www.ema.europa.eu/en/search?search_api_fulltext=warfarin",
+      "state": "partial",
+      "hits": [
+        "PSUSA/00003129/202501 candidate",
+        "HPRA Warfarin Teva 2 mg PA2050/001/003"
+      ],
+      "read_level": "EMA national-register webpage; HPRA product webpage + 10-page SmPC original with selected page review",
+      "failure": "EMA native search inaccessible; PSUSA open HTTP429",
+      "support": "HPRA Ireland记录可支持本产品授权状态和钠盐clathrate的规格基准；不得称EMA EPAR或全欧盟授权。",
+      "limits": "EMA源失败仍保留；一个成员国补检，不证明无EPAR，未查完所有国家目录。",
+      "id": "Q02",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "PMDA",
+      "query": "site:pmda.go.jp ワーファリン 添付文書; ワルファリンカリウム",
+      "entry": "https://www.pmda.go.jp/PmdaSearch/iyakuSearch/",
+      "state": "partial",
+      "hits": [
+        "ワーファリン錠0.5/1/5mg and granules 0.2%; Sawai; 1mg approval15700AMZ00805000"
+      ],
+      "read_level": "product webpage + Japanese electronic label HTML original, selected sections",
+      "failure": null,
+      "support": "可支持日文原标签身份：Warfarin Potassium、1mg含钾盐1mg；不得并为华法林钠产品或换算规格。",
+      "limits": "官方原生搜索表单未提交；经同域补检定位。IF/完整审评未读取，未执行本地PMDA适配器。",
+      "id": "Q03",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "NMPA",
+      "query": "site:nmpa.gov.cn \"华法林钠片\"; native intended query 华法林钠片 not submitted because entry blocked",
+      "entry": "https://www.nmpa.gov.cn/datasearch/home-index.html",
+      "state": "access_failed",
+      "hits": [
+        "药品名称列表PDF candidate only"
+      ],
+      "read_level": "search-index metadata candidate",
+      "failure": "HTTP412 Precondition Failed",
+      "support": "不足以支持批准文号、持有人、上市状态、参比或现行说明书。",
+      "limits": "候选PDF未用作目标产品证据；入口阻断不等于未检出。",
+      "id": "Q04",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "CDE",
+      "query": "site:cde.org.cn \"华法林\"; site:cde.org.cn 华法林钠 参比制剂",
+      "entry": "https://www.cde.org.cn/hymlj/index",
+      "state": "access_failed",
+      "hits": [
+        "reference list batch53 notice candidate",
+        "hymlj/detailPage/0e9059b6d1ff969a7011fb8bcc68a153 candidate"
+      ],
+      "read_level": "homepage readable; product/notice response empty, metadata only",
+      "failure": "hymlj index, detail and notice return 0 readable lines; no target record/attachment acquired",
+      "support": "不能支持中国药品或参比身份；CDE首页成功不能替代产品查询。",
+      "limits": "未取得附件、未查全历批参比。不得把empty parse写成not_found。",
+      "id": "Q05",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "HealthCanada",
+      "query": "site:health-products.canada.ca \"WARFARIN\" \"DIN\"; \"APO-WARFARIN\" \"monograph\"; AIG0104597002 and ingredient code3636 candidate URLs",
+      "entry": "https://health-products.canada.ca/dpd-bdpp/search-fast-recherche-rapide?lang=eng&no=0104597002",
+      "state": "access_failed",
+      "hits": [
+        "APO-WARFARIN DIN02242924 candidate",
+        "COUMADIN DIN01918311 candidate",
+        "TARO-WARFARIN DIN02242680 candidate"
+      ],
+      "read_level": "search-index metadata only for products; Canada DPD help webpage readable",
+      "failure": "search summary and product code66767 HTTP502; code69718 internal error; alternate wbdisable URL inaccessible",
+      "support": "搜索缓存显示不同状态只能作为复查线索，本次不确认当前产品状态；PM未取得，不能支持PK/BE主张。",
+      "limits": "公开帮助页成功不代表DPD产品联通；无合法绕过、无登录尝试。",
+      "id": "Q06",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "PubMed",
+      "query": "warfarin[Title/Abstract] AND bioequivalence[Title/Abstract]",
+      "entry": "NCBI E-utilities via toolkit.py pubmed --limit 5",
+      "state": "access_failed",
+      "hits": [],
+      "read_level": "none on native script",
+      "failure": "E-utilities network timeout/failure; exit2; search_log total_hits=null/retrieved0/truncated=null",
+      "support": "不能写无文献或原生检索完成。",
+      "limits": "共享环境代理连接失败；没取得QueryTranslation，不能推定字段/MeSH执行。",
+      "id": "Q07",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    },
+    {
+      "source": "PubMed_fallback",
+      "query": "site:pubmed.ncbi.nlm.nih.gov warfarin bioequivalence pharmacokinetics; warfarin food fed fasting; warfarin LC-MS/MS assay; warfarin pharmacokinetics CYP2C9",
+      "entry": "host web search restricted to PubMed domain",
+      "state": "partial",
+      "hits": [
+        "PMID30652304 abstract read",
+        "PMID32052925 search-index abstract only; open empty",
+        "PMID27539372 search-index abstract only; open empty",
+        "PMID11275431 metadata candidate; reCAPTCHA",
+        "PMID37567396 model abstract search result"
+      ],
+      "read_level": "one PubMed abstract directly readable; other index abstracts/metadata",
+      "failure": "native search URLs inaccessible; individual pages empty/reCAPTCHA",
+      "support": "30652304摘要支持存在一个10mg、10名健康受试者、3次给药研究的候选描述；不支持拟定样本量或目标产品CVw；模型结果不证明临床BE。",
+      "limits": "四主题最小补检，未穷尽，其他五主题保持not_searched；未获取全文；总命中/分页/QueryTranslation未知。",
+      "id": "Q08",
+      "checked_at": "2026-09-30",
+      "timezone": "Asia/Shanghai",
+      "total_hits": null,
+      "pagination": "unknown/not_exhaustive",
+      "year_language_filters": "none requested; no date limit; original en/ja/zh retained"
+    }
+  ],
+  "sources": [
+    {
+      "id": "FDA_PRODUCT",
+      "url": "https://www.accessdata.fda.gov/scripts/cder/daf/index.cfm?event=overview.process&ApplNo=009218",
+      "title": "Drugs@FDA NDA 009218",
+      "access_level": "webpage",
+      "version": "live retrieved 2026-09-30",
+      "language": "en",
+      "publisher": "FDA",
+      "locator": "Products table; COUMADIN 1mg TABLET/ORAL; Marketing Status/RLD/RS",
+      "support": "网页将1mg列为Discontinued/RLDYes/RSNo，不能据此承诺采购",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "FDA_PSG2026",
+      "url": "https://www.accessdata.fda.gov/drugsatfda_docs/psg/PSG_009218.pdf",
+      "title": "Draft Guidance on Warfarin Sodium",
+      "access_level": "fulltext",
+      "version": "May2026; revised from Dec2012; Draft–Not for Implementation",
+      "language": "en",
+      "publisher": "FDA",
+      "locator": "PDF physical pages1–2 (zero-based0–1), visual review",
+      "support": "可支持该美国草案列空腹/餐后10mg四周期完全重复设计及受试者安全建议；中国方案适用性未确认",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "FDA_PSG2012",
+      "url": "https://www.accessdata.fda.gov/drugsatfda_docs/psg/Warfarin_Sodium_tab_09218_RC12-12.pdf",
+      "title": "Draft Guidance on Warfarin Sodium",
+      "access_level": "fulltext",
+      "version": "Dec2012 historical",
+      "language": "en",
+      "publisher": "FDA",
+      "locator": "physicalpage1; publication header",
+      "support": "历史草案；不作为当前唯一建议，原论文引用不改写",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "FDA_LABEL2017",
+      "url": "https://www.accessdata.fda.gov/drugsatfda_docs/label/2017/009218s118lbl.pdf",
+      "title": "COUMADIN prescribing information",
+      "access_level": "fulltext",
+      "version": "08/2017 ReferenceID4139177",
+      "language": "en",
+      "publisher": "FDA",
+      "locator": "physicalpage1; highlights; warning and label disclaimer",
+      "support": "有限安全线索和历史产品身份；未宣称现行全产品标签或32页专业复核",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "EU_PRODUCT",
+      "url": "https://www.hpra.ie/find-a-medicine/for-human-use/authorised-medicines/details/28484",
+      "title": "Warfarin Teva 2 mg tablets",
+      "access_level": "webpage",
+      "version": "retrieved2026-09-30",
+      "language": "en",
+      "publisher": "HPRA Ireland",
+      "locator": "Licence status/Active substances/Licence number/holder",
+      "support": "本成员国具体产品记录，非EMA EPAR",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "EU_SMPC",
+      "url": "https://assets.hpra.ie/products/Human/28484/Licence_PA2050-001-003_05052026115832.pdf",
+      "title": "Warfarin Teva 2 mg Summary of Product Characteristics",
+      "access_level": "fulltext",
+      "version": "05May2026 CRN00H75N",
+      "language": "en",
+      "publisher": "HPRA",
+      "locator": "physicalpage1 visually checked; sections1/2/3",
+      "support": "每片clathrate equivalent to2mg warfarin sodium的表达基准；不与日本钾盐自动换算",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "JP_LABEL",
+      "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/300119_3332001D1023_2_01",
+      "title": "ワーファリン錠0.5mg／1mg／5mg／顆粒0.2％",
+      "access_level": "webpage",
+      "version": "product landing lists PDF2026-04-01; HTML selected sections read",
+      "language": "ja",
+      "publisher": "PMDA-hosted Sawai label",
+      "locator": "sections3.1/19 and 1mg approval number",
+      "support": "Warfarin Potassium身份；与钠盐产品分开",
+      "accessed_at": "2026-09-30"
+    },
+    {
+      "id": "PMID30652304",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30652304/",
+      "title": "Evaluating Within-Subject Variability for Narrow Therapeutic Index Drugs",
+      "access_level": "abstract",
+      "document_state": "abstract_only",
+      "version": "2019 Clin Pharmacol Ther105(2):411–416; DOI10.1002/cpt.1293",
+      "language": "en",
+      "publisher": "NLM/PubMed",
+      "locator": "Abstract",
+      "support": "仅研究候选层级；不能产生直接关键设计参数",
+      "accessed_at": "2026-09-30"
+    }
+  ],
+  "file_hash_policy": "No original online PDF bytes downloaded; no invented SHA256. Source retrieval by host parse; selected visual pages reviewed. Local paper actual SHA256 checked.",
+  "local_crosscheck": {
+    "catalog_git_blob": "b5a8a497141a077c26f0305679377f3be86ef3a0",
+    "catalog_version": "2026-09-28",
+    "drug_metadata_hits": 0,
+    "meaning": "metadata zero does not mean no text mention",
+    "paper": {
+      "file_id": "PAPER001-F001",
+      "sha256": "a16d064303f21ab3a62fb6d1729690477a1644c70991994c3f977ef0d0a24caa",
+      "bytes": 69330,
+      "locator": "HTML snapshot REFERENCES item17 and item26; no PDF page",
+      "match": "Dec2012 FDA warfarin sodium PSG URL and DOI10.1002/cpt.1293/PMID30652304 match online objects",
+      "status": "actual bytes verified; snippet/citation crosscheck, no clinical applicability promotion"
+    },
+    "generic_reference_ids": [
+      "FDA063",
+      "FDA001",
+      "FDA003",
+      "CN023",
+      "EU009",
+      "ICH046"
+    ],
+    "fulltext_index": "not_indexed in this workspace; run exit2 retained; no global body zero-hit claim",
+    "unclosed_items_preserved": true
+  },
+  "minimal_fix": {
+    "code_changes": [],
+    "reason": "network and readout blocks reproduced; no demonstrated repository defect warrants code patch",
+    "data": "Record May2026 PSG as current retrieved draft; retain historical2012 citation. Keep Japan potassium separate, Canada cached status provisional, NMPA/CDE errors unresolved.",
+    "not_performed": [
+      "merge",
+      "deploy",
+      "install",
+      "paid model call",
+      "OCR",
+      "entire library reindex",
+      "independent medical signoff"
+    ]
+  },
+  "audit_recorded_at": "2026-09-30T05:23:02.139951+00:00",
+  "request_timestamp_limit": "Host retrieval results did not expose per-request wall-clock timestamps. Exact native-script checked_at is preserved below; host calls are dated 2026-09-30, not assigned invented precise times.",
+  "native_pubmed_log": {
+    "query": "warfarin[Title/Abstract] AND bioequivalence[Title/Abstract]",
+    "checked_at": "2026-09-30T05:13:01.530041+00:00",
+    "limit": 5,
+    "state": "access_failed",
+    "total_hits": null,
+    "retrieved": 0,
+    "truncated": null
+  },
+  "local_context": {
+    "schema_version": 1,
+    "created_at": "2026-09-30T05:22:11.045148+00:00",
+    "online_plan": {
+      "drug_input": "warfarin",
+      "created_at": "2026-09-30T05:22:11.019185+00:00",
+      "identity_status": "unconfirmed",
+      "aliases_require_source_confirmation": [
+        "warfarin",
+        "warfarin sodium"
+      ],
+      "tasks": [
+        {
+          "source": "FDA",
+          "state": "not_searched",
+          "entry": "https://www.fda.gov/drugs/drug-approvals-and-databases/about-drugsfda",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        },
+        {
+          "source": "EMA",
+          "state": "not_searched",
+          "entry": "https://www.ema.europa.eu/en/medicines/national-registers-authorised-medicines",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        },
+        {
+          "source": "PMDA",
+          "state": "not_searched",
+          "entry": "https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0001.html",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        },
+        {
+          "source": "NMPA_CDE",
+          "state": "not_searched",
+          "entry": "https://www.nmpa.gov.cn/datasearch/home-index.html",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        },
+        {
+          "source": "HealthCanada",
+          "state": "not_searched",
+          "entry": "https://www.canada.ca/en/health-canada/services/drugs-health-products/drug-products/drug-product-database.html",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        },
+        {
+          "source": "PubMed",
+          "state": "not_searched",
+          "entry": "https://pubmed.ncbi.nlm.nih.gov/help/",
+          "query_terms": [
+            "warfarin",
+            "warfarin sodium"
+          ],
+          "note": "候选任务；需核实身份并实际执行，不是检索结果。"
+        }
+      ],
+      "pubmed_queries": {
+        "PK_ADME": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (pharmacokinetics[MeSH Terms] OR pharmacokinetic*[Title/Abstract] OR bioavailability[Title/Abstract] OR metabolism[Title/Abstract])",
+        "BE_relative_BA": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (bioequivalence[Title/Abstract] OR bioequivalent[Title/Abstract] OR \"relative bioavailability\"[Title/Abstract])",
+        "food_administration": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (\"food effect\"[Title/Abstract] OR fed[Title/Abstract] OR fasting[Title/Abstract] OR administration[Title/Abstract])",
+        "DDI": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (\"drug interactions\"[MeSH Terms] OR interaction*[Title/Abstract] OR transporter*[Title/Abstract])",
+        "bioanalysis": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (bioanalytical[Title/Abstract] OR \"mass spectrometry\"[Title/Abstract] OR assay[Title/Abstract] OR stability[Title/Abstract])",
+        "safety": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (safety[Title/Abstract] OR tolerability[Title/Abstract] OR \"adverse event\"[Title/Abstract] OR QT[Title/Abstract])",
+        "special_populations": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (\"renal impairment\"[Title/Abstract] OR \"hepatic impairment\"[Title/Abstract] OR elderly[Title/Abstract] OR ethnic[Title/Abstract])",
+        "formulation_model": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (formulation[Title/Abstract] OR dissolution[Title/Abstract] OR PBPK[Title/Abstract] OR IVIVC[Title/Abstract])",
+        "efficacy_background": "(\"warfarin\"[Title/Abstract] OR \"warfarin sodium\"[Title/Abstract]) AND (efficacy[Title/Abstract] OR \"clinical trial\"[Publication Type] OR review[Publication Type])"
+      },
+      "pubmed_search_links": {
+        "PK_ADME": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28pharmacokinetics%5BMeSH+Terms%5D+OR+pharmacokinetic%2A%5BTitle%2FAbstract%5D+OR+bioavailability%5BTitle%2FAbstract%5D+OR+metabolism%5BTitle%2FAbstract%5D%29",
+        "BE_relative_BA": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28bioequivalence%5BTitle%2FAbstract%5D+OR+bioequivalent%5BTitle%2FAbstract%5D+OR+%22relative+bioavailability%22%5BTitle%2FAbstract%5D%29",
+        "food_administration": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28%22food+effect%22%5BTitle%2FAbstract%5D+OR+fed%5BTitle%2FAbstract%5D+OR+fasting%5BTitle%2FAbstract%5D+OR+administration%5BTitle%2FAbstract%5D%29",
+        "DDI": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28%22drug+interactions%22%5BMeSH+Terms%5D+OR+interaction%2A%5BTitle%2FAbstract%5D+OR+transporter%2A%5BTitle%2FAbstract%5D%29",
+        "bioanalysis": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28bioanalytical%5BTitle%2FAbstract%5D+OR+%22mass+spectrometry%22%5BTitle%2FAbstract%5D+OR+assay%5BTitle%2FAbstract%5D+OR+stability%5BTitle%2FAbstract%5D%29",
+        "safety": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28safety%5BTitle%2FAbstract%5D+OR+tolerability%5BTitle%2FAbstract%5D+OR+%22adverse+event%22%5BTitle%2FAbstract%5D+OR+QT%5BTitle%2FAbstract%5D%29",
+        "special_populations": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28%22renal+impairment%22%5BTitle%2FAbstract%5D+OR+%22hepatic+impairment%22%5BTitle%2FAbstract%5D+OR+elderly%5BTitle%2FAbstract%5D+OR+ethnic%5BTitle%2FAbstract%5D%29",
+        "formulation_model": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28formulation%5BTitle%2FAbstract%5D+OR+dissolution%5BTitle%2FAbstract%5D+OR+PBPK%5BTitle%2FAbstract%5D+OR+IVIVC%5BTitle%2FAbstract%5D%29",
+        "efficacy_background": "https://pubmed.ncbi.nlm.nih.gov/?term=%28%22warfarin%22%5BTitle%2FAbstract%5D+OR+%22warfarin+sodium%22%5BTitle%2FAbstract%5D%29+AND+%28efficacy%5BTitle%2FAbstract%5D+OR+%22clinical+trial%22%5BPublication+Type%5D+OR+review%5BPublication+Type%5D%29"
+      },
+      "limits": "未执行搜索；药名MeSH映射、复方成分组合和站点产品检索须由宿主补充。"
+    },
+    "reference_library": {
+      "source": "本地临床参考资料库",
+      "status": "success",
+      "searched_at": "2026-09-30T05:22:11.043462+00:00",
+      "catalog_version": "2026-09-28",
+      "catalog_sha256": "05d1697bd36a8c6963e78a9873209811f5966d345ca9b21587228beb875ea6db",
+      "query_context": {
+        "drug_name": "warfarin",
+        "requested_filters": {
+          "dosage_form": "",
+          "specification": ""
+        },
+        "executed_filters": [
+          "资料题名/管理关键词包含输入药名"
+        ],
+        "unsupported_filters": [
+          "产品身份、剂型、规格及项目适用性未自动核准"
+        ]
+      },
+      "coverage": {
+        "total_hits": 0,
+        "retrieved": 0,
+        "truncated": false,
+        "search_complete": true
+      },
+      "document_state": "metadata_only",
+      "product_identity_verified": false,
+      "keyword_matches": [],
+      "general_references": [
+        {
+          "file_id": "CN001-F002",
+          "source_id": "CN001",
+          "title": "国家药品监督管理局2026年第50号公告附件1.doc",
+          "source_title": "药物临床试验质量管理规范及问答（2026年修订）",
+          "title_basis": "发布页面附件标签",
+          "original_filename": "附件01_国家药品监督管理局2026年第50号公告附件1.doc.doc",
+          "sha256": "5efbc667f88d65b8d3df21760f1dfef2df5e8fdbf9fe6df8f3552c6126426919",
+          "bytes": 80384,
+          "format": "doc",
+          "language": "中文（原发布资料）",
+          "pdf_pages": null,
+          "file_status": "文件已取得；逐文件版次/地区适用性须结合原文核验",
+          "file_version": "逐文件版次待核；不可直接套用条目版本",
+          "role": "正文/原始附件",
+          "file_date": "",
+          "registered_source_version": "2026-09-01施行",
+          "publishing_jurisdiction": "中国大陆",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "监管/政府机构",
+          "publisher": "国家药监局、国家卫生健康委、国家中医药局、国家疾控局",
+          "source_url": "https://yjj.sh.gov.cn/qtgzwj/20260608/89cbf084b5cb4eab8fd0fb56d8538a1d.html",
+          "download_url": "https://yjj.sh.gov.cn/cmsres/01/019e5e2d868c470f9927c3a9672fc59c/203167cf5e796696423edf05cb8c3174.doc",
+          "topic_ids": [
+            "01",
+            "10",
+            "02",
+            "03",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09"
+          ],
+          "topics": [
+            "立项法规与机构备案",
+            "质量监查核查与归档",
+            "伦理人遗与数据合规",
+            "方案设计与临床药理",
+            "受试者餐饮给药与采样",
+            "AE判定与安全性报告",
+            "生物分析与临床检验",
+            "数据管理与统计分析",
+            "CSR注册申报与发补"
+          ],
+          "keywords": [
+            "全部注册临床试验；重点检查新版过渡和执行差距"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "本地文件已取得",
+          "chinese_status": "中文资料",
+          "china_adoption": "中国原发资料：按本条版本和适用范围",
+          "china_evidence": "",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-09",
+          "source_check_scope": "登记来源的既有核查日期；不保证该附件同日重新下载",
+          "version_identification_checked_on": "",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/CN001-F002"
+        },
+        {
+          "file_id": "CN028-F002",
+          "source_id": "CN028",
+          "title": "药物Ⅰ期临床试验管理指导原则",
+          "source_title": "药物Ⅰ期临床试验管理指导原则（2025修订）",
+          "title_basis": "发布页面附件标签",
+          "original_filename": "附件01_药物Ⅰ期临床试验管理指导原则.pdf",
+          "sha256": "58ebc944327c67835aaa3133e9f56ab3f855965f858e500f4ab79f2ce3828161",
+          "bytes": 333702,
+          "format": "pdf",
+          "language": "中文",
+          "pdf_pages": 31,
+          "file_status": "文件已取得；逐文件版次/地区适用性须结合原文核验",
+          "file_version": "逐文件版次待核；不可直接套用条目版本",
+          "role": "正文/原始附件",
+          "file_date": "",
+          "registered_source_version": "2025-06-20",
+          "publishing_jurisdiction": "中国大陆",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "监管/政府机构",
+          "publisher": "国家药监局核查中心",
+          "source_url": "https://cfdi.org.cn/cfdi/resource/news/16424.html",
+          "download_url": "https://cfdi.org.cn/cfdi/resource/attachment/ueFile/2025/06/RnJpIEp1biAyMCAyMjozNjoxMSAyMDI1NTg3NDc=.pdf",
+          "topic_ids": [
+            "05",
+            "01",
+            "03",
+            "04",
+            "06",
+            "07",
+            "10"
+          ],
+          "topics": [
+            "受试者餐饮给药与采样",
+            "立项法规与机构备案",
+            "方案设计与临床药理",
+            "BE设计统计与结果评价",
+            "AE判定与安全性报告",
+            "生物分析与临床检验",
+            "质量监查核查与归档"
+          ],
+          "keywords": [
+            "入住",
+            "病房",
+            "餐饮",
+            "给药",
+            "急救与试验药管理",
+            "采血",
+            "离心",
+            "餐谱",
+            "留样",
+            "温控",
+            "急救",
+            "Ⅰ期",
+            "一期",
+            "BE"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "本地文件已取得",
+          "chinese_status": "中文资料",
+          "china_adoption": "中国原发资料：按本条版本和适用范围",
+          "china_evidence": "",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-09",
+          "source_check_scope": "登记来源的既有核查日期；不保证该附件同日重新下载",
+          "version_identification_checked_on": "",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/CN028-F002"
+        },
+        {
+          "file_id": "CN031-F001",
+          "source_id": "CN031",
+          "title": "药物临床试验期间安全性数据快速报告标准和程序：默认主文",
+          "source_title": "药物临床试验期间安全性数据快速报告标准和程序",
+          "title_basis": "管理检索简题；以文件封面为准",
+          "original_filename": "原文.pdf",
+          "sha256": "96f1ae243dce87a43ab75b7d27dac945570b7dbfceba7d49a29f097a33cc8e25",
+          "bytes": 211152,
+          "format": "pdf",
+          "language": "中文",
+          "pdf_pages": 3,
+          "file_status": "文件已取得；逐文件版次/地区适用性须结合原文核验",
+          "file_version": "逐文件版次待核；不可直接套用条目版本",
+          "role": "正文/原始附件",
+          "file_date": "",
+          "registered_source_version": "2018",
+          "publishing_jurisdiction": "中国大陆",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "其他公开来源；身份按原始记录核对",
+          "publisher": "国家药监局/CDE（原发机关；部分由记录网址转载）",
+          "source_url": "https://file.ciopharma.com/Public/Uploads/PRO/2022-05-09/6278bf4d2b91a/6278bf4d2c8b6.pdf",
+          "download_url": "https://file.ciopharma.com/Public/Uploads/PRO/2022-05-09/6278bf4d2b91a/6278bf4d2c8b6.pdf",
+          "topic_ids": [
+            "06",
+            "09"
+          ],
+          "topics": [
+            "AE判定与安全性报告",
+            "CSR注册申报与发补"
+          ],
+          "keywords": [
+            "SUSAR",
+            "其他重要安全风险和报告时钟"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "本地文件已取得",
+          "chinese_status": "中文资料",
+          "china_adoption": "中国原发资料：按本条版本和适用范围",
+          "china_evidence": "",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-09",
+          "source_check_scope": "登记来源的既有核查日期；不保证该附件同日重新下载",
+          "version_identification_checked_on": "",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/CN031-F001"
+        },
+        {
+          "file_id": "ICH046-F007",
+          "source_id": "ICH046",
+          "title": "ICH M10生物分析方法验证及样品分析（EMA正式英文主文）",
+          "source_title": "ICH M10 生物分析方法验证及样品分析",
+          "title_basis": "发布方正式发布页和PDF封面/文件历史",
+          "original_filename": "M10_EMA_MAIN.pdf",
+          "sha256": "291797e8d8dd06e179df7ecdb2631b38204b0b85a1b7e8741d4fa26f46de20c1",
+          "bytes": 732756,
+          "format": "pdf",
+          "language": "英文",
+          "pdf_pages": 45,
+          "file_status": "发布方正式英文主文；地区与中国采用条件分别判断",
+          "file_version": "EMA/CHMP/ICH/172948/2019；Step5；2022-07-25；ICH采纳2022-05-24",
+          "role": "指导原则正文",
+          "file_date": "2022-07-25",
+          "registered_source_version": "M10 ICH 2022-05-24；EMA主文2022-07-25；FDA主文2022-11；实施策略及问答各有版次",
+          "publishing_jurisdiction": "欧盟",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "监管/政府机构",
+          "publisher": "欧洲药品管理局EMA（ICH主文采纳本）",
+          "source_url": "https://www.ema.europa.eu/en/ich-m10-bioanalytical-method-validation-scientific-guideline",
+          "download_url": "https://www.ema.europa.eu/system/files/documents/scientific-guideline/ich-guideline-m10-bioanalytical-method-validation-study-sample-analysis_step-5-en.pdf",
+          "topic_ids": [
+            "07",
+            "05",
+            "08",
+            "10"
+          ],
+          "topics": [
+            "生物分析与临床检验",
+            "受试者餐饮给药与采样",
+            "数据管理与统计分析",
+            "质量监查核查与归档"
+          ],
+          "keywords": [
+            "ICH",
+            "M10",
+            "生物分析",
+            "PK与BE",
+            "ISR",
+            "重测",
+            "重积分",
+            "稳定性",
+            "基质效应",
+            "选择性",
+            "LLOQ",
+            "LC-MS",
+            "LBA",
+            "方法验证",
+            "样品分析",
+            "中文",
+            "译稿"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "完整英文主文已取得",
+          "chinese_status": "有公开中文译稿；不等同中文终稿已核验",
+          "china_adoption": "官方汇总记录：2023年7月29日 | 国家药监局关于适用《Q3D（R2）：元素杂质》《M10：生物分析方法验证及样品分析》国际人用药品注册技术协调会指导原则的公告（2023年第16号）",
+          "china_evidence": "https://ypjg.ln.gov.cn/ypjg/ztzl/ypyfcxxxfw/zcfgzq/ichzdyzssggqkhz/2026071918590866916/index.shtml",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-15",
+          "source_check_scope": "本轮官方原文已下载并核对",
+          "version_identification_checked_on": "2026-09-15",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/ICH046-F007"
+        },
+        {
+          "file_id": "ICH026-F002",
+          "source_id": "ICH026",
+          "title": "ICH E9：临床试验统计学原则（EMA正文）",
+          "source_title": "ICH E9与E9(R1) 统计原则、估计目标和敏感性分析",
+          "title_basis": "PDF封面/文件内标题及文件历史，2026-09-15核对",
+          "original_filename": "附件01_View.pdf",
+          "sha256": "6dd74185bb88a6f48a4b3a154893f9d8953b2fa4784c56fedda102e45f410b96",
+          "bytes": 332364,
+          "format": "pdf",
+          "language": "英文",
+          "pdf_pages": 37,
+          "file_status": "文件已取得；逐文件版次/地区适用性须结合原文核验",
+          "file_version": "CPMP/ICH/363/96；Step5；1998-09；2006为版权年份",
+          "role": "正文/原始附件",
+          "file_date": "1998-09",
+          "registered_source_version": "欧盟生效 01/09/1998；修订号见原文",
+          "publishing_jurisdiction": "欧盟",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "监管/政府机构",
+          "publisher": "ICH（部分为EMA采纳页）",
+          "source_url": "https://www.ema.europa.eu/en/ich-e9-statistical-principles-clinical-trials-scientific-guideline",
+          "download_url": "https://www.ema.europa.eu/en/documents/scientific-guideline/ich-e-9-statistical-principles-clinical-trials-step-5_en.pdf",
+          "topic_ids": [
+            "08",
+            "03",
+            "04",
+            "06",
+            "09"
+          ],
+          "topics": [
+            "数据管理与统计分析",
+            "方案设计与临床药理",
+            "BE设计统计与结果评价",
+            "AE判定与安全性报告",
+            "CSR注册申报与发补"
+          ],
+          "keywords": [
+            "ICH",
+            "E9",
+            "R1",
+            "统计",
+            "估计目标和报告",
+            "E9R1",
+            "估计目标",
+            "estimand",
+            "伴发事件",
+            "缺失数据",
+            "敏感性分析",
+            "分析集",
+            "SAP",
+            "繁体中文",
+            "TFDA",
+            "地区采用"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "本地文件已取得",
+          "chinese_status": "有TFDA正式繁体中文；NMPA/CDE对应中文仍未取得",
+          "china_adoption": "官方汇总记录：2020年5月12日 | 国家药监局关于适用《E1：人群暴露程度：评估非危及生命性疾病长期治疗药物的临床安全性》等15个国际人用药品注册技术协调会指导原则的公告(2019年第88号)",
+          "china_evidence": "https://ypjg.ln.gov.cn/ypjg/ztzl/ypyfcxxxfw/zcfgzq/ichzdyzssggqkhz/2026071918590866916/index.shtml",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-09",
+          "source_check_scope": "登记来源的既有核查日期；不保证该附件同日重新下载",
+          "version_identification_checked_on": "2026-09-15",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/ICH026-F002"
+        },
+        {
+          "file_id": "ICH018-F003",
+          "source_id": "ICH018",
+          "title": "ICH E3：临床研究报告结构与内容（EMA正文）",
+          "source_title": "ICH E3 临床研究报告结构与内容",
+          "title_basis": "PDF封面/文件内标题及文件历史，2026-09-15核对",
+          "original_filename": "附件02_View.pdf",
+          "sha256": "2a9bb6b2c74863981b89f8b14f5fb84e28f5ab4bfec409a2c7b1f0258c198363",
+          "bytes": 379492,
+          "format": "pdf",
+          "language": "英文",
+          "pdf_pages": 48,
+          "file_status": "文件已取得；逐文件版次/地区适用性须结合原文核验",
+          "file_version": "CPMP/ICH/137/95；Step5；1996-07；2006为版权年份",
+          "role": "正文/原始附件",
+          "file_date": "1996-07",
+          "registered_source_version": "欧盟生效 01/07/1996；修订号见原文",
+          "publishing_jurisdiction": "欧盟",
+          "jurisdiction_basis": "优先按下载监管机构域名识别；无法识别时保留条目地区。不是项目适用性结论",
+          "source_tier": "监管/政府机构",
+          "publisher": "ICH（部分为EMA采纳页）",
+          "source_url": "https://www.ema.europa.eu/en/ich-e3-structure-content-clinical-study-reports-scientific-guideline",
+          "download_url": "https://www.ema.europa.eu/en/documents/scientific-guideline/ich-e-3-structure-and-content-clinical-study-reports-step-5_en.pdf",
+          "topic_ids": [
+            "09",
+            "08"
+          ],
+          "topics": [
+            "CSR注册申报与发补",
+            "数据管理与统计分析"
+          ],
+          "keywords": [
+            "ICH",
+            "E3",
+            "统计",
+            "估计目标和报告",
+            "CSR",
+            "临床研究报告",
+            "附录",
+            "结构",
+            "内容",
+            "总结报告"
+          ],
+          "kind": "正文/附件/网页",
+          "is_default": true,
+          "acquisition_state": "本地文件已取得",
+          "chinese_status": "官方中文对应稿待补/待核",
+          "china_adoption": "官方汇总记录：2020年5月12日 | 国家药监局关于适用《E1：人群暴露程度：评估非危及生命性疾病长期治疗药物的临床安全性》等15个国际人用药品注册技术协调会指导原则的公告(2019年第88号)",
+          "china_evidence": "https://ypjg.ln.gov.cn/ypjg/ztzl/ypyfcxxxfw/zcfgzq/ichzdyzssggqkhz/2026071918590866916/index.shtml",
+          "inventory_checked_on": "2026-09-15",
+          "source_check_recorded_on": "2026-09-09",
+          "source_check_scope": "登记来源的既有核查日期；不保证该附件同日重新下载",
+          "version_identification_checked_on": "2026-09-15",
+          "project_applicability_verified": false,
+          "same_content_records": "",
+          "date_discrepancy": "",
+          "source_label_discrepancy": "",
+          "local_file_available": false,
+          "download_href": "/api/library/files/ICH018-F003"
+        }
+      ],
+      "unclosed_items": [
+        {
+          "id": "GAP-001",
+          "title": "项目应用复核：中国GCP更新",
+          "state": "已核对",
+          "kind": "已完成获取/仍需适用判断",
+          "impact": "2026年修订版自2026-09-01施行，2020年第57号公告同时废止。",
+          "next_action": "将本地模板、SOP、培训和项目适用性清单与新版逐项衔接。",
+          "source_ids": "CN001",
+          "closed": false
+        },
+        {
+          "id": "GAP-012",
+          "title": "项目应用复核：CTCAE版本选择",
+          "state": "已收v6；项目版本待定",
+          "kind": "项目适用判断",
+          "impact": "严重程度分级工具不替代SAE、相关性和预期性判断，既有方案不可无记录切换版本。",
+          "next_action": "在方案、SAP、EDC和医学评估中统一指定版本并控制变更。",
+          "source_ids": "SAFE001、CN031、CN032",
+          "closed": false
+        },
+        {
+          "id": "GAP-017",
+          "title": "非官方转载的验证层级",
+          "state": "部分正文已得；逐份来源一致性核验未关闭",
+          "kind": "获取或版本核验",
+          "impact": "相关8个条目的转载来源、正文获取和官方当前附件一致性是不同核验问题。CN023全文取得不能关闭整组转载核验。",
+          "next_action": "分别按文件编号核对原始公告、附件题名、封面及版本，逐项记录证据；仅关闭满足条件的子项。",
+          "source_ids": "CN009、CN017、CN018、CN020、CN021、CN022、CN023、CN031",
+          "closed": false
+        },
+        {
+          "id": "GAP-018",
+          "title": "项目应用复核：餐谱核算表使用",
+          "state": "空白工作模板",
+          "kind": "项目适用判断",
+          "impact": "未填食材、目标和依据；不是已确认的标准餐。公式仅核算营养贡献及完整性，不能判断全部方案要求。",
+          "next_action": "由项目明确饮食目标和营养数据口径，试制、称量并完成医学/营养与操作复核。",
+          "source_ids": "FDA001、FDA006、CN028、FOOD001",
+          "closed": false
+        },
+        {
+          "id": "ZH011",
+          "title": "中文核验：E3：临床研究报告的结构和内容",
+          "state": "未取得对应中文全文",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH018",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/c6910c860e7304b052071b6dd35ef217",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH012",
+          "title": "中文核验：E3：临床研究报告的结构和内容 问与答",
+          "state": "未取得对应中文全文",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH018",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/120311ee0683040df907f1a6149cec0c",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH016",
+          "title": "中文核验：E6（R1）：药物临床试验管理规范指导原则",
+          "state": "未取得对应中文全文",
+          "kind": "中文获取/版本核验",
+          "source_ids": "",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/7718b9fc47367ece7e7e91e17c26550f",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH021",
+          "title": "中文核验：E9：临床试验的统计学原则",
+          "state": "未取得对应中文全文",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH026",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/73a9120463027e587f02bdfa852c210b",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH022",
+          "title": "中文核验：E9（R1）：临床试验中的估计目标与敏感性分析（E9指导原则增补文件）",
+          "state": "NMPA/CDE中文未取得；另有TFDA正式繁体中文对照（地区不同）",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH026",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/e2c9e460622da88ce63db327f4c304d4",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH050",
+          "title": "中文核验：M10：生物分析方法验证及样品分析",
+          "state": "已取得公开中文对照；现行终稿比对未闭合",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH046",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/dc63aea35f11de58af52831be02a9c8b",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH051",
+          "title": "中文核验：M10问答文件",
+          "state": "已取得公开中文对照；现行终稿比对未闭合",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH046",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/caca6e2baf59cb5ba840a79e81b81c64",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        },
+        {
+          "id": "ZH052",
+          "title": "中文核验：M10常见问题解答文件",
+          "state": "已取得公开中文对照；现行终稿比对未闭合",
+          "kind": "中文获取/版本核验",
+          "source_ids": "ICH046",
+          "closed": false,
+          "source_url": "https://www.cde.org.cn/ichWeb/guideIch/downloadAtt/2/6657aa5174795003e10a572066397b60",
+          "next_action": "取得完整附件并核对题名、版次、译文状态及中国采用条件"
+        }
+      ],
+      "note": "仅检索资料登记信息；本地收录不代表现行有效、完成全文审阅或适用于具体产品。"
+    },
+    "fulltext": {
+      "status": "not_indexed",
+      "scope": "extracted_text",
+      "items": [],
+      "note": "请先运行 python -m reference_library index。未建立索引不是未检出。",
+      "catalog_sha256": "05d1697bd36a8c6963e78a9873209811f5966d345ca9b21587228beb875ea6db",
+      "catalog_version": "2026-09-28",
+      "query_context": {
+        "query": "warfarin",
+        "limit": 20,
+        "offset": 0,
+        "requested_filters": {
+          "dosage_form": "",
+          "specification": ""
+        },
+        "executed_filters": [],
+        "unsupported_filters": [
+          "产品身份",
+          "剂型",
+          "规格",
+          "地区",
+          "主题"
+        ]
+      }
+    },
+    "evidence_status": "candidates_only",
+    "support_review": "not_checked",
+    "applicability": "unknown",
+    "human_review": "not_performed",
+    "note": "本地目录/正文片段不是产品身份、医学支持或现行适用性确认；在线计划尚未执行。"
+  },
+  "execution_integrity": {
+    "baseline": "356bf432ab66f9442fc33394fdaf593a7a8d0d54",
+    "pinned_git_blobs_verified": {
+      "reference_data/catalog.json": "b5a8a497141a077c26f0305679377f3be86ef3a0",
+      "reference_library/__init__.py": "fd127e385803aef114925ac37d830f0933aea7b2",
+      "reference_library/__main__.py": "cf133326a2a7d32cd6f6ecbae41ff51c290e702d",
+      "reference_library/catalog.py": "b4eeb25e0a78ac2b0f5b53144b8fd991c7cfc606",
+      "reference_library/fulltext.py": "ef198f88bfc8c1c16731e707334186727f76c1c4",
+      ".agents/skills/drug-research-report/scripts/toolkit.py": "e38048aa7a9141cb66f09f6d333eba7ef9b97959",
+      ".agents/skills/drug-research-report/scripts/matrix_context.py": "ed157394d5d4e8cb2313c1b9aefea49265375729",
+      ".agents/skills/drug-research-report/scripts/assemble_report.py": "73c77ba1fef2b13b7518ea74138fd9d52302eaf7",
+      ".agents/skills/drug-research-report/config/source_registry.json": "34382c491610c53f04756e732dcf90f8de139e39"
+    },
+    "original_file_verified": "PAPER001-F001",
+    "not_verified": "Other399file records and existing full-corpus index"
+  },
+  "host_failure_evidence": [
+    {
+      "source": "NMPA",
+      "url": "https://www.nmpa.gov.cn/datasearch/home-index.html",
+      "observed": "(412) Precondition Failed"
+    },
+    {
+      "source": "EMA",
+      "url": "https://www.ema.europa.eu/en/search?search_api_fulltext=warfarin",
+      "observed": "URL not accessible via this tool"
+    },
+    {
+      "source": "EMA",
+      "url": "https://www.ema.europa.eu/en/medicines/psusa/psusa-00003129-202501",
+      "observed": "(429) Too Many Requests"
+    },
+    {
+      "source": "CDE",
+      "url": "https://www.cde.org.cn/hymlj/index",
+      "observed": "text/html; Total lines: 0"
+    },
+    {
+      "source": "HealthCanada",
+      "url": "https://health-products.canada.ca/dpd-bdpp/info?code=66767&lang=eng",
+      "observed": "(502) Bad Gateway"
+    },
+    {
+      "source": "PubMed",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11275431/",
+      "observed": "Checking your browser - reCAPTCHA; not bypassed"
+    },
+    {
+      "source": "PubMed",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32052925/",
+      "observed": "text/html; Total lines: 0"
+    }
+  ],
+  "unexecuted_pubmed_themes": [
+    "safety/implementation",
+    "special populations",
+    "efficacy/background",
+    "dedicated DDI",
+    "formulation/dissolution/PBPK systematic theme (model candidate incidentally returned)"
+  ],
+  "checks": {
+    "matrix_context_directory_exit": 0,
+    "matrix_context_fulltext_exit": 2,
+    "fulltext_state": "not_indexed",
+    "toolkit_pubmed_exit": 2,
+    "assemble_exit": 0,
+    "validate_errors": [],
+    "candidate_retained_as_evidence_gap": true,
+    "medical_approval": false,
+    "new_code_tests": "not needed; no code change",
+    "new_remote_ci": "not yet observed"
+  }
+}
