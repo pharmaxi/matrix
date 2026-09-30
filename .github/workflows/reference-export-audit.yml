@@ -1,0 +1,59 @@
+name: Read-only reference export audit
+on:
+  push:
+    branches: [export/reference-audit-20260930]
+    paths: [.github/workflows/reference-export-audit.yml]
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read fixed source without executing source application
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git init source
+          git -C source remote add origin https://github.com/pharmaxi/matrix.git
+          git -C source fetch --depth=1 origin 356bf432ab66f9442fc33394fdaf593a7a8d0d54
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = 356bf432ab66f9442fc33394fdaf593a7a8d0d54
+      - name: Inventory and export immutable references
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil, zipfile
+          root=pathlib.Path('source'); out=pathlib.Path('export'); out.mkdir()
+          raw=(root/'reference_data/catalog.json').read_bytes()
+          catalog=json.loads(raw)
+          print('CATALOG_KEYS', list(catalog))
+          for k,v in catalog.items():
+              print('FIELD', k, type(v).__name__, len(v) if isinstance(v,(list,dict)) else str(v)[:300])
+              if isinstance(v,list) and v: print('FIRST_RECORD',k,json.dumps(v[0],ensure_ascii=False)[:16000])
+          inventory=[]
+          for p in sorted((root/'reference_data').rglob('*')):
+              if p.is_file():
+                  b=p.read_bytes(); inventory.append({'path':p.relative_to(root).as_posix(),'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})
+          (out/'inventory.json').write_text(json.dumps(inventory,ensure_ascii=False,indent=2),encoding='utf-8')
+          (out/'catalog.json').write_bytes(raw)
+          with zipfile.ZipFile(out/'source-reference-snapshot.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for base in ['reference_data','reference_library','docs','.agents/skills/drug-research-report','.agents/skills/drug-research-zh']:
+                  d=root/base
+                  if d.exists():
+                      for p in sorted(d.rglob('*')):
+                          if p.is_file(): z.write(p,p.relative_to(root).as_posix())
+              for n in ['LICENSE','NOTICE','requirements-reference.txt','scripts/import_reference_library.py']:
+                  if (root/n).is_file(): z.write(root/n,n)
+          receipt={'source_repo':'pharmaxi/matrix','source_commit':'356bf432ab66f9442fc33394fdaf593a7a8d0d54','catalog_sha256':hashlib.sha256(raw).hexdigest(),'reference_asset_files':sum(x['path'].startswith('reference_data/files/') for x in inventory),'total_bytes':sum(x['bytes'] for x in inventory),'medical_review':False,'source_modified':False}
+          (out/'receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('EXPORT_RECEIPT',json.dumps(receipt))
+          PY
+      - name: Preserve private export for authorized transfer and inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-reference-pinned-356bf432
+          path: export/
+          retention-days: 3
+          if-no-files-found: error
