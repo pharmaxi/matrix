@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import sqlite3
 import unicodedata
@@ -51,6 +52,32 @@ def fold(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).casefold())
 
 
+def extraction_fingerprint(library: ReferenceLibrary) -> str:
+    digest = hashlib.sha256(("word-sidecars-v1:" + library.text_fingerprint).encode())
+    for row in sorted(library.files, key=lambda r: r["file_id"]):
+        path = library.root / "extracted" / (row["file_id"] + ".json")
+        if path.is_file():
+            digest.update(row["file_id"].encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def read_word_sidecar(library: ReferenceLibrary, row: dict) -> dict | None:
+    path = library.root / "extracted" / (row["file_id"] + ".json")
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text("utf-8"))
+    if (data.get("schema_version") != 1 or data.get("file_id") != row["file_id"]
+            or data.get("source_sha256") != row["sha256"] or data.get("ocr_used") is not False
+            or data.get("project_applicability_verified") is not False
+            or data.get("status") not in ("text_extracted_layout_unverified", "text_partial_image_formula_unextracted")):
+        raise ValueError("Invalid or mismatched extraction sidecar")
+    if not data.get("units") or any(not isinstance(u.get("text"), str)
+            or not isinstance(u.get("location"), str) or not u["location"] for u in data["units"]):
+        raise ValueError("Missing text or location")
+    return data
+
+
 def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> dict:
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -63,12 +90,13 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
     with closing(sqlite3.connect(temporary)) as db, db:
         db.executescript("CREATE TABLE meta(key TEXT PRIMARY KEY,value TEXT);"
                          "CREATE TABLE documents(file_id TEXT PRIMARY KEY,sha256 TEXT,status TEXT,pages INTEGER,text_pages INTEGER,error TEXT);"
-                         "CREATE TABLE pages(file_id TEXT,page INTEGER,text TEXT,normalized TEXT,PRIMARY KEY(file_id,page));")
+                         "CREATE TABLE pages(file_id TEXT,page INTEGER,text TEXT,normalized TEXT,location TEXT,method TEXT,PRIMARY KEY(file_id,page));")
         for row in library.files:
             if progress:
                 progress(row["file_id"])
             pages = []
             status, error = "unsupported_format", ""
+            locations, method = {}, "native_text"
             try:
                 path = library.file_path(row["file_id"], verify=True)
                 if row["format"] == "pdf":
@@ -78,6 +106,14 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
                 elif row["format"] == "html-text":
                     pages = [(0, path.read_text(encoding="utf-8"))]
                     status = "web_text_snapshot"
+                elif row["format"] in ("doc", "docx"):
+                    derived = read_word_sidecar(library, row)
+                    if derived is None:
+                        counts["unsupported_formats"] += 1
+                    else:
+                        pages = [(i, u["text"]) for i, u in enumerate(derived["units"], 1)]
+                        locations = {i: u["location"] for i, u in enumerate(derived["units"], 1)}
+                        method, status = derived["method"], derived["status"]
                 else:
                     counts["unsupported_formats"] += 1
             except Exception as exc:
@@ -85,7 +121,7 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
                 counts["errors"] += 1
             count_text = sum(bool(text.strip()) for _, text in pages)
             db.execute("INSERT INTO documents VALUES(?,?,?,?,?,?)", (row["file_id"], row["sha256"], status, len(pages), count_text, error))
-            db.executemany("INSERT INTO pages VALUES(?,?,?,?)", [(row["file_id"], n, t, fold(t)) for n, t in pages])
+            db.executemany("INSERT INTO pages VALUES(?,?,?,?,?,?)", [(row["file_id"], n, t, fold(t), locations.get(n, f"PDF第{n}页" if row["format"] == "pdf" else "网页文本快照（无PDF页码）"), method) for n, t in pages])
             counts["documents"] += 1
             counts["text_units"] += len(pages)
             counts["units_with_text"] += count_text
@@ -97,6 +133,7 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
             db.commit()
             gc.collect()
         db.execute("INSERT INTO meta VALUES('corpus_sha256',?)", (library.text_fingerprint,))
+        db.execute("INSERT INTO meta VALUES('extraction_sha256',?)", (extraction_fingerprint(library),))
         db.execute("INSERT INTO meta VALUES('coverage',?)", (json.dumps(counts),))
     temporary.replace(destination)
     return counts
@@ -111,7 +148,8 @@ def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit
                 "note": "请先运行 python -m reference_library index。未建立索引不是未检出。"}
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
         stored = db.execute("SELECT value FROM meta WHERE key='corpus_sha256'").fetchone()
-        if not stored or stored[0] != library.text_fingerprint:
+        derived = db.execute("SELECT value FROM meta WHERE key='extraction_sha256'").fetchone()
+        if not stored or stored[0] != library.text_fingerprint or not derived or derived[0] != extraction_fingerprint(library):
             return {"status": "stale_index", "scope": "extracted_text", "items": [], "note": "目录已变化，请重建正文索引。"}
         tokens = [fold(t) for t in query.split() if fold(t)]
         where = " AND ".join("instr(normalized,?)>0" for _ in tokens)
@@ -121,9 +159,9 @@ def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit
             row = library.by_id[file_id]
             return 40 * (row.get("role") in ("指导原则正文", "默认主文")) + 25 * row["is_default"]
         db.create_function("reference_priority", 1, priority)
-        rows = db.execute("SELECT file_id,page,text FROM pages WHERE " + where + " ORDER BY reference_priority(file_id) DESC,file_id,page LIMIT ? OFFSET ?", [*tokens, limit, offset]).fetchall()
+        rows = db.execute("SELECT file_id,page,text,location,method,(SELECT status FROM documents d WHERE d.file_id=pages.file_id) FROM pages WHERE " + where + " ORDER BY reference_priority(file_id) DESC,file_id,page LIMIT ? OFFSET ?", [*tokens, limit, offset]).fetchall()
         items = []
-        for file_id, page, text in rows:
+        for file_id, page, text, location, method, extraction_status in rows:
             record = library.public_record(library.by_id[file_id])
             # A bounded literal excerpt, never an invented abstract or page number.
             phrase = re.search(r"\s+".join(re.escape(t) for t in query.split()), text, re.IGNORECASE)
@@ -131,16 +169,18 @@ def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit
                 (p for term in sorted(query.split(), key=len, reverse=True)
                  if (p := text.casefold().find(term.casefold())) >= 0), 0)
             start = max(0, start - 120)
-            items.append({"file_id": file_id, "title": record["title"], "pdf_page": page or None,
-                          "location": f"PDF第{page}页" if page else "网页文本快照（无PDF页码）",
+            items.append({"file_id": file_id, "title": record["title"], "pdf_page": page if record["format"] == "pdf" else None,
+                          "location": location, "extraction_method": method,
+                          "source_sha256": record["sha256"], "extraction_status": extraction_status,
                           "excerpt": text[start:start + 650], "excerpt_truncated": start > 0 or start + 650 < len(text),
                           "file_status": record["file_status"], "source_url": record["source_url"],
                           "acquisition_state": record.get("acquisition_state", "未登记"),
                           "file_version": record["file_version"], "project_applicability_verified": False,
                           "document_state": "abstract_only" if record.get("acquisition_state") == "仅摘要" else "extracted_text_snippet",
-                          "download_href": record["download_href"] + (f"#page={page}" if page else "")})
+                          "download_href": record["download_href"] + (f"#page={page}" if record["format"] == "pdf" and page else "")})
         coverage = json.loads(db.execute("SELECT value FROM meta WHERE key='coverage'").fetchone()[0])
     return {"status": "success" if total else "not_found", "scope": "extracted_text", "query": query,
             "total_hits": total, "offset": offset, "limit": limit, "has_more": offset + limit < total,
             "coverage": coverage, "items": items,
-            "note": "按关键词同时出现匹配已提取文字；登记主文优先，同一文件按页码排列。未做OCR、表图校勘或全文翻译。页码为PDF物理页码。"}
+            "note": "按关键词同时出现匹配已提取文字；登记主文优先，同一文件按页码排列。未做OCR、表图校勘或全文翻译。PDF保留物理页码；Word按正文块/表格定位，无固定物理页码。"}
+
