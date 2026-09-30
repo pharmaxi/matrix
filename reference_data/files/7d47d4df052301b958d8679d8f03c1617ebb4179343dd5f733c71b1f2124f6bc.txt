@@ -1,0 +1,319 @@
+来源：https://www.ema.europa.eu/en/ich-e9-statistical-principles-clinical-trials-scientific-guideline
+检索日期：2026-09-09
+
+ICH E9 statistical principles for clinical trials - Scientific guideline | European Medicines Agency (EMA)
+
+      Skip to main content
+
+English
+
+Select your language
+
+българскиespañolčeštinadanskDeutscheestiελληνικάEnglishfrançaisGaeilgehrvatskiitaliano
+latviešulietuviųmagyarMaltiNederlandspolskiportuguêsromânăslovenčinaslovenščinasuomisvenska  
+
+      Search
+
+    Select how you want to search using keywords
+
+  All words
+
+  Any word
+
+  Exact phrase
+
+        Medicines
+Find medicine
+Therapeutic areas: latest updates
+Download medicine data
+What we publish on medicines and when
+Medicines under evaluation
+National registers
+
+        Human regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+Medical devices
+Herbal products
+
+        Veterinary regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+
+        Committees
+Overview
+How the committees work
+CHMP
+CVMP
+PRAC
+COMP
+HMPC
+CAT
+PDCO
+Working parties and other groups
+
+        News & events
+Overview
+News
+Events
+What's new
+Committee highlights
+Publications
+Press and social media
+Podcast: Inside EMA
+EMA Campaigns
+Speeches
+Open consultations
+RSS feeds
+
+        Partners & networks
+Overview
+Reporting adverse events for veterinary medicines
+Tackling antimicrobial resistance: Information for animal health practitioners
+Veterinary medicine safety day
+EU partners
+International activities
+Patients and consumers
+Healthcare professionals
+Academia
+Pharmaceutical industry
+Networks
+Health technology assessment bodies
+One Health approach
+Animal health professionals
+One substance - one assessment
+
+        About us
+Overview
+What we do
+Who we are
+How we work
+Fees
+Support to SMEs
+Annual reports and work programmes
+History of EMA
+Careers
+Procurement
+About this website
+Data protection and privacy
+Contacts
+
+Home
+
+ICH E9 statistical principles for clinical trials - Scientific guideline
+
+ICH E9 statistical principles for clinical trials - Scientific guideline
+
+HumanClinical trialsScientific guidelines
+
+  Page contents
+Page contents
+
+        Current version
+
+        Document history
+
+        Related content
+
+        External links
+
+        Topics
+
+This document provides guidance on the design, conduct, analysis and evaluation of clinical trials of an investigational product in the context of its overall clinical development. It also assists with preparing application summaries or assessing evidence of efficacy and safety, principally from clinical trials in later phases of development.
+
+The addendum provides clarification on some of the concepts explained in ICH E9. It presents a structured framework for clinical trial planning, conduct, data collection and interpretation of data analyses. The addendum also refines the role of sensitivity analysis to explore robustness of conclusions from the main statistical analysis, both aligned to the same estimand.
+
+Keywords: Statistical methodology, clinical trial design.
+
+Current version
+
+ICH: E 9: Statistical principles for clinical trials - Step 5
+Adopted
+                Reference Number: CPMP/ICH/363/96
+                Legal effective date: 01/09/1998
+
+English (EN) (324.57 KB - PDF)
+First published: 01/09/1998
+
+            Last updated: 01/09/1998
+
+            View
+
+ICH E9 (R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials - Step 5
+Adopted
+                Reference Number: EMA/CHMP/ICH/436221/2017
+                Legal effective date: 30/07/2020
+
+English (EN) (286.57 KB - PDF)
+First published: 18/02/2020
+
+            View
+
+Document history
+
+ICH: E 9: Statistical principles for clinical trials - Step 5
+Adopted
+                Reference Number: CPMP/ICH/363/96
+                Legal effective date: 01/09/1998
+
+English (EN) (324.57 KB - PDF)
+First published: 01/09/1998
+
+            Last updated: 01/09/1998
+
+            View
+
+ICH E9 (R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials - Step 5
+Adopted
+                Reference Number: EMA/CHMP/ICH/436221/2017
+                Legal effective date: 30/07/2020
+
+English (EN) (286.57 KB - PDF)
+First published: 18/02/2020
+
+            View
+
+Draft ICH E9 (R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials, step 2b - Revision 1
+Draft: consultation closed
+                Consultation dates: 31/08/2017
+  to  28/02/2018
+
+                Reference Number: EMA/CHMP/ICH/436221/2017
+                Summary: 
+Having clarity in the trial objectives and accounting explicitly for intercurrent events when describing the treatment effect of interest at the planning stage of a clinical trial are crucial for a clear description of the effects of a medicine. The E9(R1) addendum aims to clarify and extend ICH E9 by elaborating on the choice of estimand and sensitivity analysis in clinical trials, providing a framework to align its planning, design, conduct, analysis and interpretation. The proposed framework aims to facilitate dialogue for the disciplines involved at the planning level of the trial and also between sponsors and regulators regarding the treatment effects of interest that a clinical trial should address. The statistical analysis, aligned to the estimand, will be associated with assumptions and data limitations, the impact of which can be investigated through sensitivity analysis, whose definition and role are clarified in this addendum.
+
+English (EN) (381.35 KB - PDF)
+First published: 31/08/2017
+
+            Last updated: 31/08/2017
+
+            View
+
+Overview of comments received on draft ICH E9(R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials (EMA/CHMP/ICH/436221/2017)
+Reference Number: EMA/744060/2017
+                Summary: 
+Overview of comments received on draft ICH E9(R1) addendum on estimands and sensitivity analysis in clinical trials to the guideline on statistical principles for clinical trials (EMA/CHMP/ICH/436221/2017)
+
+English (EN) (927.98 KB - PDF)
+First published: 26/04/2018
+
+            Last updated: 26/04/2018
+
+            View
+
+      Related content                
+
+Biostatistics
+
+ICH: efficacy
+
+Scientific guidelines
+
+International Council for Harmonisation of Technical Requirements for Registration of Pharmaceuticals for Human Use (ICH)
+
+ICH E1 Population exposure: the extent of population exposure to assess clinical safety
+
+ICH E2A Clinical safety data management: definitions and standards for expedited reporting
+
+ICH E2B (R3) Electronic transmission of individual case safety reports (ICSRs) - data elements and message specification - implementation guide
+
+ICH E2C (R2) Periodic benefit-risk evaluation report
+
+ICH E3 Structure and content of clinical study reports
+
+ICH E4 Dose response information to support drug registration
+
+ICH E5 (R1) Ethnic factors in the acceptability of foreign clinical data
+
+ICH E6 (R1) Good clinical practice
+
+ICH E7 Studies in support of special populations: geriatrics
+
+ICH E8 General considerations for clinical trials
+
+ICH E10 Choice of control group in clinical trials
+
+ICH M3 (R2) Non-clinical safety studies for the conduct of human clinical trials for pharmaceuticals
+
+      External links                
+
+ICH E9 R1 Training Materials (ICH E9 R1 Training Materials (zip and pdf) under E9 Statistical Principles for Clinical Trials: E9 R1 EWG: Addendum: WG Presentations / Trainings)
+
+Overview on ICH E3, E6(R2), E8(R2), E9(R1), E17
+
+Topics      
+
+Clinical trials
+
+Scientific guidelines
+
+Share this page
+
+    Back to top
+
+Product emergency hotline
+
+OUTSIDE WORKING HOURS
+
+  About us
+
+  What we do
+
+  Careers
+
+  Committees & working parties
+
+  Regulatory network
+
+  European experts
+
+  About this website
+
+  Languages
+
+  Accessibility
+
+  Glossaries
+
+  Cookies
+
+  Website data protection notice
+
+  Data protection at EMA
+
+  Frequently asked questions
+
+  Search tips
+
+  Access to documents
+
+  Contacts
+
+  Send a question
+
+  EMA Service Desk (system support)
+
+  Services and databases
+
+European Medicines Agency
+Domenico Scarlattilaan 6
+1083 HS Amsterdam
+The Netherlands
+Tel: +31 (0)88 781 6000
+How to find us
+Postal address and deliveries
+Business hours and holidays
+
+RSS Feed
+BlueskyFollow EMA on Bluesky. Opens in a new window.
+YouTubeFollow EMA on YouTube. Opens in a new window.
+LinkedInFollow EMA on LinkedIn. Opens in a new window.
+
+© 1995 - 2026 European Medicines Agency
+European Union agencies network
+
+An agency of the European Union

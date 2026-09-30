@@ -81,15 +81,30 @@ async def _prepare_chinese_evidence(raw_data, parsed_data, *, allow_llm=True):
     translator = None
     if allow_llm and config.ENABLE_LLM and getattr(config, "ENABLE_TRANSLATION", True) and _provider_has_key():
         translator = _translate_evidence_batch
-    return await translate_payloads(raw_data, parsed_data, translator,
+    # Catalog titles/IDs are bibliography metadata, not extracted regulatory text.
+    # Keep them intact and outside the document-translation coverage denominator.
+    evidence = {k: v for k, v in raw_data.items() if k != "reference_library"}
+    raw_zh, parsed_zh, audit = await translate_payloads(evidence, parsed_data, translator,
         max_segment_chars=config.TRANSLATION_SEGMENT_CHARS,
         max_batch_chars=config.TRANSLATION_BATCH_CHARS,
         timeout_seconds=config.LLM_TIMEOUT_SECONDS)
+    if "reference_library" in raw_data:
+        raw_zh["reference_library"] = raw_data["reference_library"]
+    return raw_zh, parsed_zh, audit
 
 
 def _evidence_appendix(raw_data, audit):
     from translation_quality import format_translation_audit_markdown
-    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + format_translation_audit_markdown(audit)
+    from reference_library import format_report_references
+    references = format_report_references(raw_data["reference_library"]) if "reference_library" in raw_data else ""
+    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + format_translation_audit_markdown(audit) + "\n\n" + references
+
+
+def _with_reference_preflight(drug_name, raw_data):
+    from reference_library import preflight
+    if "reference_library" in raw_data:
+        return raw_data
+    return {**raw_data, "reference_library": preflight(drug_name)}
 
 
 REPORT_SCOPE_NOTICE = (
@@ -101,6 +116,7 @@ REPORT_SCOPE_NOTICE = (
 
 async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False) -> str:
     """Generate the Chinese report with full aligned translation evidence."""
+    raw_data = _with_reference_preflight(drug_name, raw_data)
     raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data)
     report = await _generate_report_core(drug_name, raw_zh, parsed_zh, is_combination)
     return REPORT_SCOPE_NOTICE + report + _evidence_appendix(raw_data, audit)
@@ -109,6 +125,7 @@ async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_
 async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict,
                                is_combination: bool = False, *, allow_llm: bool = True) -> dict:
     """Shared web/CLI report path. Originals remain unchanged in the caller."""
+    raw_data = _with_reference_preflight(drug_name, raw_data)
     raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data, allow_llm=allow_llm)
     if allow_llm:
         result = await _generate_dual_report_core(drug_name, raw_zh, parsed_zh, is_combination)
@@ -121,6 +138,7 @@ async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict
     if result.get("llm_report"):
         result["llm_report"] = REPORT_SCOPE_NOTICE + result["llm_report"] + appendix
     result["translation_audit"] = audit
+    result["reference_library"] = raw_data["reference_library"]
     return result
 
 SOURCE_KEY_MAP = {

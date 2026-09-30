@@ -1,0 +1,355 @@
+来源：https://www.cdisc.org/standards
+检索日期：2026-09-09
+
+Standards | CDISC
+
+      Skip to main content
+
+User account menu
+
+                Sign in
+
+                cdiscID Help
+
+                Get Involved
+
+Search
+
+Main navigation
+
+          About
+
+          Mission & Roadmap
+
+          CDISC Primer
+
+          Global Regulatory Requirements
+
+          Guiding Principles
+
+          What's New
+
+          CDISC History
+
+          Volunteering at CDISC
+
+          Standards
+
+          Foundational
+
+          USDM
+
+          SEND
+
+          CDASH
+
+          SDTM
+
+          SDTMIG
+
+          ADaM
+
+          Analysis Results
+
+          Medical Devices
+
+          Tobacco IG
+
+          Data Exchange
+
+          ODM
+
+          Define-XML
+
+          Dataset-JSON
+
+          Terminology
+
+          Glossary
+
+          CDISC Controlled Terminology
+
+          ICH Controlled Terminology
+
+          Non Standard Variables
+
+          Questionnaires, Ratings & Scales
+
+          Therapeutic Areas
+
+          Published User Guides
+
+          By Disease Area
+
+          Real World Data
+
+          FHIR-CDISC
+
+          Observational Studies Guide
+
+          Trial Master File
+
+          TMF Standard Model
+
+          Exchange Mechanism
+
+          TMF Forum
+
+          Initiatives
+
+          CDISC 360i
+
+          CDISC Biomedical Concepts
+
+          CORE
+
+          Digital Health Technologies
+
+          TIG Submission Pilot
+
+          Standards in Development
+
+          Standards Timeline
+
+          Public Reviews
+
+          CDISC Library
+
+          Tools
+
+          CDISC Library
+
+          Data Standards Browser
+
+          API
+
+          Knowledge Base
+
+          Articles
+
+          Examples Collection
+
+          Known Issues
+
+          eCRF Portal
+
+          eTFL Portal
+
+          QRS Portal
+
+          DHT Portal
+
+          Open Source
+
+          COSA
+
+          CORE
+
+          OAK
+
+          Certification
+
+          ODM Certification
+
+          Translations
+
+          Chinese
+
+          Japanese
+
+          Partnerships
+
+          Partners
+
+          3Cs
+
+          Partner Organizations
+
+          User Networks
+
+          Stakeholders
+
+          Academic Researcher
+
+          BioPharma
+
+          Regulatory Agency
+
+          TMF Community
+
+          Technology/Software Developer
+
+          Global
+
+          Americas
+
+          Africa
+
+          Asia
+
+          Australia
+
+          Europe
+
+          Education
+
+          CDISC Learning System
+
+          My Learning Account
+
+          Training Options
+
+          Course Catalog
+
+          Private Trainings
+
+          USDM Onboarding Package
+
+          Resources
+
+          Information for Learners
+
+          Authorized Instructors
+
+          Contact Us
+
+          Events
+
+          Conferences
+
+          2026 US Interchange
+
+          2026 CDISC Technicon
+
+          2026 AI Innovation Challenge
+
+          2026 CDISC x SCDM Japan Conference
+
+          2026 Korea CDISC Day
+
+          CDISC India Interchange at 2027 PHUSE APAC Connect
+
+          2027 Japan Academic Workshop
+
+          2027 Europe Interchange
+
+          Webinars
+
+          Upcoming Webinars
+
+          Public Webinars Archive
+
+          Partner Events
+
+          Membership
+
+          Why Become a Member
+
+          Membership Application
+
+          Rates & Benefits - 2026
+
+          Membership Spotlights
+
+          Our Members
+
+Standards
+
+What are CDISC Foundational Standards?
+
+CDISC Foundational Standards are the basis of the complete suite of standards, supporting clinical and non-clinical research processes from end to end. Foundational Standards focus on the core principles for defining data standards and include models, domains and specifications for data representation.
+
+What are Data Exchange Standards?
+
+CDISC Data Exchange Standards facilitate the sharing of structured data across different information systems.
+
+What are CDISC Therapeutic Areas?
+
+Therapeutic Area (TA) Standards extend the Foundational Standards to represent data that pertains to specific disease areas. TA Standards include disease-specific metadata, examples and guidance on implementing CDISC standards.
+
+What is Controlled Terminology?
+
+CDISC Controlled Terminology (CT) is the set of CDISC-developed or CDISC-adopted standard expressions (values) used with data items within CDISC-defined datasets. CDISC, in collaboration with the National Cancer Institute's Enterprise Vocabulary Services (EVS), supports the controlled terminology needs of CDISC Foundational and Therapeutic Area Standards.
+
+What are Questionnaires, Ratings, and Scales (QRS)?
+
+Each QRS instrument is a series of questions, tasks or assessments used in clinical research to provide a qualitative or quantitative assessment of a clinical concept or task-based observation. The QRS team develops Controlled Terminology and SDTM  (tabulation) supplements; the ADQRS Team develops ADaM (analysis) supplements.
+
+Which CDISC Standards are required for submissions by regulatory authorities?
+
+FDA Required CDISC Standards:
+
+Controlled Terminology
+
+SEND
+
+SDTM
+
+ADaM
+
+Define-XML
+
+Additionally, FDA-supported CDISC Therapeutic Area Standards are updated periodically in the FDA Study Data Technical Conformance Guide.
+
+PMDA Required CDISC Standards:
+
+SDTM
+
+ADaM
+
+Define-XML
+
+Analysis Results Metadata (ARM for Define-XML)
+
+What are the benefits of implementing CDISC Standards?
+
+The benefits of implementing CDISC Standards include:
+
+Fostered efficiency
+
+Complete traceability
+
+Enhanced innovation
+
+Improved data quality
+
+Facilitated data sharing
+
+Reduced costs
+
+Increased predictability
+
+Streamlined processes
+
+Are standards from other organizations referenced in CDISC standards?
+
+Yes. CDISC standards reference standards from other organizations to ensure interoperability including:
+
+DICOM, HL7, IHE, ISO, LOINC, MedDRA, SNOMED.
+
+Clear Data. Clear Impact.
+
+Footer menu
+
+                Contact
+
+                Bylaws & Policies
+
+                Global Regulatory Requirements
+
+                Become a Member
+
+                Volunteer
+
+                CDISC Status
+
+Main Office
+7500 Rialto Blvd. 
+Suite 1-250
+Austin, TX 78735
+
+Stay Informed Donate
+
+© 2026 Clinical Data Interchange Standards Consortium
+CDISC is a 501(c)(3) global nonprofit charitable organization with administrative offices in Austin, Texas,
+with volunteers and member organizations around the world.

@@ -609,6 +609,8 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
     """
     set_log_context(drug_name=drug_name)
     logger.info("开始查询数据源", extra={"drug_name": drug_name})
+    from reference_library import preflight
+    reference_context = preflight(drug_name, dosage_form, specification)
 
     # Config returns dictionaries; retain their registry IDs for function loading.
     enabled_configs = get_enabled_datasources()
@@ -839,6 +841,7 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
         except Exception as _ie:
             logger.warning(f"[Integrity] 数据完整性验证异常（不阻塞主流程）: {_ie}", exc_info=True)
 
+    results["reference_library"] = reference_context
     return results
 
 

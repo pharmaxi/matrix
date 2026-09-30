@@ -2,6 +2,10 @@
 
 > Repository initialization snapshot. See [import status](docs/IMPORT_STATUS.md) for validation scope and known limitations.
 
+## 临床参考资料库
+
+已接入本地临床资料库：192个资料条目、400个文件记录，保留版本、中文状态、原件校验值及未关闭事项。页面入口为 `/library`，支持登记信息筛选及带PDF页码的已提取正文查询；在线药品调研前先查本地目录，并在中文报告中单列候选参考资料。详见 [使用及接入说明](docs/REFERENCE_LIBRARY.md)。本地收录不等于现行有效或项目适用性已核准。
+
 > 2026-09-28 检索、中文输出与翻译整合候选版：使用统一 [药物调研与中译 Skill](.agents/skills/drug-research-zh/SKILL.md)，并查看 [本次审核及待关闭事项](docs/RESEARCH_TRANSLATION_AUDIT_20260928.md)。Web、CLI和报告下载主入口均附翻译审计；旧目录报告器尚未全部接入。
 
 中译沿用已配置模型与密钥，默认在 `ENABLE_LLM=true`、`ENABLE_TRANSLATION=true` 且相应提供商有密钥时执行。每批文本单独调用，耗时与费用随资料量增加。未配置、禁用、截断或检查失败时保留原文并列未核验项；机器检查通过仍需专业语义复核。完整双语对照覆盖已提取字段，不能替代未获取PDF、图片和附件的全文翻译。分段/批次长度可通过 `.env.example` 中的参数配置。

@@ -1,0 +1,507 @@
+来源：https://pmc.ncbi.nlm.nih.gov/articles/PMC11959917/
+检索日期：2026-09-09
+
+Feedback from a workshop by the European Bioanalysis Forum on assay validation requirements for in vitro assays following the publication of ICH M12 guideline – a plea for context-of-use over ICH M10 standards - PMC
+
+      Skip to main content
+
+                        An official website of the United States government
+
+                    Here's how you know
+
+                    Here's how you know
+
+                            Official websites use .gov
+
+                            A
+                            .gov website belongs to an official
+                            government organization in the United States.
+
+                            Secure .gov websites use HTTPS
+
+                            A lock (
+
+                                    Lock
+
+                                    Locked padlock icon
+
+) or https:// means you've safely
+                                connected to the .gov website. Share sensitive
+                                information only on official, secure websites.
+
+                            Search
+
+                                Log in
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log out
+
+                        Search…
+
+                            Search NCBI
+
+            Primary site navigation
+
+                    Search
+
+                    Logged in as:
+
+            Dashboard
+
+            Publications
+
+            Account settings
+
+        Log in
+
+Search PMC Full-Text Archive
+
+Search in PMC
+
+                                Journal List
+
+                                User Guide
+
+PERMALINK
+
+                  Copy
+
+    As a library, NLM provides access to scientific literature. Inclusion in an NLM database does not imply endorsement of, or agreement with,
+    the contents by NLM or the National Institutes of Health.
+
+    Learn more:
+    PMC Disclaimer
+    |
+
+        PMC Copyright Notice
+
+Bioanalysis. 2025 Feb 21;17(6):379–382. doi: 10.1080/17576180.2025.2468596
+
+Search in PMC
+
+Search in PubMed
+
+View in NLM Catalog
+
+Add to search
+
+Feedback from a workshop by the European Bioanalysis Forum on assay validation requirements for in vitro assays following the publication of ICH M12 guideline – a plea for context-of-use over ICH M10 standards
+
+Philip Timmerman
+
+Philip Timmerman
+
+aEuropean Bioanalysis Forum, Brussels, Belgium
+
+Find articles by Philip Timmerman
+
+a,✉, Steve White
+
+Steve White
+
+bGSK, Precision Medicine Design Assurance, Stevenage, UK
+
+Find articles by Steve White
+
+b, Neil Adcock
+
+Neil Adcock
+
+cPharmaron-UK, Metabolism, Rushden, UK
+
+Find articles by Neil Adcock
+
+c, Cecilia Arfvidsson
+
+Cecilia Arfvidsson
+
+dAstraZeneca, Integrated Bioanalysis, Clinical Pharmacology & Safety Sciences, R&D, Gothenburg, Sweden
+
+Find articles by Cecilia Arfvidsson
+
+d, Matthew Barfield
+
+Matthew Barfield
+
+eRoche Innovation Center Welwyn, Roche Pharma Research and Early Development, Welwyn Garden City, UK
+
+Find articles by Matthew Barfield
+
+e, Kyra Cowan
+
+Kyra Cowan
+
+fMerck KGaA, Research and Development, Drug Metabolism and Pharmacokinetics New Biological Entities, Darmstadt, Germany
+
+Find articles by Kyra Cowan
+
+f, Luca Ferrari
+
+Luca Ferrari
+
+gRoche Pharma Research & Early Development (pRED), F. Hoffmann-La Roche Ltd, Basel, Switzerland
+
+Find articles by Luca Ferrari
+
+g, Michaela Golob
+
+Michaela Golob
+
+hBioanalysis, Nuvisan GmbH, Neu-Ulm, Germany
+
+Find articles by Michaela Golob
+
+h, Lee Goodwin
+
+Lee Goodwin
+
+iLabcorp, Bioanalytical Services, Harrogate, UK
+
+Find articles by Lee Goodwin
+
+i, Richard Hughes
+
+Richard Hughes
+
+jResolian Bioanalytics, Fordham, Ely, UK
+
+Find articles by Richard Hughes
+
+j, Tsvetelina Ivanova
+
+Tsvetelina Ivanova
+
+kQuality and Compliance, Comac Medical, Sofia, Bulgaria
+
+Find articles by Tsvetelina Ivanova
+
+k, Anna Laurén
+
+Anna Laurén
+
+lMinervaX, Lund, Sweden
+
+Find articles by Anna Laurén
+
+l, Stuart McDougall
+
+Stuart McDougall
+
+mQuotient Sciences, Bioanalytical Department, Alnwick, Northumberland, UK
+
+Find articles by Stuart McDougall
+
+m, Robert Nelson
+
+Robert Nelson
+
+nBioAgilytix Laboratories, Hamburg, Germany
+
+Find articles by Robert Nelson
+
+n, Nico van de Merbel
+
+Nico van de Merbel
+
+oICON, Bioanalytical Laboratories, Assen, The Netherlands
+
+Find articles by Nico van de Merbel
+
+o, Tom Verhaeghe
+
+Tom Verhaeghe
+
+pBDDS, J&J Innovative Medicine, Beerse, Belgium
+
+Find articles by Tom Verhaeghe
+
+p, Michael Wright
+
+Michael Wright
+
+qGSK, Biomarker & Bioanalytical Platforms, Precision Medicine, Stevenage, UK
+
+Find articles by Michael Wright
+
+q
+
+Author information
+
+Article notes
+
+Copyright and License information
+
+aEuropean Bioanalysis Forum, Brussels, Belgium
+
+bGSK, Precision Medicine Design Assurance, Stevenage, UK
+
+cPharmaron-UK, Metabolism, Rushden, UK
+
+dAstraZeneca, Integrated Bioanalysis, Clinical Pharmacology & Safety Sciences, R&D, Gothenburg, Sweden
+
+eRoche Innovation Center Welwyn, Roche Pharma Research and Early Development, Welwyn Garden City, UK
+
+fMerck KGaA, Research and Development, Drug Metabolism and Pharmacokinetics New Biological Entities, Darmstadt, Germany
+
+gRoche Pharma Research & Early Development (pRED), F. Hoffmann-La Roche Ltd, Basel, Switzerland
+
+hBioanalysis, Nuvisan GmbH, Neu-Ulm, Germany
+
+iLabcorp, Bioanalytical Services, Harrogate, UK
+
+jResolian Bioanalytics, Fordham, Ely, UK
+
+kQuality and Compliance, Comac Medical, Sofia, Bulgaria
+
+lMinervaX, Lund, Sweden
+
+mQuotient Sciences, Bioanalytical Department, Alnwick, Northumberland, UK
+
+nBioAgilytix Laboratories, Hamburg, Germany
+
+oICON, Bioanalytical Laboratories, Assen, The Netherlands
+
+pBDDS, J&J Innovative Medicine, Beerse, Belgium
+
+qGSK, Biomarker & Bioanalytical Platforms, Precision Medicine, Stevenage, UK
+
+✉
+CONTACT Philip Timmerman chair@e-b-f.eu European Bioanalysis Forum, Sint-Lazaruslaan, Brussels
+4-10, 1210, Belgium
+
+Received 2025 Jan 24; Accepted 2025 Feb 14; Collection date 2025.
+
+© 2025 Informa UK Limited, trading as Taylor & Francis Group
+
+PMC Copyright notice
+
+PMCID: PMC11959917  PMID: 39985138
+
+ABSTRACT
+
+The release of the ICH M12 Guideline on Drug Interaction Studies has reignited discussions around assay validation requirements for in vitro assays such as plasma protein-binding studies. Even though the ICH M12 does not directly reference the ICH M10 Guideline on Bioanalytical Method Validation and Sample Analysis, its release prompted further discussions on assay validation requirements for these studies during the 17th European Bioanalysis Forum Open Symposium held in Barcelona, Spain, from 19 to 21 November 2024, where we advocated for a Context-of-Use driven approach over rigid adherence to ICH M10 standards. Context-of-Use driven validation ensures assays are tailored to the specific scientific and regulatory needs, optimizing resource allocation and innovation in drug development. This short opinion paper explores the potential and undesired implications of ICH M12 on bioanalytical validation practices, highlights the distinction between exploratory assays and assays having a clinical impact, and underscores the necessity for tailored validation strategies.
+
+KEYWORDS: ICH M12, context of use, plasma protein binding assays
+1. Introduction
+
+The pharmaceutical and bioanalytical landscapes are evolving rapidly, driven by innovative assay technologies and an increasing complexity of modalities and mechanisms of actions. This combination is impacting the bioanalytical community in many areas. Where innovation thrives within a world allowing scientific freedom and flexible processes, this freedom should never compromise the robustness of the data generated. At the same time, rigid adherence to regulatory guidelines for scientific work, not in scope of these guidelines, has been shown to stifle progress.
+
+The recent ICH M10 guideline [1] provides a framework for bioanalytical method validation for toxicokinetic (TK) and pharmacokinetic (PK) assays. Its publication missed opportunities to embrace new insights such as decision-based criteria over technology driven criteria for assay validation [2]. It also fell short of more strongly advocating for the 3Rs [3] nor did it remove requirements for which the industry does not see the scientific rationale [4,5]. Yet, despite continued efforts to harmonize its interpretation in our day-to-day work, we continue to see overapplication by industry as exemplified in many of the discussions in the EBF community or during presentations given at international meetings.
+
+A universal application of the ICH M10 to all assays entering the bioanalytical laboratory clearly cannot align with the specific goals of all assays, particularly those in early drug development. For assays not in scope, a rigid adherence to the ICH M10 can lead to excessive use of critical resources and delayed progress without adding scientific or regulatory value. In the worst case, it can lead to assays that are simply not appropriate to support the intended use of the data that they generate.
+
+With the recent publication of the ICH M12 Guideline – step 5 “ICH M12 Guideline on Drug Interaction Studies” in June 2024 [6], the discussions in the bioanalytical community on which process to adhere to for validation and sample analysis for in vitro studies have re-started, even though in the final guideline there is no mention of adherence to the ICH M10 for these studies. Similarly, the ICH M10 guideline does not extend into in vitro studies like plasma protein binding (PPB) studies, or, by extension, other in vitro studies like transporter or permeability studies. This fear or additional ambiguity has arisen from a reference to ICH M10 in an earlier draft version of the ICH M12, i.e., step 2b [7] in which there was a specific reference to ICH M10 as the requirement for PPB study assay validation. This prompted the European Bioanalysis Forum (EBF) to include a session on the topic at the 17th EBF Open Symposium [8]. Although the reference to ICH M10 was removed in the final published version of June 2024, it was replaced with a sentence in paragraph 7.2 of the final ICH M12 Guideline that reads “The bioanalytical methods used in these experiments should have appropriate precision and accuracy at the required sensitivity range (i.e., Calibration standards and Quality Controls at 15%; Lower Limit of Quantification at 20%),” which aligned assay acceptance criteria with ICH M10. We do not challenge that an assay should have appropriate precision and accuracy at the required sensitivity range, but by adding criteria, for many this sentence reads as: ‘use the ICH M10 as your reference.’ This was flagged as potentially problematic to the bioanalytical laboratory how it deals with, for example, PPB samples in the future.
+2. An earlier EBF recommendation
+
+Already in 2014, the EBF published a recommendation paper with in-depth discussions on the bioanalytical challenges and scientific background for PPB studies in drug discovery and drug development [9]. The paper recommended a robust and science-based bioanalytical approach for these assays, with an appropriate level of validation to support the decision-making. When re-reading this recommendation 10 years later, these recommendations are believed to be still relevant, as confirmed by the delegates at the workshop.
+3. A plea for application of context of use
+
+For the EBF, the analytical challenges resulting from interpreting the ICH M12 represent the next step in promoting the value of the principles of Context-of-Use (CoU) principles for bioanalytical method validation, thereby ensuring that assays are scientifically fit to support their intended use.
+
+We have already seen an increased application of CoU principles for biomarker assays using ligand-binding assays (LBA) or LC/MS [10,11] and bioanalytical assays using technologies such as Polymerase Chain Reaction (PCR) [12,13] or flow cytometry [14]. In the immunogenicity field, where extensive regulatory guidelines exist for assay validation and sample analysis, we see increased application of the principles of CoU to focus minds and efforts on those assessments which add scientific value to a project.
+
+Tailoring validation efforts to specific assay objectives ensure both efficiency and scientific relevance, balancing the need for high-quality data with the realities of early-stage bioanalysis.
+
+This paper highlights the importance of adopting the CoU framework as the foundation for assay validation and study sample analysis for PPB studies or any in vitro studies requiring a level of quantification in general. Specifically, it invites the scientist to reflect on the implications of ICH M12 on validation practices, differentiate between assays intended for internal decision-making and those with clinical or regulatory implications, as it demonstrates how CoU provides a more pragmatic and scientifically appropriate approach to validation. By encouraging a shift toward CoU-driven validation, we aim to ensure that the bioanalytical community delivers assays that meet the needs of innovation, scientific rigor and regulatory compliance.
+4. Internal decision-making vs. regulatory-impact assays
+
+The data generated from PPB studies are an excellent example of how CoU can add value. Preclinical applications typically involve estimating trends in free drug concentration and ranking compounds, requiring minimal validation focused on reproducibility and consistency. Conversely, PPB studies that establish safety margins or predict free drug exposure in humans must meet higher validation standards, including accuracy, precision, and stability, to satisfy regulatory scrutiny. The latter are the studies which some may put in the scope of ICH M10. However, even for these studies, the ICH M10 should not be the primary point of reference. The bioanalytical challenges for PPB studies are very specific where different assay formats can be used, each having its specific needs (e.g., Rapid Equilibrium Dialysis (RED) device, equilibrium dialysis with unlabeled or radiolabelled drugs). The most recognizable example is the scientific challenge related to nonspecific binding of a high log P compound [15] or managing the stability in various matrices before, during and after equilibrium dialysis incubation at 37°C.
+
+A tailored approach to tackle these scientific challenges should avoid the pitfalls of one-size-fits-all validation, ensuring that each assay meets requirements which are scientifically justified and resource-efficient.
+5. Advocating for CoU as a validation framework for PPB studies during the 17th EBF open symposium
+
+Building on the above paragraphs, adopting CoU offers several advantages over rigid adherence to ICH M10 standards. Unlike ICH M10, which often imposes uniform validation requirements regardless of an assay’s purpose, CoU allows for validation strategies that are specifically designed to meet the needs of the assay’s intended application. However, the questions coming back from our industry are recurrent: what does an assay in line with principles of CoU look like?
+
+This was translated into three questions to the delegates at the workshop of the 17th Open Symposium:
+
+What constitutes a “Validated Assay” for in vitro studies under ICH M12 guidelines, and how can we balance compliance with avoiding over-validation?
+
+How can we apply the EBF’s flexible Scientific Validation framework [9,16] to enhance efficiency and ensure reliable data for both regulatory and exploratory purposes?
+
+What challenges and risks arise from using non-ICH M10 validation methods for in vitro assays, and how can we scientifically substantiate these approaches?
+
+The workshop discussions underscored the value of CoU-driven validation, particularly for exploratory assays like PPB. For assays with regulatory implications, the CoU framework ensures more rigorous validation where necessary while avoiding extraneous complexity. However, in all cases, and as per CoU principles, these types of assays are considered validated for their purposes and are not inferior nor superior to the other.
+
+Delegates unanimously agreed that CoU is the optimal approach for defining assay objectives at the outset and tailoring validation efforts accordingly. This tiered validation approach enables assays to transition seamlessly from exploratory studies to regulatory applications as their context changes.
+
+The delegates emphasized that there is no need to revisit assumptions around assay validation as described in the 2014 EBF recommendation paper in light of the final version of the ICH M12 guideline [8] and this recommendation paper can be the basis to define CoU assay criteria. It was acknowledged that ICH M12 has injected ambiguity on what the required validation principles should be by including the suggestive reference to ICH M10 chromatography criteria and this short follow-up publication would be helpful. Indeed, the pre-workshop survey to the delegates showed that ICH M10 is being used for these assays by a relatively small part of our community, and the discussions and recommendations given in this paper can serve as a reminder to prevent a larger portion of our community spiraling into using ICH M10 as the reference. It is always worthwhile repeating an important message.
+6. Conclusion and recommendations
+
+The recent publication of ICH M12 guideline provides an opportunity for the bioanalytical community to embrace a more flexible and pragmatic approach to assay validation. By prioritizing CoU over rigid ICH M10 standards, scientists can align validation efforts with the specific objectives of each assay, whether for internal decision-making or regulatory applications.
+
+To prevent in vitro assays from unnecessarily gravitating toward ICH M10 practices, to ensure alignment with tailored scientific approaches, we recommend adopting CoU as a foundational framework for assay validation for PPB studies and other assays of this nature. This enables leaner fit-for-purpose strategies for early exploratory assays while scaling to more rigorous (but still fit-for-purpose) validations that contribute to regulatory applications. We encourage regulators to support flexibility in ICH M12, recognizing CoU as a cornerstone of efficient and scientifically robust validation practices.
+
+By championing CoU-driven validation, the bioanalytical community can foster innovation, improve efficiency, and maintain the high standards essential for advancing drug development. The EBF will continue to provide recommendations to the scientific community and engage with health authorities when necessary. For PPB studies, we believe that the issue is not the expectations of the health authorities, but the fear and overinterpretation of existing guidelines by the bioanalytical industry.
+
+Embracing CoU will allow the bioanalytical community to implement scientifically robust, resource-efficient, and innovation-friendly validation practices that provide true value for patients and their safety.
+Funding Statement
+
+This paper was not funded.
+Disclaimer
+
+The views and conclusions presented in this paper are those of the European Bioanalysis Forum (EBF) and do not necessarily reflect the representative affiliation or individual company’s position of the authors on the subject.
+Disclosure statement
+
+The authors have no relevant affiliations or financial involvement with any organization or entity with a financial interest in or financial conflict with the subject matter or materials discussed in the manuscript. This includes employment, consultancies, honoraria, stock ownership or options, expert testimony, grants or patents received or pending, or royalties.
+Writing disclosure
+
+No writing assistance was utilized in the production of this manuscript.
+References
+
+1.European Medicines Agency . Guideline M10 on bioanalytical method validation and study sample analysis. weblink. https://www.ema.europa.eu/en/documents/scientific-guideline/ich-guideline-m10-bioanalytical-method-validation-step-5_en.pdf
+
+2.Timmerman P, Golob M, Goodman J, et al. Toward decision-based acceptance criteria for bioanalytical method validation: a proposal for discussion from the European Bioanalysis Forum. Bioanalysis. 2018;10(16):1255–1259. doi: 10.4155/bio-2018-0131
+ [DOI] [PubMed] [Google Scholar]
+
+3.Goodwin L, McDougall S, Gnoth MJ, et al. The use of surrogate matrices in bioanalytical preclinical safety testing using chromatographic methods: a recommendation from the European Bioanalysis Forum. Bioanalysis. 2024;16(23–24):1199–1202. doi: 10.1080/17576180.2024.2416360
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+4.Kall MA, Michi M, van der Strate B, et al. Incurred sample reproducibility: 10 years of experiences: views and recommendations from the European Bioanalysis Forum. Bioanalysis. 2018;10(21):1723–1732. doi: 10.4155/bio-2018-0194
+ [DOI] [PubMed] [Google Scholar]
+
+5.Timmerman P, Barfield M, Portabella EB, et al. Recommendations and feedback from the European Bioanalysis Forum workshop: 1 year into ICH M10 – keeping our finger on the pulse. Bioanalysis. 2024;16(5):259–270. doi: 10.4155/bio-2024-0013
+ [DOI] [PubMed] [Google Scholar]
+
+6.Website: European medicines agency, ICH M12 on drug interaction studies - scientific guideline (step 5). weblink. https://www.ema.europa.eu/en/documents/scientific-guideline/ich-m12-guideline-drug-interaction-studies-step-5en.pdf
+
+7.Website: European medicines agency, ICH M12 on drug interaction studies - scientific guideline (step 2b). https://www.ema.europa.eu/en/documents/scientific-guideline/draft-ich-guideline-m12-drug-interaction-studies-step-2b_en.pdf
+
+8.European Bioanalysis Forum 17th open symposium. website. https://e-b-f.eu/17th-os–slides/
+
+9.Buscher B, Laakso S, Mascher H, et al. Bioanalysis for plasma protein binding studies in drug discovery and drug development: Views and recommendations of the European Bioanalysis Forum. Bioanalysis. 2014;6(5):673–682. doi: 10.4155/bio.13.338
+ [DOI] [PubMed] [Google Scholar]
+
+10.Cowan KJ, Kunz U, Blattmann P, et al. A European Bioanalysis Forum recommendation for requiring a context-of-use statement for successful development and validation of biomarker assays. Bioanalysis. 2024;16(16):835–842. doi: 10.1080/17576180.2024.2376436
+ [DOI] [PMC free article] [PubMed] [Google Scholar]
+
+11.Hickford ES, Dejager L, Yuill D, et al. A biomarker assay validation approach tailored to the context of use and bioanalytical platform. Bioanalysis. 2023;15(13):757–771. doi: 10.4155/bio-2023-0110
+ [DOI] [PubMed] [Google Scholar]
+
+12.Laurén A, Braun M, Cazzin C, et al. Quantitative polymerase chain reaction in the bioanalytical laboratory and technical and scientific considerations for nonclinical and clinical assay characterization, validation and sample analysis. Bioanalysis. 2022;14(16):1085–1093. doi: 10.4155/bio-2022-0170
+ [DOI] [PubMed] [Google Scholar]
+
+13.Hays A, Islam R, Matys K, et al. Best practices in qPCR and dPCR validation in regulated bioanalytical laboratories. Aaps J. 2022;24(36). doi: 10.1208/s12248-022-00686-1 [DOI] [PubMed] [Google Scholar]
+
+14.17th EBF open symposium: Taking the temperature of bioanalysis, Celsius workshop 1: Flow cytometry in (regulated) bioanalysis. https://e-b-f.eu/wp-content/uploads/2024/12/P057-Anna-Lauren-Intro-to-the-Flow-Cytometry-workshop-final.pdf
+
+15.Isbell J, Yuan D, Torrao L, et al. plasma protein binding of highly bound drugs determined with equilibrium gel filtration of nonradiolabeled compounds and LC-MS/MS detection. J Pharm Sci. 2019. 
+Feb;108(2):1053–1060. doi: 10.1016/j.xphs.2018.10.004
+Epub 2018 Oct 16. PMID: 30336155.
+ [DOI] [PubMed] [Google Scholar]
+
+16.Timmerman P, White S, McDougall S, et al. Tiered approach into practice: Scientific validation for chromatography-based assays in early development–a recommendation from the European Bioanalysis Forum. Bioanalysis. 2015;7(18):2387–2398. doi: 10.4155/bio.15.168
+ [DOI] [PubMed] [Google Scholar]
+
+Articles from Bioanalysis are provided here courtesy of Taylor & Francis
+
+ACTIONS
+
+                         View on publisher site
+
+                        PDF (179.7 KB)
+
+                       Cite
+
+                            Collections
+
+                        Permalink
+
+PERMALINK
+
+                  Copy
+
+RESOURCES
+
+                            Similar articles
+
+                             Cited by other articles
+
+                                 Links to NCBI Databases
+
+Cite
+
+            Copy
+
+                Download .nbib
+                .nbib
+
+  Format:
+
+        AMA
+
+        APA
+
+        MLA
+
+        NLM
+
+Add to Collections
+
+            Create a new collection
+
+            Add to an existing collection
+
+                Name your collection
+               *
+
+                Choose a collection
+
+                Unable to load your collection due to an error
+
+                Please try again
+
+          Add
+
+          Cancel
+
+                Follow NCBI
+
+                        NCBI on X (formerly known as Twitter)
+
+                        NCBI on Facebook
+
+                        NCBI on LinkedIn
+
+                        NCBI on GitHub
+
+                        NCBI RSS feed
+
+                            Connect with NLM
+
+                                NLM on X (formerly known as Twitter)
+
+                                NLM on Facebook
+
+                                NLM on YouTube
+
+            National Library of Medicine
+
+ 8600 Rockville Pike
+ Bethesda, MD 20894
+
+            Web Policies
+
+            FOIA
+
+            HHS Vulnerability Disclosure
+
+            Help
+
+            Accessibility
+
+            Careers
+
+            NLM
+
+            NIH
+
+            HHS
+
+            USA.gov
+
+    Back to Top
