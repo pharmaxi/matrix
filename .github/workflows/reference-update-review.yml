@@ -1,0 +1,70 @@
+name: Reference update review checks
+on:
+  push:
+    branches: ['agent/matrix-update-review-20261001']
+  pull_request:
+    branches: ['agent/matrix-incremental-20261001']
+permissions:
+  contents: read
+concurrency:
+  group: reference-update-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused dependencies
+        run: |
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1' 'playwright>=1.40,<2'
+          python -m pip freeze > review-dependencies.txt
+      - name: Protect pinned baseline and prior updater
+        run: python scripts/verify_update_review_baseline.py
+      - name: Existing report and evidence tests
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Actual full-corpus update and review tests
+        env:
+          MATRIX_WP2_FULL_CORPUS: '1'
+          MATRIX_WP2B_FULL_CORPUS: '1'
+        run: python -m pytest tests/unit/test_reference_incremental.py tests/unit/test_update_review.py -q -o addopts='' --junitxml=review-tests.xml
+      - name: Existing employee, library, translation and EMA tests
+        run: >-
+          python -m pytest tests/unit/test_employee_navigation.py tests/unit/test_reference_library.py
+          tests/unit/test_translation_quality.py tests/unit/test_chinese_report_integration.py tests/unit/test_ema_identity.py
+          -q -o addopts='' --junitxml=review-existing-tests.xml
+      - name: Install Chromium for synthetic UI acceptance
+        run: python -m playwright install --with-deps chromium
+      - name: Exercise real offline form and validate its exported proposals
+        run: python scripts/check_review_browser.py --output "$RUNNER_TEMP/review-browser"
+      - name: Check baseline navigation and preserve evidence
+        run: |
+          python scripts/build_reference_navigation.py --check
+          python scripts/verify_update_review_baseline.py
+          git diff --exit-code -- reference_data .agents sources reference_library/incremental.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: update-review-test-evidence
+          path: |
+            review-tests.xml
+            review-existing-tests.xml
+            review-dependencies.txt
+            reference_library/update_review.py
+            reference_library/web/update_review.html
+            tests/unit/test_update_review.py
+            scripts/demo_update_review.py
+            scripts/check_review_browser.py
+            scripts/verify_update_review_baseline.py
+            docs/REFERENCE_UPDATE_REVIEW.md
+            ${{ runner.temp }}/review-browser/browser-result.json
+            ${{ runner.temp }}/review-browser/browser-proposals.json
+            ${{ runner.temp }}/review-browser/review-page.png
+            ${{ runner.temp }}/review-browser/review/
+          retention-days: 14
