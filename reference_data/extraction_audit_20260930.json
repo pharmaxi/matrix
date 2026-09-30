@@ -1,0 +1,68 @@
+{
+  "checked_on": "2026-09-30",
+  "baseline_head": "05d0717dba7e7a1acc621105ae6acf15bce743c1",
+  "scope": "7 P0 Word originals only; not a rerun of the full 400-file index",
+  "counts": {
+    "documents": 7,
+    "pdfs": 0,
+    "pdf_pages": 0,
+    "pdf_pages_with_text": 0,
+    "web_snapshots": 0,
+    "text_units": 732,
+    "units_with_text": 732,
+    "unsupported_formats": 0,
+    "errors": 0
+  },
+  "query_checks": [
+    {
+      "file_id": "CN001-F002",
+      "query": "试验参与者",
+      "location": "Word正文块6（段落；无固定物理页码）",
+      "source_sha256": "5efbc667f88d65b8d3df21760f1dfef2df5e8fdbf9fe6df8f3552c6126426919",
+      "extraction_status": "text_extracted_layout_unverified"
+    },
+    {
+      "file_id": "CN001-F003",
+      "query": "修订",
+      "location": "Word正文块3（段落；无固定物理页码）",
+      "source_sha256": "2f10d720b24bcc9da92732951b50e28c262ae89acf89c913bfe4053071a2c009",
+      "extraction_status": "text_extracted_layout_unverified"
+    },
+    {
+      "file_id": "CN035-F002",
+      "query": "仿制药",
+      "location": "Word正文块7（段落；无固定物理页码）",
+      "source_sha256": "301e6a9b44a53cc12d58a08390ee2b0ae1ba61376e72b2e4c2ed31f7b18b2d43",
+      "extraction_status": "text_extracted_layout_unverified"
+    },
+    {
+      "file_id": "ICH046-F004",
+      "query": "色谱",
+      "location": "Word正文块72（段落；无固定物理页码）",
+      "source_sha256": "23c6cf1855e5635fddd4c0d6d0f9731853679f0297ee6d7bb9cfc1f7d58fe211",
+      "extraction_status": "text_extracted_layout_unverified"
+    },
+    {
+      "file_id": "ICH046-F005",
+      "query": "稳定性",
+      "location": "Word正文块32/表2（单元格顺序；合并布局见原件）",
+      "source_sha256": "f09e5dd89730ba25677b586fcc845cac261b3a736125723215a9e0fe3ce338e3",
+      "extraction_status": "text_partial_image_formula_unextracted"
+    },
+    {
+      "file_id": "ICH046-F006",
+      "query": "动物",
+      "location": "Word正文块21/表1（单元格顺序；合并布局见原件）",
+      "source_sha256": "fc713011236b789f60bd889e8ac195a230473f473ed51cb12e2d1ddfafa5f728",
+      "extraction_status": "text_extracted_layout_unverified"
+    },
+    {
+      "file_id": "CN016-F002",
+      "query": "必备文件",
+      "location": "Word正文块2（段落；无固定物理页码）",
+      "source_sha256": "8de3ffdbb89d0214bb166cce5d8ac202a8a40ccf3cbae0d4db8e933119724786",
+      "extraction_status": "text_extracted_layout_unverified"
+    }
+  ],
+  "scientific_applicability_verified": false
+}

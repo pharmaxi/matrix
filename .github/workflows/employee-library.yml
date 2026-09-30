@@ -1,0 +1,100 @@
+name: Employee library candidate checks
+
+on:
+  push:
+    branches: ['agent/matrix-library-20261001']
+    paths-ignore: ['reference_data/browse/**']
+  pull_request:
+    paths:
+      - 'reference_library/**'
+      - 'reference_data/**'
+      - 'scripts/build_reference_navigation.py'
+      - 'scripts/verify_employee_baseline.py'
+      - 'tests/unit/test_employee_navigation.py'
+      - '.github/workflows/employee-library.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: employee-library-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused dependencies
+        run: |
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1'
+          python -m pip freeze > employee-dependencies.txt
+      - name: Preserve both increments and protected evidence
+        run: python scripts/verify_employee_baseline.py
+      - name: Existing report and evidence contracts
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Employee lookup, entire catalog, Word and EMA regressions
+        run: >-
+          python -m pytest tests/unit/test_employee_navigation.py
+          tests/unit/test_reference_library.py tests/unit/test_translation_quality.py
+          tests/unit/test_chinese_report_integration.py tests/unit/test_ema_identity.py
+          -q -o addopts='' --junitxml=employee-test-results.xml
+      - name: Build and independently recheck all-record navigation
+        run: |
+          python scripts/build_reference_navigation.py
+          python scripts/build_reference_navigation.py --check
+          git diff --exit-code -- reference_data/catalog.json reference_data/files .agents sources
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: employee-library-navigation-and-tests
+          path: |
+            reference_data/browse/
+            employee-test-results.xml
+            employee-dependencies.txt
+          retention-days: 14
+
+  publish-candidate-navigation:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/agent/matrix-library-20261001'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate only derived navigation on this candidate
+        run: |
+          python scripts/build_reference_navigation.py
+          python scripts/build_reference_navigation.py --check
+          python scripts/verify_employee_baseline.py
+          git add -- reference_data/browse/
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path('reference_data/browse/manifest.json').read_text())
+          allowed={'reference_data/browse/'+x for x in m['pages']}|{'reference_data/browse/manifest.json'}
+          changed=set(subprocess.check_output(['git','diff','--cached','--name-only'],text=True).splitlines())
+          if not changed <= allowed:
+              raise SystemExit('Refuse to publish unexpected staged paths')
+          PY
+          if git diff --cached --quiet; then exit 0; fi
+          current=$(git ls-remote origin refs/heads/agent/matrix-library-20261001 | cut -f1)
+          test "$current" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs(library): generate verified employee navigation for candidate'
+          git push origin HEAD:refs/heads/agent/matrix-library-20261001
+          echo "Generated navigation commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

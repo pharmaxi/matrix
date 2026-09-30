@@ -7,7 +7,7 @@ import os
 import re
 import unicodedata
 from datetime import datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1] / "reference_data"
@@ -15,7 +15,17 @@ SCOPE_NOTE = "仅检索资料登记信息；本地收录不代表现行有效、
 
 
 def normalize(value: Any) -> str:
-    return re.sub(r"[\s_()（）\[\]–—-]+", "", unicodedata.normalize("NFKC", str(value)).casefold())
+    return re.sub(r"[\s_()（）\[\]–—-]+", "", unicodedata.normalize("NFKC", str(value)).replace("\\", "/").casefold())
+
+
+def original_library_path(value: Any) -> str:
+    """Display only an existing library-relative path, never a machine path."""
+    text = str(value or "").replace("\\", "/")
+    path = PurePosixPath(text)
+    if (not text or ":" in text or path.is_absolute() or ".." in path.parts
+            or any(ord(c) < 32 for c in text)):
+        return ""
+    return text
 
 
 class ReferenceLibrary:
@@ -34,6 +44,13 @@ class ReferenceLibrary:
             f["file_id"], f["title"], f["source_title"], f["file_version"],
             f["file_status"], " ".join(f["keywords"]), " ".join(f["topics"]),
         ])) for f in self.files}
+        # Employee lookup includes original names. Drug preflight keeps its
+        # original title/keyword scope and never gains path-only candidates.
+        self._employee_search_text = {
+            f["file_id"]: self._search_text[f["file_id"]] + normalize(" ".join([
+                str(f.get("original_filename", "")),
+                original_library_path(f.get("original_relative_path", "")),
+            ])) for f in self.files}
 
     @property
     def fingerprint(self) -> str:
@@ -64,15 +81,17 @@ class ReferenceLibrary:
             value["local_file_available"] = True
         except (ValueError, OSError):
             value["local_file_available"] = False
+        value["library_relative_path"] = original_library_path(row.get("original_relative_path", ""))
         value["download_href"] = "/api/library/files/" + row["file_id"]
         return value
 
     def search(self, query: str = "", *, topic: str = "", language: str = "",
                jurisdiction: str = "", kind: str = "", limit: int = 20,
-               offset: int = 0) -> dict:
+               offset: int = 0, include_original_names: bool = True) -> dict:
         if not 1 <= limit <= 100 or offset < 0 or len(query) > 200:
             raise ValueError("Invalid search bounds")
         tokens = [normalize(t) for t in query.split() if normalize(t)]
+        search_text = self._employee_search_text if include_original_names else self._search_text
         candidates = []
         for row in self.files:
             if topic and topic not in row["topic_ids"]:
@@ -83,7 +102,7 @@ class ReferenceLibrary:
                 continue
             if kind and kind != row["kind"]:
                 continue
-            if not all(t in self._search_text[row["file_id"]] for t in tokens):
+            if not all(t in search_text[row["file_id"]] for t in tokens):
                 continue
             exact_id = normalize(query) == normalize(row["file_id"])
             title_hit = bool(tokens) and all(t in normalize(row["title"]) for t in tokens)
@@ -94,6 +113,7 @@ class ReferenceLibrary:
         total = len(candidates)
         return {"status": "success" if total else "not_found", "scope": "metadata",
                 "scope_note": SCOPE_NOTE, "query": query,
+                "original_names_searched": include_original_names,
                 "executed_filters": {"topic": topic, "language": language,
                                      "publishing_jurisdiction": jurisdiction, "kind": kind},
                 "total_hits": total, "retrieved": len(candidates[offset:offset + limit]),
@@ -130,7 +150,7 @@ def preflight(drug_name: str, dosage_form: str = "", specification: str = "") ->
                 "query_context": context, "document_state": "metadata_only", "note": "缺少药名，未执行药名关键词检索。"}
     try:
         library = get_library()
-        matched = library.search(drug_name, limit=8)
+        matched = library.search(drug_name, limit=8, include_original_names=False)
         general_ids = {"CN001", "CN028", "CN031", "ICH018", "ICH026", "ICH046"}
         general = [library.public_record(r) for r in library.files
                    if r["source_id"] in general_ids and r["is_default"]]

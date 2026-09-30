@@ -1,0 +1,146 @@
+# 按业务查阅：数据管理与统计分析
+
+[资料库首页](README.md) · [员工操作说明](../../docs/EMPLOYEE_LIBRARY_GUIDE.md)
+
+> 本页仅转录目录登记信息，不代表现行法规核验、完整提取、专业审签或项目适用性确认。
+
+目录版本：2026-09-28；目录SHA256：`05d1697bd36a8c6963e78a9873209811f5966d345ca9b21587228beb875ea6db`。
+
+本主题 136 条文件记录；一份文件可以属于多个主题。
+
+- [CN001-F001 · 药物临床试验质量管理规范及问答（2026年修订）：来源网页文本快照](files-01.md#file-CN001-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN001-F002 · 国家药品监督管理局2026年第50号公告附件1\.doc](files-01.md#file-CN001-F002) — 原名：附件01\_国家药品监督管理局2026年第50号公告附件1\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [CN001-F003 · 国家药品监督管理局2026年第50号公告附件2\.doc](files-01.md#file-CN001-F003) — 原名：附件02\_国家药品监督管理局2026年第50号公告附件2\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F001 · 药品注册核查要点与判定原则（药物临床试验）及问答：来源网页文本快照](files-01.md#file-CN015-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F002 · 药品注册核查要点与判定原则（药物临床试验）（2026年修订）](files-01.md#file-CN015-F002) — 原名：附件01\_药品注册核查要点与判定原则（药物临床试验）（2026年修订）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F003 · 《药品注册核查要点与判定原则（药物临床试验）（2026年修订）》问答文件](files-01.md#file-CN015-F003) — 原名：附件02\_《药品注册核查要点与判定原则（药物临床试验）（2026年修订）》问答文件\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN019-F001 · 药物临床试验数据递交指导原则（试行）：默认主文](files-01.md#file-CN019-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN020-F001 · 指南原文\_非官方转载](files-01.md#file-CN020-F001) — 原名：指南原文\_非官方转载\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN021-F001 · 生物等效性研究的统计学指导原则](files-01.md#file-CN021-F001) — 原名：原文\.pdf；版次：附件1；本PDF首页未显示发行日期，公告版次另核
+- [CN022-F001 · 高变异药物生物等效性研究技术指导原则](files-01.md#file-CN022-F001) — 原名：原文\.pdf；版次：附件2；本PDF首页未显示发行日期，公告版次另核
+- [CN023-F001 · 窄治疗指数药物生物等效性研究技术指导原则：来源网页文本快照](files-01.md#file-CN023-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN023-F002 · 窄治疗指数药物生物等效性研究技术指导原则](files-01.md#file-CN023-F002) — 原名：窄治疗指数药物生物等效性研究技术指导原则\_202012\.pdf；版次：正文2020年12月；8页转载全文
+- [CN036-F001 · 药物临床试验生物样品分析实验室管理指南：来源网页文本快照](files-02.md#file-CN036-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN036-F002 · 药物临床试验生物样品分析实验室管理指南](files-02.md#file-CN036-F002) — 原名：附件01\_《药物临床试验生物样品分析实验室管理指南》\.pdf；版次：PDF封面题名/发布单位已核；无明确修订号或发行日期，需结合发布通知
+- [CN044-F001 · 药物临床试验数据监查委员会指导原则（试行）：默认主文](files-02.md#file-CN044-F001) — 原名：原文\_补充20260910\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN045-F001 · 临床试验的电子数据采集技术指导原则：默认主文](files-02.md#file-CN045-F001) — 原名：原文\_补充20260910\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN048-F001 · 药物临床试验数据管理与统计分析计划指导原则](files-02.md#file-CN048-F001) — 原名：药物临床试验数据管理与统计分析计划指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN049-F001 · 药物临床试验的生物统计学指导原则](files-02.md#file-CN049-F001) — 原名：药物临床试验的生物统计学指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN050-F001 · 模型引导的药物研发技术指导原则](files-02.md#file-CN050-F001) — 原名：模型引导的药物研发技术指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN051-F001 · 群体药代动力学研究技术指导原则](files-02.md#file-CN051-F001) — 原名：群体药代动力学研究技术指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN052-F001 · 药物临床试验富集策略与设计指导原则（试行）](files-02.md#file-CN052-F001) — 原名：药物临床试验富集策略与设计指导原则（试行）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN053-F001 · 药物临床试验协变量校正指导原则](files-02.md#file-CN053-F001) — 原名：药物临床试验协变量校正指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN054-F001 · 药物临床试验亚组分析指导原则（试行）](files-02.md#file-CN054-F001) — 原名：药物临床试验亚组分析指导原则（试行）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [DATA001-F001 · CDISC标准公开资源入口：目录网页快照](files-02.md#file-DATA001-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [EU001-F001 · guideline computerised systems and electronic data clinical trials](files-02.md#file-EU001-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [EU005-F001 · EMA GCP问答：来源网页文本快照](files-02.md#file-EU005-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [EU008-F001 · 欧盟GDPR条例679/2016：来源网页文本快照](files-02.md#file-EU008-F001) — 原名：官方合并法规全文\_2016-05-04\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [EU009-F001 · EMA生物等效性指南及M13A过渡：来源网页文本快照](files-02.md#file-EU009-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [EU009-F002 · guideline investigation bioequivalence rev1](files-02.md#file-EU009-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [EU009-F003 · ICH M13A欧盟实施考虑](files-02.md#file-EU009-F003) — 原名：附件02\_View\.pdf；版次：EMA/531548/2024；文件日期2025-02-17
+- [FDA002-F001 · Statistical Approaches to Establishing Bioequivalence：来源网页文本快照](files-03.md#file-FDA002-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA002-F002 · Statistical Approaches to Establishing Bioequivalence](files-03.md#file-FDA002-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：FDA Guidance for Industry；May 2026
+- [FDA022-F001 · FDA 含去中心化要素的临床试验：来源网页文本快照](files-03.md#file-FDA022-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA022-F002 · Download the Final Guidance Document](files-03.md#file-FDA022-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA022-F003 · Conducting Clinical Trials With Decentralized Elements Guidance Snapshot](files-03.md#file-FDA022-F003) — 原名：附件02\_Conducting Clinical Trials With Decentralized Elements Guidance Snapshot\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA023-F001 · FDA 电子系统、电子记录和电子签名问答：来源网页文本快照](files-03.md#file-FDA023-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA023-F002 · Download the Final Guidance Document](files-03.md#file-FDA023-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA024-F001 · FDA 外部对照试验设计与实施：来源网页文本快照](files-03.md#file-FDA024-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA024-F002 · Download the Draft Guidance Document](files-03.md#file-FDA024-F002) — 原名：附件01\_Download the Draft Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA027-F001 · FDA 真实世界数据与证据的文件提交：来源网页文本快照](files-03.md#file-FDA027-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA027-F002 · Download the Final Guidance Document](files-03.md#file-FDA027-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F001 · FDA 远程数据采集中的数字健康技术：来源网页文本快照](files-03.md#file-FDA028-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F002 · Download the Final Guidance Document](files-03.md#file-FDA028-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F003 · DHT for Remote Data Acquisition in Clinical Investigations: Guidance Snapshot](files-03.md#file-FDA028-F003) — 原名：附件02\_DHT for Remote Data Acquisition in Clinical Investigations\_ Guidance Snapshot\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA032-F001 · FDA 人用药品eCTD电子递交：来源网页文本快照](files-03.md#file-FDA032-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA032-F002 · Download the Final Guidance Document](files-03.md#file-FDA032-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA033-F001 · FDA 药物有效性实质证据：来源网页文本快照](files-03.md#file-FDA033-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA033-F002 · Download the Draft Guidance Document](files-03.md#file-FDA033-F002) — 原名：附件01\_Download the Draft Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA034-F001 · FDA 药物及生物制品适应性设计：来源网页文本快照](files-03.md#file-FDA034-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA034-F002 · Download the Final Guidance Document](files-03.md#file-FDA034-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA037-F001 · FDA 临床试验富集策略：来源网页文本快照](files-03.md#file-FDA037-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA037-F002 · Download the Final Guidance Document](files-03.md#file-FDA037-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA040-F001 · FDA 临床试验电子源数据：来源网页文本快照](files-04.md#file-FDA040-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA040-F002 · Download the Final Guidance Document](files-04.md#file-FDA040-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA047-F001 · FDA 支持标签声明的患者报告结局：来源网页文本快照](files-04.md#file-FDA047-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA047-F002 · Download the Final Guidance Document](files-04.md#file-FDA047-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA049-F001 · FDA 退出试验后的数据保留：来源网页文本快照](files-04.md#file-FDA049-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA049-F002 · Download the Final Guidance Document](files-04.md#file-FDA049-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA061-F001 · 研究数据技术一致性指南：来源网页文本快照](files-04.md#file-FDA061-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA061-F002 · Download the Final Guidance Document](files-04.md#file-FDA061-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH001-F001 · ICH E6\(R3\) Annex 2 Guideline Step 4 2026 0603 0](files-05.md#file-ICH001-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH001-F002 · ZH\_E6A2\_E6\(R3\)附件2中文翻译征求意见稿](files-05.md#file-ICH001-F002) — 原名：ZH\_E6A2\_E6\(R3\)附件2中文翻译征求意见稿\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH002-F001 · ICH E6\(R3\) GCP完整合并终版：默认主文](files-05.md#file-ICH002-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH018-F001 · ICH E3 临床研究报告结构与内容：来源网页文本快照](files-05.md#file-ICH018-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH018-F002 · ICH E3 Questions and Answers \(R1\)](files-05.md#file-ICH018-F002) — 原名：附件01\_International Conference on Harmonisation of Technical Requirements for Registration\.pdf；版次：EMA/CHMP/ICH/435606/2012；R1；Step5；July 2012
+- [ICH018-F003 · ICH E3：临床研究报告结构与内容（EMA正文）](files-05.md#file-ICH018-F003) — 原名：附件02\_View\.pdf；版次：CPMP/ICH/137/95；Step5；1996-07；2006为版权年份
+- [ICH022-F001 · ICH E6\(R3\) GCP欧盟实施版本：来源网页文本快照](files-05.md#file-ICH022-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F002 · ich e6r3 guideline good clinical practice step 5](files-05.md#file-ICH022-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F003 · ich e6 r3 guideline good clinical practice gcp step 5](files-05.md#file-ICH022-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F004 · ZH\_E6R3\_E6\(R3\)中文终稿\_原则及附件1\_医院留存本](files-05.md#file-ICH022-F004) — 原名：ZH\_E6R3\_E6\(R3\)中文终稿\_原则及附件1\_医院留存本\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH026-F001 · ICH E9与E9\(R1\) 统计原则、估计目标和敏感性分析：来源网页文本快照](files-05.md#file-ICH026-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH026-F002 · ICH E9：临床试验统计学原则（EMA正文）](files-05.md#file-ICH026-F002) — 原名：附件01\_View\.pdf；版次：CPMP/ICH/363/96；Step5；1998-09；2006为版权年份
+- [ICH026-F003 · ICH E9\(R1\)：估计目标与敏感性分析增补（EMA正文）](files-05.md#file-ICH026-F003) — 原名：附件02\_View\.pdf；版次：EMA/CHMP/ICH/436221/2017；Step5；2020-02-17；ICH采纳2019-11-20
+- [ICH026-F004 · E9\(R1\)\_TFDA正式繁体中文\_2026-04-15](files-05.md#file-ICH026-F004) — 原名：E9\(R1\)\_TFDA正式繁体中文\_2026-04-15\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH026-F005 · E9\(R1\)\_TFDA发布公告\_2026-04-15](files-05.md#file-ICH026-F005) — 原名：E9\(R1\)\_TFDA发布公告\_2026-04-15\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH027-F001 · ICH E10 对照组选择：来源网页文本快照](files-05.md#file-ICH027-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH027-F002 · ich e 10 choice control group clinical trials step 5](files-06.md#file-ICH027-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH031-F001 · ICH E18 基因组采样和数据管理：来源网页文本快照](files-06.md#file-ICH031-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH031-F002 · ich guideline e18 genomic sampling and management genomic data step 5](files-06.md#file-ICH031-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH031-F003 · ich guideline e18 genomic sampling and management genomic data step 3](files-06.md#file-ICH031-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH032-F001 · ICH E20 适应性设计草案：来源网页文本快照](files-06.md#file-ICH032-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH032-F002 · 草案原文](files-06.md#file-ICH032-F002) — 原名：草案原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH033-F001 · ICH E21 妊娠及哺乳人群纳入草案：来源网页文本快照](files-06.md#file-ICH033-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH033-F002 · 草案原文](files-06.md#file-ICH033-F002) — 原名：草案原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH037-F001 · ICH E15 药物基因组学定义与样本编码：来源网页文本快照](files-06.md#file-ICH037-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH037-F002 · ich e 15 definitions genomic biomarkers pharmacogenomics pharmacogenetics genomic data and sample coding categories step 4](files-06.md#file-ICH037-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH038-F001 · ICH E16 基因组生物标志物资质认定：来源网页文本快照](files-06.md#file-ICH038-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH038-F002 · ich guideline e16 genomic biomarkers related drug response context structure and format qualification submissions step 5](files-06.md#file-ICH038-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH038-F003 · ich e 16 note guidance genomic biomarkers related drug response context structure and format qualification submissions step 3](files-06.md#file-ICH038-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH039-F001 · ICH E22 患者偏好研究草案：来源网页文本快照](files-06.md#file-ICH039-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH039-F002 · 草案原文](files-06.md#file-ICH039-F002) — 原名：草案原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH041-F001 · ICH M4 CTD组织结构：来源网页文本快照](files-06.md#file-ICH041-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH041-F002 · ich guideline m4 r4 common technical document ctd registration pharmaceuticals human use organisation ctd step 5](files-06.md#file-ICH041-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH042-F001 · ICH M4 CTD组织问答：来源网页文本快照](files-06.md#file-ICH042-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH042-F002 · ich m 4 common technical document registration pharmaceuticals human use questions and answers step 5](files-06.md#file-ICH042-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH043-F001 · ICH M4E\(R2\) CTD有效性与获益风险：来源网页文本快照](files-06.md#file-ICH043-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH043-F002 · ich m4e r2 common technical document registration pharmaceuticals human use efficacy step 5](files-06.md#file-ICH043-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH043-F003 · ich m 4 e common technical document registration pharmaceuticals human use efficacy step 5](files-06.md#file-ICH043-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH044-F001 · ICH M4E CTD有效性问答：来源网页文本快照](files-06.md#file-ICH044-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH044-F002 · ich m 4 e common technical document registration pharmaceuticals human use efficacy questions and answers step 5](files-06.md#file-ICH044-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F001 · ICH M10 生物分析方法验证及样品分析：来源网页文本快照](files-06.md#file-ICH046-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F002 · ICH M10 Questions and Answers（PDF内题名）](files-06.md#file-ICH046-F002) — 原名：附件01\_ICH guideline M10 on bioanalytical method validation and study sample analysis – Freq\.pdf；版次：EMA/CHMP/ICH/660315/2022；文件日期2023-01-16；ICH问答采纳2022-11-16
+- [ICH046-F003 · ICH M10欧盟实施策略](files-06.md#file-ICH046-F003) — 原名：附件02\_Implementation strategy of ICH Guideline M10 on bioanalytical method validation\.pdf；版次：EMA/449486/2023；文首2024-04-04，CHMP采纳2024-04-25（分列）
+- [ICH046-F004 · ZH\_M10\_1\_M10指导原则中文版\.doc](files-06.md#file-ICH046-F004) — 原名：ZH\_M10\_1\_M10指导原则中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F005 · ZH\_M10\_2\_M10问答文件中文版\.doc](files-07.md#file-ICH046-F005) — 原名：ZH\_M10\_2\_M10问答文件中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F006 · ZH\_M10\_3\_M10常见问题解答文件中文版\.doc](files-07.md#file-ICH046-F006) — 原名：ZH\_M10\_3\_M10常见问题解答文件中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F007 · ICH M10生物分析方法验证及样品分析（EMA正式英文主文）](files-07.md#file-ICH046-F007) — 原名：M10\_EMA\_MAIN\.pdf；版次：EMA/CHMP/ICH/172948/2019；Step5；2022-07-25；ICH采纳2022-05-24
+- [ICH046-F008 · M10 Bioanalytical Method Validation and Study Sample Analysis（FDA正式主文）](files-07.md#file-ICH046-F008) — 原名：M10\_FDA\_MAIN\.pdf；版次：FDA Guidance for Industry；November 2022
+- [ICH047-F001 · ICH M11 结构化临床方案与技术规范：来源网页文本快照](files-07.md#file-ICH047-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH047-F002 · ich m11 guideline clinical electronic structured harmonised protocol cesharp step 5](files-07.md#file-ICH047-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH047-F003 · ich m11 clinical electronic structured harmonised protocol cesharp technical specification step 5](files-07.md#file-ICH047-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH051-F001 · ICH M14 真实世界安全性非干预研究：来源网页文本快照](files-07.md#file-ICH051-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH051-F002 · ich m14 guideline general principles planning designing analysing reporting non interventional studies utilise real world data safety assessment medicines step 5](files-07.md#file-ICH051-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH052-F001 · ICH M15 模型引导药物研发：来源网页文本快照](files-07.md#file-ICH052-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH052-F002 · ich m15 guideline general principles model informed drug development step 5](files-07.md#file-ICH052-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH052-F003 · ZH\_M15\_1\_M15指导原则中文版（公开译稿）](files-07.md#file-ICH052-F003) — 原名：ZH\_M15\_1\_M15指导原则中文版（公开译稿）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH053-F001 · ich m11 clinical electronic structured harmonised protocol cesharp template step 5](files-07.md#file-ICH053-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F001 · 日本电子研究数据递交规则与技术一致性指南：来源网页文本快照](files-07.md#file-JP001-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F002 · Revision of Notification on Electronic Study Data \[189KB\]](files-07.md#file-JP001-F002) — 原名：附件01\_Revision of Notification on Electronic Study Data \[189KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F003 · Q&amp;A Regarding Notification on Electronic Study Data \[135KB\]](files-07.md#file-JP001-F003) — 原名：附件02\_Q&amp;A Regarding Notification on Electronic Study Data \[135KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F004 · Notification on Gateway Application \[284KB\]](files-07.md#file-JP001-F004) — 原名：附件03\_Notification on Gateway Application \[284KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F005 · Revision of Technical Conformance Guide \[351KB\]](files-07.md#file-JP001-F005) — 原名：附件04\_Revision of Technical Conformance Guide \[351KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F006 · FAQs on Electronic Study Data Submission \[993KB\]](files-07.md#file-JP001-F006) — 原名：附件05\_FAQs on Electronic Study Data Submission \[993KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F007 · Explanation of Electronic Study Data \(Form A\) \[501KB\]](files-07.md#file-JP001-F007) — 原名：附件06\_Explanation of Electronic Study Data \(Form A\) \[501KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F008 · Explanation of Electronic Study Data \(Form B\) \[450KB\]](files-07.md#file-JP001-F008) — 原名：附件07\_Explanation of Electronic Study Data \(Form B\) \[450KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP001-F009 · Data Standards Catalog \(2025-03-14\) \[24\.8KB\]](files-07.md#file-JP001-F009) — 原名：附件08\_Data Standards Catalog \(2025-03-14\) \[24\.8KB\]\.zip；版次：逐文件版次待核；不可直接套用条目版本
+- [PAPER005-F001 · CONSORT 2025随机试验结果报告指南：来源网页文本快照](files-08.md#file-PAPER005-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [SAFE002-F001 · MedDRA最佳规范](files-08.md#file-SAFE002-F001) — 原名：MedDRA最佳规范\_2018\.pdf；版次：2018；发布方当前支持目录仍列示
+- [SAFE002-F002 · MedDRA入门指南](files-08.md#file-SAFE002-F002) — 原名：MedDRA入门指南\_29\.1\.pdf；版次：29\.1；2026-09
+- [SAFE002-F003 · 标准MedDRA分析查询SMQ入门指南](files-08.md#file-SAFE002-F003) — 原名：标准MedDRA分析查询SMQ入门指南\_29\.1\.pdf；版次：29\.1；2026-09
+- [SAFE002-F004 · MedDRA更新内容](files-08.md#file-SAFE002-F004) — 原名：MedDRA更新内容\_29\.1\.pdf；版次：29\.1；2026-09
+- [SAFE002-F005 · MedDRA分发文件格式文档](files-08.md#file-SAFE002-F005) — 原名：MedDRA分发文件格式文档\_29\.1\.pdf；版次：29\.1；2026-09
+- [SAFE002-F006 · MedDRA术语选择：考虑要点](files-08.md#file-SAFE002-F006) — 原名：MedDRA术语选择\_考虑要点\_4\.26\.pdf；版次：4\.26；基于29\.0；2026-03
+- [SAFE002-F007 · MedDRA数据检索和展示：考虑要点](files-08.md#file-SAFE002-F007) — 原名：MedDRA数据检索和展示\_考虑要点\_3\.26\.pdf；版次：3\.26；基于29\.0；2026-03
+- [TRAIN001-F001 · ICH M10 EWG Training Material 2024 0127](files-08.md#file-TRAIN001-F001) — 原名：原文\_补充20260910\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [USLAW11-F001 · 21 CFR Part 11：来源网页文本快照](files-08.md#file-USLAW11-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本

@@ -1,0 +1,101 @@
+# 按业务查阅：质量监查核查与归档
+
+[资料库首页](README.md) · [员工操作说明](../../docs/EMPLOYEE_LIBRARY_GUIDE.md)
+
+> 本页仅转录目录登记信息，不代表现行法规核验、完整提取、专业审签或项目适用性确认。
+
+目录版本：2026-09-28；目录SHA256：`05d1697bd36a8c6963e78a9873209811f5966d345ca9b21587228beb875ea6db`。
+
+本主题 91 条文件记录；一份文件可以属于多个主题。
+
+- [CN001-F001 · 药物临床试验质量管理规范及问答（2026年修订）：来源网页文本快照](files-01.md#file-CN001-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN001-F002 · 国家药品监督管理局2026年第50号公告附件1\.doc](files-01.md#file-CN001-F002) — 原名：附件01\_国家药品监督管理局2026年第50号公告附件1\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [CN001-F003 · 国家药品监督管理局2026年第50号公告附件2\.doc](files-01.md#file-CN001-F003) — 原名：附件02\_国家药品监督管理局2026年第50号公告附件2\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [CN003-F001 · 药物临床试验机构管理规定：来源网页文本快照](files-01.md#file-CN003-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN010-F001 · 药物临床试验机构监督检查办法（试行）：来源网页文本快照](files-01.md#file-CN010-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN014-F001 · 药物临床试验机构监督检查要点及判定原则及问答：来源网页文本快照](files-01.md#file-CN014-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN014-F002 · 药物临床试验机构监督检查要点及判定原则（2026年修订）](files-01.md#file-CN014-F002) — 原名：附件01\_药物临床试验机构监督检查要点及判定原则（2026年修订）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN014-F003 · 附件02\_官方文件](files-01.md#file-CN014-F003) — 原名：附件02\_官方文件\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F001 · 药品注册核查要点与判定原则（药物临床试验）及问答：来源网页文本快照](files-01.md#file-CN015-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F002 · 药品注册核查要点与判定原则（药物临床试验）（2026年修订）](files-01.md#file-CN015-F002) — 原名：附件01\_药品注册核查要点与判定原则（药物临床试验）（2026年修订）\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN015-F003 · 《药品注册核查要点与判定原则（药物临床试验）（2026年修订）》问答文件](files-01.md#file-CN015-F003) — 原名：附件02\_《药品注册核查要点与判定原则（药物临床试验）（2026年修订）》问答文件\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN016-F001 · 药物临床试验必备文件保存指导原则：来源网页文本快照](files-01.md#file-CN016-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN016-F002 · 药物临床试验必备文件保存指导原则\.doc](files-01.md#file-CN016-F002) — 原名：附件01\_药物临床试验必备文件保存指导原则\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [CN020-F001 · 指南原文\_非官方转载](files-01.md#file-CN020-F001) — 原名：指南原文\_非官方转载\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN028-F001 · 药物Ⅰ期临床试验管理指导原则（2025修订）：来源网页文本快照](files-01.md#file-CN028-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN028-F002 · 药物Ⅰ期临床试验管理指导原则](files-01.md#file-CN028-F002) — 原名：附件01\_药物Ⅰ期临床试验管理指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN034-F001 · 药物临床试验期间方案变更技术指导原则（试行）：来源网页文本快照](files-01.md#file-CN034-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN034-F002 · 药物临床试验期间方案变更技术指导原则（试行\)](files-02.md#file-CN034-F002) — 原名：附件01\_药物临床试验期间方案变更技术指导原则（试行\)\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN036-F001 · 药物临床试验生物样品分析实验室管理指南：来源网页文本快照](files-02.md#file-CN036-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [CN036-F002 · 药物临床试验生物样品分析实验室管理指南](files-02.md#file-CN036-F002) — 原名：附件01\_《药物临床试验生物样品分析实验室管理指南》\.pdf；版次：PDF封面题名/发布单位已核；无明确修订号或发行日期，需结合发布通知
+- [CN045-F001 · 临床试验的电子数据采集技术指导原则：默认主文](files-02.md#file-CN045-F001) — 原名：原文\_补充20260910\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [CN048-F001 · 药物临床试验数据管理与统计分析计划指导原则](files-02.md#file-CN048-F001) — 原名：药物临床试验数据管理与统计分析计划指导原则\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [EU001-F001 · guideline computerised systems and electronic data clinical trials](files-02.md#file-EU001-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [EU002-F001 · guideline content management and archiving clinical trial master file paper andor electronic](files-02.md#file-EU002-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [EU005-F001 · EMA GCP问答：来源网页文本快照](files-02.md#file-EU005-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA020-F001 · FDA 生物研究监管检查的流程与实践：来源网页文本快照](files-03.md#file-FDA020-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA020-F002 · Download the Final Guidance Document](files-03.md#file-FDA020-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA022-F001 · FDA 含去中心化要素的临床试验：来源网页文本快照](files-03.md#file-FDA022-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA022-F002 · Download the Final Guidance Document](files-03.md#file-FDA022-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA022-F003 · Conducting Clinical Trials With Decentralized Elements Guidance Snapshot](files-03.md#file-FDA022-F003) — 原名：附件02\_Conducting Clinical Trials With Decentralized Elements Guidance Snapshot\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA023-F001 · FDA 电子系统、电子记录和电子签名问答：来源网页文本快照](files-03.md#file-FDA023-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA023-F002 · Download the Final Guidance Document](files-03.md#file-FDA023-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F001 · FDA 远程数据采集中的数字健康技术：来源网页文本快照](files-03.md#file-FDA028-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F002 · Download the Final Guidance Document](files-03.md#file-FDA028-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA028-F003 · DHT for Remote Data Acquisition in Clinical Investigations: Guidance Snapshot](files-03.md#file-FDA028-F003) — 原名：附件02\_DHT for Remote Data Acquisition in Clinical Investigations\_ Guidance Snapshot\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA031-F001 · FDA FDA1572研究者声明问答修订稿：来源网页文本快照](files-03.md#file-FDA031-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA031-F002 · Download the Draft Guidance Document](files-03.md#file-FDA031-F002) — 原名：附件01\_Download the Draft Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA036-F001 · FDA 基于风险的监查问答：来源网页文本快照](files-03.md#file-FDA036-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA036-F002 · Download the Final Guidance Document](files-03.md#file-FDA036-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA040-F001 · FDA 临床试验电子源数据：来源网页文本快照](files-04.md#file-FDA040-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA040-F002 · Download the Final Guidance Document](files-04.md#file-FDA040-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA041-F001 · FDA 基于风险的临床监查：来源网页文本快照](files-04.md#file-FDA041-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA041-F002 · Download the Final Guidance Document](files-04.md#file-FDA041-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA044-F001 · FDA 接受非IND境外临床研究数据：来源网页文本快照](files-04.md#file-FDA044-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA044-F002 · Download the Final Guidance Document](files-04.md#file-FDA044-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA049-F001 · FDA 退出试验后的数据保留：来源网页文本快照](files-04.md#file-FDA049-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA049-F002 · Download the Final Guidance Document](files-04.md#file-FDA049-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA050-F001 · FDA Ⅰ期临床试验用药GMP：来源网页文本快照](files-04.md#file-FDA050-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA050-F002 · Download the Final Guidance Document](files-04.md#file-FDA050-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA061-F001 · 研究数据技术一致性指南：来源网页文本快照](files-04.md#file-FDA061-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [FDA061-F002 · Download the Final Guidance Document](files-04.md#file-FDA061-F002) — 原名：附件01\_Download the Final Guidance Document\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH001-F001 · ICH E6\(R3\) Annex 2 Guideline Step 4 2026 0603 0](files-05.md#file-ICH001-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH001-F002 · ZH\_E6A2\_E6\(R3\)附件2中文翻译征求意见稿](files-05.md#file-ICH001-F002) — 原名：ZH\_E6A2\_E6\(R3\)附件2中文翻译征求意见稿\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH002-F001 · ICH E6\(R3\) GCP完整合并终版：默认主文](files-05.md#file-ICH002-F001) — 原名：原文\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F001 · ICH E6\(R3\) GCP欧盟实施版本：来源网页文本快照](files-05.md#file-ICH022-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F002 · ich e6r3 guideline good clinical practice step 5](files-05.md#file-ICH022-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F003 · ich e6 r3 guideline good clinical practice gcp step 5](files-05.md#file-ICH022-F003) — 原名：附件02\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH022-F004 · ZH\_E6R3\_E6\(R3\)中文终稿\_原则及附件1\_医院留存本](files-05.md#file-ICH022-F004) — 原名：ZH\_E6R3\_E6\(R3\)中文终稿\_原则及附件1\_医院留存本\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH025-F001 · ICH E8\(R1\) 临床研究一般考虑：来源网页文本快照](files-05.md#file-ICH025-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH025-F002 · ich guideline e8 r1 general considerations clinical studies](files-05.md#file-ICH025-F002) — 原名：附件01\_View\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH025-F003 · ICH E8\(R1\)：临床研究的一般考虑（含勘误）](files-05.md#file-ICH025-F003) — 原名：附件02\_View\.pdf；版次：EMA/CHMP/ICH/544570/1998 Corr；文首2022-12-01；勘误2022-08-04
+- [ICH046-F001 · ICH M10 生物分析方法验证及样品分析：来源网页文本快照](files-06.md#file-ICH046-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F002 · ICH M10 Questions and Answers（PDF内题名）](files-06.md#file-ICH046-F002) — 原名：附件01\_ICH guideline M10 on bioanalytical method validation and study sample analysis – Freq\.pdf；版次：EMA/CHMP/ICH/660315/2022；文件日期2023-01-16；ICH问答采纳2022-11-16
+- [ICH046-F003 · ICH M10欧盟实施策略](files-06.md#file-ICH046-F003) — 原名：附件02\_Implementation strategy of ICH Guideline M10 on bioanalytical method validation\.pdf；版次：EMA/449486/2023；文首2024-04-04，CHMP采纳2024-04-25（分列）
+- [ICH046-F004 · ZH\_M10\_1\_M10指导原则中文版\.doc](files-06.md#file-ICH046-F004) — 原名：ZH\_M10\_1\_M10指导原则中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F005 · ZH\_M10\_2\_M10问答文件中文版\.doc](files-07.md#file-ICH046-F005) — 原名：ZH\_M10\_2\_M10问答文件中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F006 · ZH\_M10\_3\_M10常见问题解答文件中文版\.doc](files-07.md#file-ICH046-F006) — 原名：ZH\_M10\_3\_M10常见问题解答文件中文版\.doc\.doc；版次：逐文件版次待核；不可直接套用条目版本
+- [ICH046-F007 · ICH M10生物分析方法验证及样品分析（EMA正式英文主文）](files-07.md#file-ICH046-F007) — 原名：M10\_EMA\_MAIN\.pdf；版次：EMA/CHMP/ICH/172948/2019；Step5；2022-07-25；ICH采纳2022-05-24
+- [ICH046-F008 · M10 Bioanalytical Method Validation and Study Sample Analysis（FDA正式主文）](files-07.md#file-ICH046-F008) — 原名：M10\_FDA\_MAIN\.pdf；版次：FDA Guidance for Industry；November 2022
+- [JP002-F001 · 日本GCP符合性检查：来源网页文本快照](files-07.md#file-JP002-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F001 · 日本GCP法规及检查相关通知：来源网页文本快照](files-08.md#file-JP009-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F002 · 国立健康危機管理研究機構法及び国立健康危機管理研究機構法の施行に伴う関係法律の整備に関する法律の施行に伴う厚生労働省関係省令の整備等に関する省令（第七条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[154\.54KB\]](files-08.md#file-JP009-F002) — 原名：附件01\_国立健康危機管理研究機構法及び国立健康危機管理研究機構法の施行に伴う関係法律の整備に関する法律の施行に伴う厚生労働省関係省令の整備等に関する省令（第七条 医薬品の臨床試験\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F003 · デジタル社会の形成を図るための規制改革を推進するための厚生労働省関係省令の一部を改正する省令（第十八条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[138\.60KB\]](files-08.md#file-JP009-F003) — 原名：附件02\_デジタル社会の形成を図るための規制改革を推進するための厚生労働省関係省令の一部を改正する省令（第十八条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[138\.60\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F004 · 医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の一部の施行に伴う関係省令の整備等に関する省令（第三条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[140\.16KB\]](files-08.md#file-JP009-F004) — 原名：附件03\_医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の一部の施行に伴う関係省令の整備等に関する省令（第三条 医薬品の臨床試験の実施の基準に\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F005 · 医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の一部の施行に伴う関係省令の整備等に関する省令（医薬品の臨床試験の実施の基準に関する省令の一部改正）\[358\.37KB\]](files-08.md#file-JP009-F005) — 原名：附件04\_医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の一部の施行に伴う関係省令の整備等に関する省令（医薬品の臨床試験の実施の基準に関する省\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F006 · 押印を求める手続の見直し等のための厚生労働省関係省令の一部を改正する省令（医薬品の臨床試験の実施の基準に関する省令の一部改正）\[100\.14KB\]](files-08.md#file-JP009-F006) — 原名：附件05\_押印を求める手続の見直し等のための厚生労働省関係省令の一部を改正する省令（医薬品の臨床試験の実施の基準に関する省令の一部改正）\[100\.14KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F007 · 医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の施行に伴う関係省令の整備等に関する省令（医薬品の臨床試験の実施の基準に関する省令の一部改正）\[237\.10KB\]](files-08.md#file-JP009-F007) — 原名：附件06\_医薬品、医療機器等の品質、有効性及び安全性の確保等に関する法律等の一部を改正する法律の施行に伴う関係省令の整備等に関する省令（医薬品の臨床試験の実施の基準に関する省令の一\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F008 · 医薬品の臨床試験の実施の基準に関する省令の一部を改正する省令\[69\.96KB\]](files-08.md#file-JP009-F008) — 原名：附件07\_医薬品の臨床試験の実施の基準に関する省令の一部を改正する省令\[69\.96KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP009-F009 · 薬事法施行規則等の一部を改正する省令（第二条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[343\.59KB\]](files-08.md#file-JP009-F009) — 原名：附件08\_薬事法施行規則等の一部を改正する省令（第二条 医薬品の臨床試験の実施の基準に関する省令の一部改正）\[343\.59KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F001 · 日本ICH E6采用状态与配套指南：来源网页文本快照](files-08.md#file-JP010-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F002 · （原文）Guideline for Good Clinical Practice \[1\.53MB\]](files-08.md#file-JP010-F002) — 原名：附件01\_（原文）Guideline for Good Clinical Practice \[1\.53MB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F003 · 「医薬品の臨床試験の実施の基準に関する省令」のガイダンスの改正 \[1\.04MB\]](files-08.md#file-JP010-F003) — 原名：附件02\_「医薬品の臨床試験の実施の基準に関する省令」のガイダンスの改正 \[1\.04MB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F004 · 治験における品質マネジメントに関する基本的考え方 \[281\.56KB\]](files-08.md#file-JP010-F004) — 原名：附件03\_治験における品質マネジメントに関する基本的考え方 \[281\.56KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F005 · リスクに基づくモニタリングに関する基本的考え方 \[306\.35KB\]](files-08.md#file-JP010-F005) — 原名：附件04\_リスクに基づくモニタリングに関する基本的考え方 \[306\.35KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F006 · 治験に係る文書又は記録 \[589\.33KB\]](files-08.md#file-JP010-F006) — 原名：附件05\_治験に係る文書又は記録 \[589\.33KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F007 · （原文）Integrated Addendum to ICH E6 \(R1\): Guideline for Good Clinical Practice \[653\.93KB\]](files-08.md#file-JP010-F007) — 原名：附件06\_（原文）Integrated Addendum to ICH E6 \(R1\)\_ Guideline for Good Clinical Practice \[653\.93K\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F008 · 医薬品の臨床試験の実施の基準に関する省令の施行 \[55\.15KB\]](files-08.md#file-JP010-F008) — 原名：附件07\_医薬品の臨床試験の実施の基準に関する省令の施行 \[55\.15KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [JP010-F009 · （原文）Guideline for Good Clinical Practice（旧コード：E6）\[414\.61KB\]](files-08.md#file-JP010-F009) — 原名：附件08\_（原文）Guideline for Good Clinical Practice（旧コード：E6）\[414\.61KB\]\.pdf；版次：逐文件版次待核；不可直接套用条目版本
+- [USLAW11-F001 · 21 CFR Part 11：来源网页文本快照](files-08.md#file-USLAW11-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [WHO001-F001 · WHO临床实验室质量管理GCLP：来源网页文本快照](files-08.md#file-WHO001-F001) — 原名：网页正文\.txt；版次：逐文件版次待核；不可直接套用条目版本
+- [WHO001-F002 · WHO临床实验室质量管理GCLP：默认主文](files-08.md#file-WHO001-F002) — 原名：原文\_补充20260910\.pdf；版次：逐文件版次待核；不可直接套用条目版本
