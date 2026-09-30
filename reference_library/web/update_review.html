@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Matrix · 文献更新复核</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f4f6f8;color:#213241;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}header{background:#213d50;color:#fff;padding:24px max(24px,calc((100% - 1240px)/2))}main{max-width:1240px;margin:24px auto;padding:0 20px}h1{margin:0;font-size:27px}h2{font-size:20px;margin-top:0}h3{font-size:17px}a{color:#07598a}.panel{background:white;padding:22px;margin:18px 0;border:1px solid #d3dde5;border-radius:8px}.notice{padding:15px 18px;border-left:4px solid #a57b28;background:#fff8e8}.meta{color:#566a79;font-size:14px;overflow-wrap:anywhere}.controls{display:flex;flex-wrap:wrap;gap:15px}.controls label{flex:1;min-width:180px}label{display:block;margin:9px 0}input,select,textarea,button{font:inherit;border:1px solid #97aaba;border-radius:4px;padding:8px}input:not([type=checkbox]),select,textarea{width:100%}textarea{min-height:80px}button{color:#fff;background:#24556e;cursor:pointer}button.secondary{background:white;color:#24556e}button:disabled{opacity:.45;cursor:default}summary{cursor:pointer;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 system-ui;background:#f5f7f9;padding:12px}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}td,th{border:1px solid #d5dfe7;text-align:left;vertical-align:top;padding:8px;overflow-wrap:anywhere}th{background:#eef3f6}.badge{display:inline-block;padding:3px 9px;border:1px solid #d3dde5;border-radius:4px;margin:3px;font-size:13px}.actions{display:flex;gap:12px;flex-wrap:wrap}.error{color:#962b2b}#progress{font-weight:600}.hidden{display:none}.footer{padding:18px 0}.status{min-height:24px}:focus-visible{outline:3px solid #b78525;outline-offset:2px}@media(max-width:640px){.controls label{min-width:100%}main{padding:0 10px}header{padding:20px}.panel{padding:15px}}
+</style></head><body>
+<header><h1>文献更新差异与逐条复核</h1><p>Matrix · 看清新增内容，保留原文依据，记录待核问题</p></header>
+<main>
+<p class="notice"><strong>这是复核意见工作页，不是正式放行页。</strong>只比较目录字段，不自动比较正文或确认修订要求。导出意见不会更新文献库，不会替代人工授权。</p>
+<section class="panel"><h2>本批更新</h2><p id="batch"></p><p id="counts"></p><p id="binding" class="meta"></p><p id="summary"></p>
+<details><summary>第一次使用与质量边界</summary><p>先检查题名、原文件名、语言、版本、来源和日期依据，再回看原件。版本关系是待核候选，字段不同不等于监管要求已改变。</p><p>每项可以选择建议纳入、要求补充或更正、暂缓判断、建议不纳入。建议纳入必须填写关联文件编号、原文位置和核对说明；程序只检查填报形式，不判断依据是否真实充分。</p><p>意见保存在导出的JSON中，交资料管理员核验并登记。关闭页面前请导出；本页不自动保存。姓名与角色是自述信息，未做身份认证或电子签名。</p></details></section>
+<section class="panel"><h2>本次意见填写人</h2><div class="controls">
+<label>姓名或内部标识<input id="reviewer" maxlength="150" placeholder="请填写，不要填患者或受试者信息"></label>
+<label>复核角色<select id="role"><option value="curator">资料维护</option><option value="clinical">临床</option><option value="statistics">统计</option><option value="bioanalysis">生物分析</option><option value="quality">质量</option></select></label>
+<label>意见来源<select id="actor-kind"><option value="human_declared">人员自述意见（未认证）</option><option value="ai_assisted">AI辅助意见（非人工批准）</option></select></label></div>
+<p class="meta">需要追加或更正意见时，由管理员用上一版记录重新生成工作页；旧意见会保留。此页仅能接续页面内绑定的历史，不自动获知别处的新意见。</p>
+</section>
+<section class="panel"><div class="controls"><label>查找对象<input id="query" type="search" placeholder="文件编号、题名、原名或来源"></label><label>对象类型<select id="type"><option value="">全部</option><option value="file">新增文件</option><option value="source">新增来源</option><option value="relation">候选版本关系</option></select></label></div><p id="progress"></p><p class="meta">过滤只改变显示，不会删除已填写的意见；导出包含所有已选择项目。</p></section>
+<div id="subjects"></div>
+<details class="panel"><summary>继承的未关闭事项、获取失败与中文核验记录</summary><div id="limits"></div></details>
+<details class="panel"><summary>已登记意见历史（不自动解决意见分歧）</summary><div id="history"></div></details>
+<section class="panel"><h2>导出并交维护人员核验</h2><p>仅导出建议和依据，不产生“已批准”“已替代”或“已上线”状态。未填项目保留未复核。</p><div class="actions"><button id="export" type="button">导出本次复核意见</button><button id="print" class="secondary" type="button">打印 / 另存页面</button></div><p id="message" class="status" role="status" aria-live="polite"></p><p class="meta">导出后将JSON交管理员；请勿手工改写校验值以绕过冲突。浏览器时间仅作意见填报时间，未认证。</p></section>
+</main>
+<script type="application/json" id="review-data">__REVIEW_DATA__</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('review-data').textContent), P=D.package, L=D.ledger;
+const $=id=>document.getElementById(id), forms=new Map();let dirty=false;
+const shown=v=>v===null?'未知 / 未登记':v===undefined?'字段缺失':typeof v==='object'?JSON.stringify(v,null,2):String(v);
+function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
+function option(parent,value,label){const o=el('option',label);o.value=value;parent.append(o);}
+function table(obj){const t=el('table'),b=el('tbody');for(const [k,v] of Object.entries(obj)){const r=el('tr');r.append(el('th',D.labels[k]||k),el('td',shown(v)));b.append(r);}t.append(b);return t;}
+function detail(title,value){const d=el('details');d.append(el('summary',title));if(title==='字段差异（不是正文修订比较）'){const t=el('table'),h=el('tr');for(const x of ['字段','旧记录','新候选'])h.append(el('th',x));t.append(h);for(const x of value){const r=el('tr');r.append(el('td',D.labels[x.field]||x.field),el('td',x.old_present?shown(x.old):'字段缺失'),el('td',x.new_present?shown(x.new):'字段缺失'));t.append(r);}d.append(t);}else if(value&&typeof value==='object'&&!Array.isArray(value))d.append(table(value));else d.append(el('pre',shown(value)));return d;}
+function safeSource(url){try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||/[?&](token|api_key|access_token|sig|signature)=/i.test(u.href))throw Error();const a=el('a','打开登记的来源链接（未在线复核）');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}catch{return el('span','无可安全打开的来源链接，请核对登记','meta');}}
+function field(parent,label,tag='textarea'){const l=el('label',label),n=el(tag);l.append(n);parent.append(l);return n;}
+function identity(){return {name:$('reviewer').value.trim(),role:$('role').value,kind:$('actor-kind').value};}
+function latestMine(sid){const who=identity();return L.events.filter(e=>e.proposal.subject_id===sid&&e.reviewer.name===who.name&&e.reviewer.role===who.role&&e.reviewer.kind===who.kind).at(-1);}
+function update(){let filled=0,visible=0;const q=$('query').value.toLocaleLowerCase(),type=$('type').value;for(const [sid,f] of forms){if(f.decision.value)filled++;const s=f.subject;const show=(!type||s.kind===type)&&(!q||JSON.stringify(s).toLocaleLowerCase().includes(q));f.article.hidden=!show;if(show)visible++;const last=latestMine(sid);f.replaceLabel.hidden=!last;f.replaceLabel.lastChild.textContent=last?' 明确更正本人上一条意见 #'+last.sequence+'（旧记录保留）':'';if(!last)f.replace.checked=false;} $('progress').textContent='本页待复核对象 '+P.subjects.length+' 项 · 当前显示 '+visible+' 项 · 本次已填写 '+filled+' 项（不是批准率）';}
+$('batch').textContent='更新批次：'+P.update_id;
+$('counts').textContent='文件记录 '+P.counts.before_files+' → '+P.counts.after_files+'；新增文件 '+P.counts.added_files+'；新增来源 '+P.counts.added_sources+'；候选版本关系 '+P.counts.relations+'。旧记录修改 / 删除：0 / 0。';
+$('binding').textContent='复核包：'+P.package_sha256+'；当前意见历史：'+L.ledger_sha256;
+$('summary').textContent='既有历史：'+D.summary.total_history_events+' 条；未复核 '+D.summary.unreviewed_subjects.length+' 项；阻塞 '+D.summary.blocking_subjects.length+' 项；有分歧 '+D.summary.conflicting_subjects.length+' 项。任何结果均不自动放行。';
+for(const s of P.subjects){const a=el('article',undefined,'panel');a.dataset.subject=s.subject_id;a.append(el('h2',s.title),el('p',s.subject_id,'meta'),el('p',s.kind==='file'?'新增文件：检查身份、原件、版本和获取层级':s.kind==='source'?'新增来源：确认机构与来源身份，不能仅看网站名称':'版本关系待核：下方只列登记字段差异，未做正文逐条比较','notice'));for(const [k,v] of Object.entries(s.data))a.append(detail({record:'登记字段',source:'关联来源',dates:'日期与依据',relation:'待核版本关系',old_record:'旧版记录（保留）',new_record:'新版候选记录',metadata_changes:'字段差异（不是正文修订比较）',body_comparison:'正文比对状态（本轮未执行）',change:'记录变化类型',content_reused:'原件是否复用既有内容'}[k]||k,v));
+const record=s.data.record||s.data.new_record;a.append(safeSource(record.source_url||record.url));a.append(el('p','原件请从受控候选库按文件ID/校验值定位；本页不携带或改写原件。','meta'));
+const d=field(a,'本次处理建议','select');option(d,'','未填写 / 不提交本项');for(const [v,t] of Object.entries(D.actions))option(d,v,t);
+const rationale=field(a,'理由、发现的问题与使用限制');rationale.maxLength=6000;
+const ef=field(a,'依据文件（只能选本项关联文件）','select');option(ef,'','暂未取得可核对依据');for(const fid of s.file_ids)option(ef,fid,fid);
+const loc=field(a,'原文位置（例如PDF物理页、章节、Word正文块；不要猜测页码）','input');loc.maxLength=1000;
+const note=field(a,'依据核对说明');note.maxLength=2000;
+const replacement=el('label'),check=el('input');check.type='checkbox';replacement.append(check,document.createTextNode(''));replacement.hidden=true;a.append(replacement);
+forms.set(s.subject_id,{subject:s,article:a,decision:d,rationale,evidenceFile:ef,locator:loc,note,replace:check,replaceLabel:replacement});$('subjects').append(a);}
+for(const [k,v] of Object.entries(P.inherited_limits))$('limits').append(detail(k,v));
+for(const e of L.events)$('history').append(detail('记录 '+e.sequence+' · '+e.reviewer.name+' · '+D.actions[e.proposal.decision],e));if(!L.events.length)$('history').append(el('p','尚无已登记意见。'));
+for(const id of ['reviewer','role','actor-kind','query','type'])$(id).addEventListener('input',update);
+$('subjects').addEventListener('input',()=>{dirty=true;update();});
+function submission(){const reviewer=identity();if(!reviewer.name)throw Error('请填写意见人员姓名或内部标识。');const items=[];for(const [sid,f] of forms){if(!f.decision.value)continue;const rationale=f.rationale.value.trim();if(!rationale)throw Error(sid+'：请填写理由。');const evidence=[];if(f.evidenceFile.value){if(!f.locator.value.trim()||!f.note.value.trim())throw Error(sid+'：请填写原文位置与核对说明。');evidence.push({file_id:f.evidenceFile.value,locator:f.locator.value.trim(),note:f.note.value.trim()});}else if(f.locator.value.trim()||f.note.value.trim())throw Error(sid+'：填写依据后请选择对应文件。');if(f.decision.value==='propose_include'&&!evidence.length)throw Error(sid+'：建议纳入必须提供原件定位依据。');const last=latestMine(sid);if(last&&!f.replace.checked)throw Error(sid+'：已有本人意见，请明确勾选更正；旧意见不会删除。');items.push({subject_id:sid,subject_sha256:f.subject.subject_sha256,decision:f.decision.value,rationale,evidence,supersedes:last?last.event_sha256:null});}if(!items.length)throw Error('尚未填写任何项目；未复核不能导出为空的成功记录。');return {schema_version:1,package_sha256:P.package_sha256,expected_ledger_sha256:L.ledger_sha256,reviewer,recorded_at:new Date().toISOString(),items};}
+$('export').onclick=()=>{try{const value=submission();const blob=new Blob([JSON.stringify(value,null,2)+'\n'],{type:'application/json'}),u=URL.createObjectURL(blob),a=el('a');a.href=u;a.download='review-proposals-'+P.update_id+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);dirty=false;$('message').className='status';$('message').textContent='已导出 '+value.items.length+' 项意见。尚未登记、认证或放行，请交管理员核验。';}catch(e){$('message').className='status error';$('message').textContent=e.message;}};
+$('print').onclick=()=>window.print();window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});update();
+</script></body></html>
