@@ -4,7 +4,7 @@ import hashlib
 import importlib.util
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -101,6 +101,22 @@ def test_complete_navigation_duplicate_content_ids_and_reproducibility(corpus):
         assert 'id="file-'+r["file_id"]+'"' in card
     assert "原分类路径" in card and "目录登记状态" in card
     assert lib.fingerprint==result["catalog_sha256"]
+
+
+@pytest.mark.parametrize("separator", ["/", "\\"])
+def test_directory_navigation_is_identical_with_windows_and_posix_path_flavours(corpus,monkeypatch,separator):
+    root,data=corpus
+    data["files"][0]["original_relative_path"]=separator.join(
+        ["98_原文库","02_原分类","old_filing_name_v1.txt"])
+    save(corpus)
+    monkeypatch.setattr(nav,"Path",PurePosixPath)
+    posix=nav.render_navigation(root)
+    monkeypatch.setattr(nav,"Path",PureWindowsPath)
+    windows=nav.render_navigation(root)
+    # Compare every output and manifest hash, not just a prettified header.
+    assert windows==posix
+    assert "98\\_原文库/02\\_原分类" in windows["directories.md"]
+    assert json.loads(windows["manifest.json"])["assets_verified"] is True
 
 
 @pytest.mark.parametrize("mode", ["missing", "checksum", "duplicate", "unknown_topic", "bad_path", "unknown_source"])
