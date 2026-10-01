@@ -1,6 +1,6 @@
 # 华法林钠第二阶段：真实来源检索与质量记录
 
-2026-10-01。基线为第一阶段Draft PR #10文档提交 `8d2afa9ca6819c98fdcb29abb422297ba5a0aa4a`；独立候选分支 `agent/matrix-stage2-retrieval-20261001`。个人、国际化及国内外临床工作定位和现有commit/push授权继续有效。本批不合并、部署、共享、自动入库、启用定时/邮件或调用付费模型。
+2026-10-01。基线为第一阶段Draft PR #10文档提交 `8d2afa9ca6819c98fdcb29abb422297ba5a0aa4a`；独立候选分支 `agent/matrix-stage2-retrieval-20261001`，实现固定为 `31b6772cd18793f0e34137b0a06663b67b5ff5fe`，已push并建立[独立Draft PR #11](https://github.com/pharmaxi/matrix/pull/11)。个人、国际化及国内外临床工作定位和现有commit/push授权继续有效。本批不合并、部署、共享、自动入库、启用定时/邮件或调用付费模型。
 
 ## 实际完成范围
 
@@ -44,7 +44,11 @@
 | 制剂/模型 | 254 | 是 |
 | 疗效背景 | 11,280 | 是 |
 
-完整仅限本次指定检索式命中目录及可得摘要；Marevan等其他名字/拼写补漏、全文获取、study-family、目标盐型/产品直接性、内容主题分类、专业翻译和项目适用性仍由后续实际复核关闭。
+另独立保存MeSH2026实际原HTML，按8个官方entry names做有限补集检查。首式NLM忽略三个无短语索引词，原partial保留；修正后的Aldocumar、Apo-Warfarin、Coumadine、Gen-Warfarin、Marevan、Warfarin Potassium六名词子式实际新增9 PMID（8可得摘要、1仅元数据），与主集合不重合，初末Count/QueryTranslation和全ID一致。Gen-Warfarin使用官方零距邻近技术式 `"Gen Warfarin"[Title/Abstract:~0]`，允许任意词序，不据此认定同产品。
+
+Tedicumar/Warfant已另做不加引号的显式字段补试；响应Count0和QueryTranslation保留，但 `errorlist.phrasesnotfound` 两词仍存在，维持partial，不能写成确认无相关文献。主37,188固定集合与九主题数不变；“六有效名词子式完整”和“全8名词范围未闭”分开。补检7逻辑EUtils调用≤10预算，另3次公开MeSH HTML访问，不造底层HTTP尝试总数。历史v1/v2/v3原件及9条CSV/JSON、独立hash/XML-ID核验在本机交付 `PubMed/别名补漏`，未并入已审阅事实或自动删除间接记录。
+
+完整仅限本次实际指定检索式命中目录及可得摘要；更多名字/拼写/其他文献来源、全文获取、study-family、目标盐型/产品直接性、内容主题分类、专业翻译和项目适用性仍由后续实际复核关闭。普通应用尚未把中文原输入自动变为各地区已核实名词/MeSH计划，本批完整采集CLI显式登记英语名、原中文输入和来源；中国子任务实际使用中文查询。S3继续完成这一身份/语言路由与证据交接，不以CLI试点冒充普通中文药名任务已全自动跑通。
 
 技术依据：[PubMed帮助](https://pubmed.ncbi.nlm.nih.gov/help/)、[MeSH D014859](https://meshb.nlm.nih.gov/record/ui?ui=D014859)、[EUtilities使用规则](https://eutilities.github.io/site/API_Key/usageandkey/)。动态索引不是冻结快照；最终一致不保证未来计数不变。速率锁协调本机旧adapter及采集进程，不协调同公网IP其他机器。
 
@@ -58,9 +62,17 @@
 
 ## 固定版本与验证
 
-本机首次回归155通过、3个旧断言失败、2个live integration排除；失败是旧测试遗漏已实现的reference_library预查，修订断言后仍核药名/metadata_only和选源隔离。随后203通过，2个live用例明确排除。独立审阅复现缺QueryTranslation误放行、OtherAbstract/著作权遗漏及4种报告坏输入中断，已修复并加负例；没有删除失败反例或以合成结果替代真实检索。修复后冻结版本完整聚焦回归226通过、2个live用例排除（18.77秒），含真实server/app/POST/worker/导出及partial结束进度API；JUnit及日志留本机tmp。实际源获取另有上述真实台账，不由mock伪证。Linux CI待本轮固定提交登记。
+本机首次回归155通过、3个旧断言失败、2个live integration排除；失败是旧测试遗漏已实现的reference_library预查，修订断言后仍核药名/metadata_only和选源隔离。随后203通过，2个live用例明确排除。独立审阅复现缺QueryTranslation误放行、OtherAbstract/著作权遗漏及4种报告坏输入中断，已修复并加负例；没有删除失败反例或以合成结果替代真实检索。修复后冻结版本完整聚焦回归226通过、2个live用例排除（18.77秒），含真实server/app/POST/worker/导出及partial结束进度API；JUnit及日志留本机tmp。实际源获取另有上述真实台账，不由mock伪证。
 
-前端冻结版本Windows完整137项通过（原118＋19新例），生产构建及lint通过，0错误/18既有警告，不冒称零警告。覆盖partial卡片、完成/成功分母、旧结果和历史复建、本地目录/私有元数据排除及旧别名；App依赖闭包同步修正。接口健康监控继续用原source状态，覆盖partial不当连接故障。Skill结构校验实际通过。Linux原75报告用例（含Windows本机无法运行的链接权限反例）、真实ASGI交接及S2离线源负例在独立Actions工作流运行，不联网查药、不调用付费模型。原资料目录/原件与原运行分支保持不变。
+前端冻结版本Windows完整137项通过（原118＋19新例），生产构建及lint通过，0错误/18本机警告；干净Linux构建为0错误/15警告，不混作同一环境计数或冒称零警告。覆盖partial卡片、完成/成功分母、旧结果和历史复建、本地目录/私有元数据排除及旧别名；App依赖闭包同步修正。接口健康监控继续用原source状态，覆盖partial不当连接故障。Skill结构校验实际通过。原资料目录/原件与原运行分支保持不变。
+
+固定实现31b6772的[PR完整运行36825412727](https://github.com/pharmaxi/matrix/actions/runs/36825412727)及[push运行36825371058](https://github.com/pharmaxi/matrix/actions/runs/36825371058)均completed/success，两个作业均成功；[原报告/资料库聚焦36825412761](https://github.com/pharmaxi/matrix/actions/runs/36825412761)同样success。经GitHub专用job日志工具独立读取核计数：
+
+- 原报告75 unittest通过（包括Windows本机无符号链接权限的反例）；S2后台226 passed/2 deselected，包含真实server/app/POST/worker/导出和进度API，PR用时14.44秒。测试中外部源/模型调用明确mock，没有假app替代。
+- Linux冻结安装、生产构建和lint通过；13文件137 tests通过；同一套137跨平台不重复累计。
+- 原报告/资料库聚焦另75 unittest及56 pytest通过，覆盖既有库/翻译契约，和S2重复部分不累计为专业完成率。
+
+CI无实际检索、付费模型、员工或Office验收；真实检索凭上述独立原生台账。job日志核对片段及运行/代码绑定保存在本机交付 `CI日志独立核验.json`；后续归档提交只更新文档，不冒称不同业务实现再次验收。
 
 ## 下一关口
 
