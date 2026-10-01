@@ -1,18 +1,10 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vitest/config"
-import sourceIdentifierPlugin from 'vite-plugin-source-identifier'
-
-const isProd = process.env.BUILD_MODE === 'prod'
 
 export default defineConfig({
   plugins: [
     react(),
-    sourceIdentifierPlugin({
-      enabled: !isProd,
-      attributePrefix: 'data-matrix',
-      includeProps: true,
-    })
   ],
   test: {
     globals: true,
@@ -33,8 +25,5 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-  },
-  define: {
-    'process.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'http://localhost:18765'),
   },
 })

@@ -15,7 +15,7 @@ description: Matrix 药品调研的总入口：按药名组织本地参考资料
 ## Matrix 职责边界
 本技能唯一负责完整调研编排、检索/证据规则与十四章报告规格。需要中译时加载 [drug-research-zh](../drug-research-zh/SKILL.md) 及其医学翻译规则；不另写翻译器或复制翻译规则。`reference_library` 唯一负责本地目录、原件、哈希与页级检索；不把目录记录当全文或目标药品证据。
 
-应用生成仍使用 `llm_integration.generate_report` / `generate_dual_report`，保留原文、翻译审计与本地资料附录。已有带来源、定位、审核及适用性状态的证据，可由 `assemble_report.py` 按显式章节标记组装十四章草稿，再用原 `toolkit.py validate/render` 校验和导出。组装器不产生医学结论或BE适用性判断，不提升候选证据；缺字段拒绝，不伪造补齐。不自动消费应用Markdown、执行翻译或生成双语附件。应用材料转入时另存完整原文、翻译审计与双语对照并随报告交付，不得用导出成功代表翻译完成。详见 [MATRIX-INTEGRATION.md](references/MATRIX-INTEGRATION.md)。
+应用生成仍使用 `llm_integration.generate_report` / `generate_dual_report`，保留原文、翻译审计与本地资料附录。已有带来源、定位、审核及适用性状态的证据，可通过显式 `evidence_bundle` 进入这两个统一入口，调用原 `assemble_report.py` 按章节组装十四章草稿。`/api/reports/generate` 的可选受控交接路径使用原 `toolkit.py validate/render` 导出Word/Markdown，并提供本任务完整证据ZIP。组装器不产生医学结论或BE适用性判断，不提升候选证据；缺字段拒绝，不伪造补齐。不自动消费应用Markdown或将机器译文认定为受控正文；未提供包时明确尚未贯通。应用原始输入、翻译审计、受控原句/现有文字对照及完整local_context随ZIP保留；正文中译审阅记录单独登记，不能以raw/parsed审计替代。详见 [MATRIX-INTEGRATION.md](references/MATRIX-INTEGRATION.md)。
 
 ## 必读顺序
 1. `references/SOURCE-PLAYBOOK.md`：官方源、覆盖边界、分主题检索。

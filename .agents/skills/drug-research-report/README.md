@@ -47,8 +47,13 @@ NCBI_EMAIL/NCBI_API_KEY只从环境读取，不写日志、不提交仓库。
 [EVIDENCE-ASSEMBLY](references/EVIDENCE-ASSEMBLY.md)。
 `render` 不调用模型或自动翻译，只导出结构有效的草稿JSON；Word和同名Markdown均拒绝覆盖。
 应用仍使用 `llm_integration.generate_report/generate_dual_report`；
-应用材料转入独立导出时必须另附原文、双语对照和翻译审计。
-该工具没有自动把应用报告转成十四章报告，也不自动生成全部附件。
+显式提供已有`evidence_bundle`时，统一入口复用原组装/validate/render，保留十四章和所有输入状态。
+已挂载的`POST /api/reports/generate`支持同一可选交接，并提供本任务Word/MD/JSON、
+原始raw/parsed、应用翻译审计、受控原句/现有文字对照及完整local_context的ZIP。
+正文中译审阅记录单列；未提供时明确缺口，不能用raw/parsed审计冒称受控正文已中译。
+无证据包时返回`not_provided`并明确尚未贯通；无效包被拒绝，不降级成旧摘要冒成功。
+该路径没有从应用自由报告自动提取受控证据，不自动获取全文、生成医学结论或完成专业审签。
+请求、轮询及一次下载契约见[MATRIX-INTEGRATION](references/MATRIX-INTEGRATION.md)。
 
 Word目录使用书签/PAGEREF域。用Word更新域并保存，或基于最终渲染确认的实际页码运行：
 
@@ -73,6 +78,7 @@ python .agents/skills/drug-research-report/scripts/toolkit.py cache-toc run/styl
 | 独立辅助工具与原有27项测试 | scripts/toolkit.py、tests/test_toolkit.py |
 | Matrix候选适配器与测试 | scripts/matrix_context.py、tests/test_matrix_context.py |
 | 证据到十四章草稿的机械组装 | scripts/assemble_report.py、references/EVIDENCE-ASSEMBLY.md、tests/test_assemble_report.py |
+| 可选应用受控交接及本任务附件导出 | 根目录evidence_report_bridge.py、llm_integration.py、routes/reports.py、tests/unit/test_evidence_report_bridge.py |
 | 上游历史验证 | VALIDATION.md（2026-09-26原文，未改写为本轮结果） |
 | 本次验证与未关闭项 | docs/DRUG_RESEARCH_REPORT_MIGRATION_VALIDATION_20260928.md（仓库根目录下） |
 | 组装增量验证 | docs/EVIDENCE_REPORT_ASSEMBLY_VALIDATION_20260928.md（仓库根目录下） |

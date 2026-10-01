@@ -153,31 +153,53 @@ def _ich_product_assessment_notice(data):
             + (f"（保留来源is_low_risk字段：{value}）" if value is not None else ""))
 
 
-async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False) -> str:
+async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False,
+                          *, evidence_bundle: dict | None = None,
+                          evidence_translation_review: dict | None = None, allow_llm: bool = True) -> str:
     """Generate the Chinese report with full aligned translation evidence."""
+    from evidence_report_bridge import assemble_application_evidence, attach_application_reference_library
+    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review)
     raw_data = _with_reference_preflight(drug_name, raw_data)
-    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data)
-    report = await _generate_report_core(drug_name, raw_zh, parsed_zh, is_combination)
-    return REPORT_SCOPE_NOTICE + report + _evidence_appendix(raw_data, audit)
+    attach_application_reference_library(bridge, raw_data["reference_library"])
+    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data, allow_llm=allow_llm)
+    if bridge["report"] is not None:
+        return bridge["markdown"] + _evidence_appendix(raw_data, audit)
+    if allow_llm:
+        report = await _generate_report_core(drug_name, raw_zh, parsed_zh, is_combination)
+    else:
+        builder = _build_combination_template_report if is_combination else _build_template_report
+        report = builder(drug_name, raw_zh, parsed_zh)
+    return REPORT_SCOPE_NOTICE + "> " + bridge["status"]["message"] + "\n\n" + report + _evidence_appendix(raw_data, audit)
 
 
 async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict,
-                               is_combination: bool = False, *, allow_llm: bool = True) -> dict:
+                               is_combination: bool = False, *, allow_llm: bool = True,
+                               evidence_bundle: dict | None = None,
+                               evidence_translation_review: dict | None = None) -> dict:
     """Shared web/CLI report path. Originals remain unchanged in the caller."""
+    from evidence_report_bridge import assemble_application_evidence, attach_application_reference_library
+    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review)
     raw_data = _with_reference_preflight(drug_name, raw_data)
+    attach_application_reference_library(bridge, raw_data["reference_library"])
     raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data, allow_llm=allow_llm)
-    if allow_llm:
+    if bridge["report"] is not None:
+        result = {"template_report": bridge["markdown"], "llm_report": None,
+                  "llm_status": "controlled_evidence", "llm_error": None, "is_combination": is_combination}
+    elif allow_llm:
         result = await _generate_dual_report_core(drug_name, raw_zh, parsed_zh, is_combination)
     else:
         builder = _build_combination_template_report if is_combination else _build_template_report
         result = {"template_report": builder(drug_name, raw_zh, parsed_zh), "llm_report": None,
                   "llm_status": "disabled", "llm_error": "本次跳过模型调用", "is_combination": is_combination}
     appendix = _evidence_appendix(raw_data, audit)
-    result["template_report"] = REPORT_SCOPE_NOTICE + result["template_report"] + appendix
+    scope_notice = "" if bridge["report"] is not None else REPORT_SCOPE_NOTICE + "> " + bridge["status"]["message"] + "\n\n"
+    result["template_report"] = scope_notice + result["template_report"] + appendix
     if result.get("llm_report"):
-        result["llm_report"] = REPORT_SCOPE_NOTICE + result["llm_report"] + appendix
+        result["llm_report"] = scope_notice + result["llm_report"] + appendix
     result["translation_audit"] = audit
     result["reference_library"] = raw_data["reference_library"]
+    result["report_bridge"] = bridge["status"]
+    result["controlled_evidence_bridge"] = bridge
     return result
 
 SOURCE_KEY_MAP = {

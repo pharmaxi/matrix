@@ -54,6 +54,9 @@ def assemble(bundle: dict) -> dict:
         require(text(bundle.get(field)), "证据包缺少非空字段:" + field)
     for field in ("identity", "coverage"):
         require(isinstance(bundle.get(field), dict), "证据包缺少对象:" + field)
+    if "drug" in bundle["identity"]:
+        require(bundle["identity"]["drug"] == bundle["drug"],
+                "identity.drug与顶层drug冲突；别名、INN、盐型请分别明确记录，不自动合并")
     for field in ("sources", "evidence"):
         require(isinstance(bundle.get(field), list) and
                 all(isinstance(x, dict) for x in bundle[field]), "证据包缺少对象数组:" + field)
@@ -109,9 +112,11 @@ def assemble(bundle: dict) -> dict:
                           evidence.get("document_state") == "metadata_only")),
                     "目录元数据不能成为直接支持主张:" + cid)
             require(not (evidence["status"] == "source_supported" and evidence["critical"] and
-                         "abstract_only" in (sources[sid].get("document_state"),
-                                             evidence.get("document_state"))),
+                         "abstract_only" in (sources[sid].get("document_state"), evidence.get("document_state"))),
                     "关键直接主张不能仅有摘要/元数据:" + cid)
+            require(not (evidence["status"] == "source_supported" and evidence["critical"] and
+                         "extracted_text_snippet" in (sources[sid].get("document_state"), evidence.get("document_state"))),
+                    "关键直接主张不能仅有摘要/元数据/片段:" + cid)
         claim = deepcopy(evidence)
         del claim["section"]
         if claim["status"] == "candidate":

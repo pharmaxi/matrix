@@ -162,9 +162,9 @@ describe('SpecificationRecommender', () => {
       fireEvent.click(button)
     })
 
-    await waitFor(() => screen.getByText('推荐规格'), { timeout: 3000 })
+    await waitFor(() => screen.getByText('推荐规格 (5)'), { timeout: 3000 })
     
-    expect(screen.getByText('推荐规格')).toBeInTheDocument()
+    expect(screen.getByText('推荐规格 (5)')).toBeInTheDocument()
   })
 
   it('displays specification recommendations', async () => {
@@ -227,9 +227,9 @@ describe('SpecificationRecommender', () => {
       fireEvent.click(button)
     })
 
-    await waitFor(() => screen.getByText('每日一次'), { timeout: 3000 })
-    
-    expect(screen.getByText('每日一次')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('每日一次')).toHaveLength(3))
+    expect(screen.getByText('每日三次')).toBeInTheDocument()
+    expect(screen.getByText('按需使用')).toBeInTheDocument()
   })
 
   it('handles specification selection', async () => {

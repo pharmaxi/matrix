@@ -788,6 +788,10 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             "llm_report_path": llm_report_path,
             "report_text":   report_text if report_text else "",
             "translation_audit": translation_audit,
+            "report_bridge": dual_result.get("report_bridge", {
+                "state": "not_provided", "medical_approval": False,
+                "message": "未提供受控证据包；证据到十四章中文报告尚未贯通。",
+            }),
             "query_context": {"dosage_form": dosage_form, "specification": specification},
             "data":          data,
             "datasource_count": len(enabled_datasources),
@@ -1269,6 +1273,8 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
 
     from routes.reference_library import router as reference_library_router
     app.include_router(reference_library_router)
+    from routes.reports import router as reports_router
+    app.include_router(reports_router)
 
     # 响应压缩中间件
     if getattr(config, 'RESPONSE_COMPRESSION_ENABLED', True):
@@ -1302,6 +1308,11 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
         if request.method in ("POST", "PUT", "DELETE", "PATCH"):
             if not is_csrf_exempt(request.url.path):
                 csrf_token = request.headers.get("X-CSRF-Token")
+                if not csrf_token and request.url.path == "/api/reports/generate":
+                    return JSONResponse(
+                        status_code=403,
+                        content=make_error_response("auth_error", "缺少CSRF Token", "请先获取本次CSRF Token并通过X-CSRF-Token提交")
+                    )
                 if not csrf_token:
                     form_data = None
                     try:

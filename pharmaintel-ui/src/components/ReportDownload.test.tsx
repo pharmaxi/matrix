@@ -1,137 +1,73 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@/test/utils'
-import { downloadReport } from '@/lib/api'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, waitFor } from '@/test/utils'
+import userEvent from '@testing-library/user-event'
+import DownloadPanel from '@/components/DownloadPanel'
 
-vi.mock('@/lib/api', () => ({
-  downloadReport: vi.fn(),
-}))
+describe('DownloadPanel', () => {
+  const blob = new Blob(['synthetic test report'])
+  const fetchMock = vi.fn()
+  const onComplete = vi.fn()
+  const onError = vi.fn()
 
-const createMockResult = () => ({
-  task_id: 'test-task-id',
-  drug_name: 'Metformin',
-  status: 'completed',
-  message: '查询完成',
-  llm_status: '完成',
-  report_path: '/reports/test-report.docx',
-  report_text: 'Test report content',
-  completed_at: Date.now(),
-  data: {
-    fda: { brand_name: 'Glucophage' },
-    ema: { status: 'Approved' },
-    ich_m13a: { is_low_risk: true, bcs_class: 'Class III' },
-    pubmed: { count: 150, sample_titles: ['Sample title 1'] }
-  }
-})
-
-function ResultRenderer({ result }: { result: ReturnType<typeof createMockResult> }) {
-  const handleDownload = async () => {
-    if (!result.report_path) return
-    const taskId = result.task_id
-    const blob = await downloadReport(taskId)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${result.drug_name}_report.docx`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  return (
-    <div>
-      <h3>{result.drug_name}</h3>
-      <button onClick={handleDownload} data-testid="download-button">
-        下载报告
-      </button>
-    </div>
-  )
-}
-
-describe('Report Download Tests (Task 4.6)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    fetchMock.mockResolvedValue({ ok: true, blob: async () => blob })
+    vi.stubGlobal('fetch', fetchMock)
     URL.createObjectURL = vi.fn(() => 'blob:test-url')
     URL.revokeObjectURL = vi.fn()
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   })
 
-  describe('SubTask 4.6.1: Download button display', () => {
-    it('should display download button when result is available', () => {
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      expect(screen.getByTestId('download-button')).toBeInTheDocument()
-      expect(screen.getByText('下载报告')).toBeInTheDocument()
-    })
-
-    it('should display download button with correct text', () => {
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      expect(screen.getByText('下载报告')).toBeInTheDocument()
-    })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
-  describe('SubTask 4.6.2: File download functionality', () => {
-    it('should call downloadReport API when download button is clicked', async () => {
-      const mockBlob = new Blob(['test content'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
-      vi.mocked(downloadReport).mockResolvedValue(mockBlob)
-      
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      const downloadButton = screen.getByTestId('download-button')
-      fireEvent.click(downloadButton)
-      
-      await waitFor(() => {
-        expect(downloadReport).toHaveBeenCalledWith('test-task-id')
-      })
-    })
+  async function openPanel(hasLlmReport = true) {
+    const user = userEvent.setup()
+    render(<DownloadPanel taskId="test-task" drugName="Metformin" hasLlmReport={hasLlmReport} onDownloadComplete={onComplete} onError={onError} />)
+    await user.click(screen.getByRole('button', { name: /下载报告/ }))
+    return user
+  }
 
-    it('should create object URL for the blob', async () => {
-      const mockBlob = new Blob(['test content'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
-      vi.mocked(downloadReport).mockResolvedValue(mockBlob)
-      
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      const downloadButton = screen.getByTestId('download-button')
-      fireEvent.click(downloadButton)
-      
-      await waitFor(() => {
-        expect(URL.createObjectURL).toHaveBeenCalledWith(mockBlob)
-      })
-    })
+  it('displays available formats while PDF remains unavailable', async () => {
+    await openPanel()
+    expect(screen.getByRole('button', { name: /Word 文档/ })).toBeEnabled()
+    expect(screen.getByText('PDF 文档').closest('button')).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 
-    it('should revoke object URL after download', async () => {
-      const mockBlob = new Blob(['test content'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
-      vi.mocked(downloadReport).mockResolvedValue(mockBlob)
-      
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      const downloadButton = screen.getByTestId('download-button')
-      fireEvent.click(downloadButton)
-      
-      await waitFor(() => {
-        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-url')
-      })
-    })
+  it.each([
+    ['Word 文档', '/tasks/test-task/download', 'docx'],
+    ['AI 整合报告', '/tasks/test-task/report/llm', 'llm'],
+    ['标准报告', '/tasks/test-task/report/standard', 'standard'],
+    ['完整数据包', '/tasks/test-task/download/sources', 'sources'],
+  ])('downloads %s from its actual endpoint and releases the blob URL', async (label, path, type) => {
+    const user = await openPanel()
+    await user.click(screen.getByRole('button', { name: new RegExp(label) }))
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(type))
+    expect(fetchMock).toHaveBeenCalledWith(path)
+    expect(URL.createObjectURL).toHaveBeenCalledWith(blob)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-url')
+    expect(onError).not.toHaveBeenCalled()
+  })
 
-    it('should handle download error gracefully', async () => {
-      vi.mocked(downloadReport).mockRejectedValue(new Error('Download failed'))
-      
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-      
-      const result = createMockResult()
-      render(<ResultRenderer result={result} />)
-      
-      const downloadButton = screen.getByTestId('download-button')
-      fireEvent.click(downloadButton)
-      
-      await waitFor(() => {
-        expect(downloadReport).toHaveBeenCalled()
-      })
-      
-      consoleErrorSpy.mockRestore()
-    })
+  it('does not offer an AI report when the task has no AI report', async () => {
+    await openPanel(false)
+    expect(screen.queryByRole('button', { name: /AI 整合报告/ })).not.toBeInTheDocument()
+  })
+
+  it('reports HTTP download failure without creating a false success', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404 })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = await openPanel()
+    await user.click(screen.getByRole('button', { name: /Word 文档/ }))
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'HTTP 404' })))
+    expect(onComplete).not.toHaveBeenCalled()
+    expect(URL.createObjectURL).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Word 文档.*重试/ })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: /Word 文档.*重试/ }))
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith('docx'))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

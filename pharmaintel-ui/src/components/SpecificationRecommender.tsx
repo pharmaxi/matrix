@@ -33,6 +33,11 @@ const SpecificationRecommender: React.FC<SpecificationRecommenderProps> = ({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    setCustomInput('');
+    setShowDropdown(false);
+  }, [drug?.id, dosageForm]);
+
   const updatePosition = useCallback(() => {
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -198,6 +203,13 @@ const SpecificationRecommender: React.FC<SpecificationRecommenderProps> = ({
             type="text"
             value={customInput}
             onChange={(e) => handleCustomInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                handleCustomSubmit();
+              }
+            }}
             placeholder="例如：50mg 片剂"
             className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 
                      rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500

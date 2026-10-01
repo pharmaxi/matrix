@@ -102,10 +102,15 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 # ============================================================================
 
 class ReportGenerateRequest(BaseModel):
+    model_config = {"extra": "forbid"}
     drug_name: str = Field(..., min_length=1, max_length=200, description="药品名称")
     format: str = Field("docx", description="报告格式: docx | pdf (含docx+PDF双文件) | markdown | zip")
     include_mapping_report: bool = Field(True, description="是否包含字段映射报告")
     include_llm_report: bool = Field(True, description="是否包含 LLM 分析报告")
+    evidence_bundle: Optional[Dict[str, Any]] = Field(None, description="已有受控证据，显式来源/定位/审阅/适用性及section；不接收自由报告文本")
+    evidence_translation_review: Optional[Dict[str, Any]] = Field(None, description="本次受控正文的现有中译审阅记录；程序仅转存，不审签")
+    raw_data: Optional[Dict[str, Any]] = Field(None, description="受控交接时本次原始应用输入；不按其中路径读取文件")
+    parsed_data: Optional[Dict[str, Any]] = Field(None, description="受控交接时本次解析输入；不得自动提升为证据")
 
 
 class ReportGenerateResponse(BaseModel):
@@ -123,6 +128,8 @@ class ReportStatusResponse(BaseModel):
     message: str = ""
     download_url: Optional[str] = None
     error: Optional[str] = None
+    report_bridge: Optional[Dict[str, Any]] = None
+    evidence_download_url: Optional[str] = None
 
 
 class ErrorResponse(BaseModel):
@@ -158,6 +165,13 @@ class ReportTask:
     updated_at: float = field(default_factory=time.time)
     client_ip: Optional[str] = None
     user_agent: Optional[str] = None
+    evidence_bundle: Optional[Dict[str, Any]] = None
+    evidence_translation_review: Optional[Dict[str, Any]] = None
+    raw_data: Optional[Dict[str, Any]] = None
+    parsed_data: Optional[Dict[str, Any]] = None
+    report_bridge: Optional[Dict[str, Any]] = None
+    evidence_package_path: Optional[str] = None
+    artifact_dir: Optional[str] = None
 
 
 @dataclass
@@ -393,6 +407,34 @@ def _update_task(task_id: str, **kwargs):
             task.updated_at = time.time()
 
 
+def _cleanup_task_files(task: ReportTask) -> None:
+    """Delete only this task's generated directory, after absolute-path checks."""
+    if task.artifact_dir:
+        try:
+            if str(uuid.UUID(task.task_id)) != task.task_id:
+                raise ValueError("非规范任务ID")
+            root = REPORTS_DIR.resolve()
+            expected = root / task.task_id
+            target = Path(task.artifact_dir)
+            if target.is_symlink() or target.resolve() != expected or expected.parent != root:
+                raise ValueError("生成目录不在本任务输出范围")
+            if target.exists():
+                shutil.rmtree(target)
+        except (OSError, ValueError):
+            logger.warning("拒绝或未完成过期任务目录清理: %s", task.task_id)
+        return
+    if task.file_path:
+        try:
+            target = Path(task.file_path)
+            resolved = target.resolve()
+            if not any(resolved.is_relative_to(root.resolve()) for root in (REPORTS_DIR, BASE_DIR / "output")):
+                raise ValueError("报告文件不在输出范围")
+            if target.is_file():
+                target.unlink()
+        except (OSError, ValueError):
+            logger.warning("拒绝或未完成过期报告文件清理: %s", task.task_id)
+
+
 def _cleanup_expired_tasks() -> int:
     """惰性清理过期任务和文件"""
     removed = 0
@@ -404,12 +446,8 @@ def _cleanup_expired_tasks() -> int:
         ]
         for tid in to_remove:
             task = _tasks.pop(tid, None)
-            if task and task.file_path and os.path.exists(task.file_path):
-                try:
-                    os.remove(task.file_path)
-                    logger.debug(f"已删除过期报告文件: {task.file_path}")
-                except OSError:
-                    pass
+            if task:
+                _cleanup_task_files(task)
             removed += 1
     if removed > 0:
         logger.info(f"已清理 {removed} 个过期报告任务")
@@ -433,21 +471,23 @@ def _run_report_generation(task_id: str):
         from llm_integration import generate_dual_report
         from report_generator import generate_report as unified_generate_report
 
-        _update_task(task_id, phase="querying_sources", progress=10,
-                     message="正在查询数据源...")
-
         import asyncio
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            raw_data = loop.run_until_complete(run_query_pipeline(task.drug_name))
-        finally:
-            loop.close()
-
-        _update_task(task_id, phase="parsing_data", progress=40,
-                     message="正在解析数据...")
-
-        parsed_data = parse_and_summarize(raw_data, task.drug_name)
+        controlled_bundle = getattr(task, "evidence_bundle", None)
+        if controlled_bundle is not None:
+            _update_task(task_id, phase="controlled_handoff", progress=40,
+                         message="正在交接已有受控证据；原始输入不自动成为医学支持...")
+            raw_data = getattr(task, "raw_data", None) or {}
+            parsed_data = getattr(task, "parsed_data", None) or {}
+        else:
+            _update_task(task_id, phase="querying_sources", progress=10, message="正在查询数据源...")
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            try:
+                raw_data = loop.run_until_complete(run_query_pipeline(task.drug_name))
+            finally:
+                loop.close()
+            _update_task(task_id, phase="parsing_data", progress=40, message="正在解析数据...")
+            parsed_data = parse_and_summarize(raw_data, task.drug_name)
 
         _update_task(task_id, phase="generating_llm_report", progress=60,
                      message="正在生成 LLM 分析报告..." if task.include_llm_report else "跳过 LLM 报告")
@@ -455,8 +495,12 @@ def _run_report_generation(task_id: str):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
+            handoff = ({"evidence_bundle": controlled_bundle,
+                        "evidence_translation_review": getattr(task, "evidence_translation_review", None)}
+                       if controlled_bundle is not None else {})
             reports = loop.run_until_complete(generate_dual_report(
                 task.drug_name, raw_data, parsed_data, allow_llm=task.include_llm_report,
+                **handoff,
             ))
             markdown_content = reports.get("llm_report") or reports["template_report"]
         finally:
@@ -470,7 +514,22 @@ def _run_report_generation(task_id: str):
 
         random_suffix = secrets.token_hex(4)
 
-        if task.fmt == "pdf":
+        evidence_package_path = None
+        if controlled_bundle is not None:
+            if task.fmt == "pdf":
+                raise ValueError("受控十四章草稿尚无已验收PDF导出；不能调用旧摘要报告器冒充")
+            from evidence_report_bridge import export_application_evidence
+            artifact_dir = BASE_DIR / "tmp" / "reports" / task_id
+            _update_task(task_id, artifact_dir=str(artifact_dir))
+            generated = export_application_evidence(
+                reports["controlled_evidence_bridge"], artifact_dir,
+                raw_data=getattr(task, "raw_data", None), parsed_data=getattr(task, "parsed_data", None),
+                translation_audit=reports["translation_audit"],
+                reference_library_snapshot=reports.get("reference_library"),
+            )
+            evidence_package_path = generated["zip_path"]
+            final_path = generated[{"docx": "docx_path", "markdown": "markdown_path", "zip": "zip_path"}[task.fmt]]
+        elif task.fmt == "pdf":
             result = unified_generate_report(
                 drug_name=task.drug_name,
                 raw_data=raw_data,
@@ -545,6 +604,8 @@ def _run_report_generation(task_id: str):
             download_url=download_url,
             sig=sig,
             exp=exp,
+            report_bridge=reports.get("report_bridge"),
+            evidence_package_path=evidence_package_path,
         )
 
         _add_audit_log(AuditEntry(
@@ -612,6 +673,9 @@ def _run_report_generation(task_id: str):
 - format: 输出格式 docx/pdf/markdown/zip（默认 docx）
 - include_mapping_report: 是否包含字段映射报告（默认 true）
 - include_llm_report: 是否包含 LLM 分析报告（默认 true）
+- evidence_bundle: 可选已有受控证据；显式提供时不重新查询，不由自由文本产生证据
+- evidence_translation_review: 可选本次受控正文中译审阅记录；与raw/parsed机器审计分开
+- raw_data / parsed_data: 可选本次受控交接原始输入；仅保留，不按其中路径读取原件
 
 **限流规则**: 每 IP 每 10 分钟最多 5 次生成请求
 """,
@@ -627,6 +691,20 @@ async def generate_report(req: ReportGenerateRequest, request: Request):
             status_code=400,
             detail=make_error_response("validation_error", f"不支持的格式: {req.format}，可选值: {', '.join(sorted(VALID_FORMATS))}", "请使用 docx、pdf、markdown 或 zip 格式"),
         )
+
+    if req.evidence_bundle is not None:
+        if req.format == "pdf":
+            raise HTTPException(status_code=400, detail=make_error_response(
+                "validation_error", "受控十四章草稿尚未支持验收后的PDF导出", "请使用docx、markdown或zip；完整附件交付请选择zip"))
+        from evidence_report_bridge import assemble_application_evidence
+        try:
+            assemble_application_evidence(req.drug_name.strip(), req.evidence_bundle, req.evidence_translation_review)
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=make_error_response(
+                "validation_error", "受控证据输入不满足交接契约", str(exc))) from exc
+    elif any(value is not None for value in (req.evidence_translation_review, req.raw_data, req.parsed_data)):
+        raise HTTPException(status_code=400, detail=make_error_response(
+            "validation_error", "没有受控证据包不能绑定其原始输入或正文翻译记录", "原查询请求可省略这些字段"))
 
     task_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -646,6 +724,10 @@ async def generate_report(req: ReportGenerateRequest, request: Request):
         message="任务已创建，排队中",
         client_ip=client_ip,
         user_agent=user_agent,
+        evidence_bundle=req.evidence_bundle,
+        evidence_translation_review=req.evidence_translation_review,
+        raw_data=req.raw_data,
+        parsed_data=req.parsed_data,
     )
 
     with _tasks_lock:
@@ -700,6 +782,8 @@ async def generate_report(req: ReportGenerateRequest, request: Request):
 - progress: 0-100 的进度百分比
 - phase: 当前阶段描述
 - download_url: 仅在 completed 状态时提供（含签名的一次性链接）
+- report_bridge: 未提供受控证据包/已机械组装草稿的独立状态
+- evidence_download_url: 本任务完整Word、JSON与双语交接ZIP；与单报告共享一次下载限制
 """,
     responses={
         404: {"description": "任务不存在或已过期", "model": ErrorResponse},
@@ -720,6 +804,7 @@ async def get_report_status(task_id: str):
         phase=task.phase,
         message=task.message,
         error=task.error,
+        report_bridge=task.report_bridge,
     )
 
     if task.status == "completed" and task.download_url:
@@ -729,6 +814,8 @@ async def get_report_status(task_id: str):
             response.download_url = new_url
         else:
             response.download_url = task.download_url
+        if task.evidence_package_path:
+            response.evidence_download_url = response.download_url + "&package=evidence"
 
     return response
 
@@ -768,6 +855,7 @@ async def download_report(
     sig: str = Query(..., description="HMAC-SHA256 签名"),
     exp: str = Query(..., description="过期时间戳"),
     request: Request = None,
+    package: Optional[str] = Query(None, description="evidence下载本任务完整证据交接ZIP；与单报告共用一次下载限制"),
 ):
     task = _get_task(file_uuid)
     if not task:
@@ -782,14 +870,17 @@ async def download_report(
             detail=make_error_response("not_found", f"报告尚未生成完成（当前状态: {task.status}）", "请等待报告生成完成后再下载"),
         )
 
-    if not task.file_path or not os.path.exists(task.file_path):
+    if package not in (None, "evidence"):
+        raise HTTPException(status_code=400, detail=make_error_response("validation_error", "未知报告包类型", "使用evidence或省略"))
+    selected_path = task.evidence_package_path if package == "evidence" else task.file_path
+    if not selected_path or not os.path.isfile(selected_path):
         raise HTTPException(
             status_code=404,
             detail=make_error_response("not_found", "报告文件已被删除", "请重新生成报告"),
         )
 
     allowed_dir = os.path.realpath(str(REPORTS_DIR))
-    real_file_path = os.path.realpath(task.file_path)
+    real_file_path = os.path.realpath(selected_path)
     output_dir = os.path.realpath(str(BASE_DIR / "output"))
     if not Path(real_file_path).is_relative_to(Path(allowed_dir)) and not Path(real_file_path).is_relative_to(Path(output_dir)):
         logger.warning(f"路径遍历攻击嫌疑: uuid={file_uuid}, path={task.file_path}")
@@ -797,6 +888,8 @@ async def download_report(
             status_code=403,
             detail=make_error_response("auth_error", "文件路径无效", "请联系管理员"),
         )
+    if os.path.getsize(selected_path) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail=make_error_response("validation_error", "报告包超过大小上限", "请缩小本次输入范围"))
 
     with _tasks_lock:
         current_task = _tasks.get(file_uuid)
@@ -809,10 +902,10 @@ async def download_report(
         if current_task:
             current_task.download_count += 1
 
-    file_path = task.file_path
+    file_path = selected_path
     file_size = os.path.getsize(file_path)
-    file_name = task.file_name or os.path.basename(file_path)
-    media_type = FORMAT_MIME_TYPES.get(task.fmt, "application/octet-stream")
+    file_name = os.path.basename(file_path) if package == "evidence" else (task.file_name or os.path.basename(file_path))
+    media_type = FORMAT_MIME_TYPES["zip"] if package == "evidence" else FORMAT_MIME_TYPES.get(task.fmt, "application/octet-stream")
 
     client_ip = request.client.host if request and request.client else "unknown"
 

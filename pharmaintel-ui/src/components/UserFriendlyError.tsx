@@ -117,12 +117,12 @@ const UserFriendlyError: React.FC<UserFriendlyErrorProps> = ({
   showDetails = false,
   className = '',
 }) => {
+  const [showTechnicalDetails, setShowTechnicalDetails] = React.useState(false);
+
   if (!error) return null;
 
   const errorString = typeof error === 'string' ? error : error.message;
   const config = ERROR_CONFIGS[category];
-
-  const [showTechnicalDetails, setShowTechnicalDetails] = React.useState(false);
 
   // 根据严重程度选择样式
   const severityStyles = {

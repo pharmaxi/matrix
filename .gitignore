@@ -273,3 +273,4 @@ test_zip_download.py
 
 # Isolated audit dependencies and generated evidence stay on the host.
 /tmp/
+/.cache/

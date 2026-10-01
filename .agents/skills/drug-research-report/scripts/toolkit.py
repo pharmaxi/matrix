@@ -92,6 +92,8 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
     for field in ('sources', 'claims', 'sections'):
         if not isinstance(data[field], list) or any(not isinstance(x, dict) for x in data[field]): errors.append(field + '必须为对象数组')
     if errors: return errors, warnings
+    if 'drug' in data['identity'] and data['identity']['drug'] != data['drug']:
+        errors.append('identity.drug与顶层drug冲突；别名/INN/盐型不自动合并')
     try: date.fromisoformat(data['as_of'])
     except (ValueError, TypeError): errors.append('as_of必须为YYYY-MM-DD')
     if data['kind'] not in ('template', 'draft'): errors.append('仅允许template/draft，不由程序生成批准状态')
@@ -132,6 +134,11 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
             if not c.get('locators', {}).get(sid): errors.append('缺原文定位:' + str(cid) + '/' + str(sid))
             if c.get('critical') and state == 'source_supported' and sources.get(sid, {}).get('access_level') in ('abstract', 'metadata'):
                 errors.append('关键直接主张不能仅有摘要/元数据:' + str(cid))
+            if c.get('critical') and state == 'source_supported' and any(
+                value in ('metadata_only', 'abstract_only', 'extracted_text_snippet')
+                for value in (sources.get(sid, {}).get('document_state'), c.get('document_state'))
+            ):
+                errors.append('关键直接主张不能仅有摘要/元数据/片段:' + str(cid))
         if 'conditions' in c and not isinstance(c['conditions'], dict):
             errors.append('研究/适用条件必须为对象:' + str(cid))
         if c.get('critical') and not c.get('conditions'): errors.append('关键主张缺研究/适用条件:' + str(cid))
@@ -248,6 +255,42 @@ def collect_pubmed(query: str, out: Path, limit: int, client: EUtils | None = No
         return log
     finally:
         save(out / 'search_log.json', log)
+
+def render_markdown(data: dict) -> str:
+    """The same mechanical claim mapping used by render; no model or synthesis."""
+    errors, _ = validate(data)
+    if errors: raise ValueError('\n'.join(errors))
+    sources = {s['id']: s for s in data['sources']}
+    claims = {c['id']: c for c in data['claims']}
+    order = []
+    for section in data['sections']:
+        ids = list(section.get('claim_ids', []))
+        for table in section.get('tables', []):
+            ids.extend(cell['claim_id'] for row in table.get('rows', []) for cell in row if 'claim_id' in cell)
+        for cid in ids:
+            for sid in claims[cid].get('source_ids', []):
+                if sid not in order: order.append(sid)
+    lines = ['# '+data['title'], '', '资料截止：'+data['as_of']+'；状态：'+data['kind'], '']
+    def md_claim(cid):
+        c=claims[cid]; prefix={'inference':'【条件性推断】','evidence_gap':'【证据缺口】'}.get(c['status'],'')
+        refs=''.join(f'[{order.index(s)+1}](#ref-{order.index(s)+1})' for s in c.get('source_ids',[]))
+        conditions=condition_text(c.get('conditions'))
+        return prefix+c['text']+('\n\n'+conditions if conditions else '')+refs
+    for i,s in enumerate(data['sections'],1):
+        lines += [f'## {i} {s["title"]}', '']+[md_claim(cid) for cid in s.get('claim_ids',[])] + ['']
+        for tb in s.get('tables',[]):
+            esc=lambda x:x.replace('|','\\|').replace('\n','<br>')
+            lines += [tb.get('caption',''), '| '+' | '.join(map(esc,tb['headers']))+' |','|'+'---|'*len(tb['headers'])]
+            for row in tb.get('rows',[]):
+                lines.append('| '+' | '.join(esc(md_claim(c['claim_id']) if 'claim_id' in c else c['label']) for c in row)+' |')
+    lines += ['## 参考文献','']
+    for n,sid in enumerate(order,1):
+        s=sources[sid]
+        loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))
+        lines.append(f'<a id="ref-{n}"></a>[{n}] [{s["title"]}]({s["url"]})，版本/日期：{s.get("version", "未标明")}；访问：{s["accessed_at"]}。'
+                     + ('定位：'+'；'.join(x for x in loc if x)+'。' if any(loc) else ''))
+    return '\n\n'.join(lines)
+
 
 def render(data: dict, output: Path) -> dict:
     output = Path(output)
@@ -370,23 +413,8 @@ def render(data: dict, output: Path) -> dict:
         inline(p, '。版本/日期：' + s.get('version','未标明') + '；访问：' + s['accessed_at'] + '。')
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))
         if any(loc): inline(p, '定位：' + '；'.join(x for x in loc if x) + '。')
-    # Companion Markdown retains the same section/claim/reference mapping, not a second synthesis.
-    lines = ['# '+data['title'], '', '资料截止：'+data['as_of']+'；状态：'+data['kind'], '']
-    def md_claim(cid):
-        c=claims[cid]; prefix={'inference':'【条件性推断】','evidence_gap':'【证据缺口】'}.get(c['status'],'')
-        refs=''.join(f'[{order.index(s)+1}](#ref-{order.index(s)+1})' for s in c.get('source_ids',[]))
-        conditions=condition_text(c.get('conditions'))
-        return prefix+c['text']+('\n\n'+conditions if conditions else '')+refs
-    for i,s in enumerate(data['sections'],1):
-        lines += [f'## {i} {s["title"]}', '']+[md_claim(cid) for cid in s.get('claim_ids',[])] + ['']
-        for tb in s.get('tables',[]):
-            esc=lambda x:x.replace('|','\\|').replace('\n','<br>')
-            lines += [tb.get('caption',''), '| '+' | '.join(map(esc,tb['headers']))+' |','|'+'---|'*len(tb['headers'])]
-            for row in tb.get('rows',[]):
-                lines.append('| '+' | '.join(esc(md_claim(c['claim_id']) if 'claim_id' in c else c['label']) for c in row)+' |')
-    lines += ['## 参考文献','']
-    for n,sid in enumerate(order,1):
-        s=sources[sid];lines.append(f'<a id="ref-{n}"></a>[{n}] [{s["title"]}]({s["url"]})，访问：{s["accessed_at"]}。')
+    # Companion and application Markdown use this same mapping, never a second synthesis.
+    markdown = render_markdown(data)
     output.parent.mkdir(parents=True, exist_ok=True)
     created = []
     try:
@@ -395,7 +423,7 @@ def render(data: dict, output: Path) -> dict:
             docx_file = stack.enter_context(output.open('xb')); created.append(output)
             md_file = stack.enter_context(companion.open('x', encoding='utf-8')); created.append(companion)
             d.save(docx_file)
-            md_file.write('\n\n'.join(lines))
+            md_file.write(markdown)
     except Exception:
         for path in created: path.unlink(missing_ok=True)
         raise

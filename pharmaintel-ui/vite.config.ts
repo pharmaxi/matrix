@@ -1,15 +1,18 @@
 import path from "path"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv } from "vite"
 import sourceIdentifierPlugin from 'vite-plugin-source-identifier'
 import viteCompression from 'vite-plugin-compression'
 import { visualizer } from 'rollup-plugin-visualizer'
 
-const isProd = process.env.BUILD_MODE === 'prod'
-const isAnalyze = process.env.npm_lifecycle_event?.includes('analyze')
-const cdnBase = process.env.VITE_CDN_BASE_URL || ''
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const isProd = command === 'build'
+  const isAnalyze = mode === 'analyze'
+  const cdnBase = env.VITE_CDN_BASE_URL || ''
+  const apiTarget = env.VITE_API_URL || 'http://localhost:18765'
 
-export default defineConfig({
+  return {
   plugins: [
     react(),
     sourceIdentifierPlugin({
@@ -34,7 +37,7 @@ export default defineConfig({
       deleteOriginFile: false,
     }),
     isAnalyze && visualizer({
-      open: true,
+      open: false,
       gzipSize: true,
       brotliSize: true,
       filename: 'dist/stats.html',
@@ -44,9 +47,6 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-  },
-  define: {
-    'process.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'http://localhost:18765'),
   },
   base: cdnBase || '/',
   build: {
@@ -69,27 +69,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-router': ['react-router-dom'],
-          'vendor-ui': [
-            '@radix-ui/react-dialog',
-            '@radix-ui/react-dropdown-menu',
-            '@radix-ui/react-select',
-            '@radix-ui/react-popover',
-            '@radix-ui/react-tooltip',
-            '@radix-ui/react-tabs',
-            '@radix-ui/react-accordion',
-          ],
-          'vendor-utils': [
-            'clsx',
-            'tailwind-merge',
-            'class-variance-authority',
-            'date-fns',
-            'zod',
-          ],
-          'vendor-charts': ['recharts'],
-          'vendor-forms': ['react-hook-form', '@hookform/resolvers'],
+        // Group only modules actually imported; a package list forces Rollup to
+        // resolve unused or undeclared packages and used to break clean builds.
+        manualChunks(id) {
+          const moduleId = id.replace(/\\/g, '/')
+          if (!moduleId.includes('/node_modules/')) return
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(moduleId)) return 'vendor-react'
+          if (/\/node_modules\/(clsx|tailwind-merge|class-variance-authority)\//.test(moduleId)) return 'vendor-utils'
         },
         chunkFileNames: (chunkInfo) => {
           const facadeModuleId = chunkInfo.facadeModuleId 
@@ -140,12 +126,16 @@ export default defineConfig({
     open: false,
     cors: true,
     proxy: {
-      '/library': { target: process.env.VITE_API_URL || 'http://localhost:18765' },
-      '/api/library': { target: process.env.VITE_API_URL || 'http://localhost:18765' },
+      '/api': { target: apiTarget },
+      '/query': { target: apiTarget },
+      '/tasks': { target: apiTarget },
+      '/health': { target: apiTarget },
+      '/library': { target: apiTarget },
     },
   },
   preview: {
     port: 4173,
     host: true,
   },
+  }
 })
