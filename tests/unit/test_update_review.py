@@ -41,6 +41,40 @@ def make_submission(package, prior=None, reviewer='SYN reviewer', action='propos
                             supersedes=None) for s in (package['subjects'] if subjects is None else subjects)])
 
 
+def next_update(c):
+    """Chain a second synthetic update without smuggling first-batch opinions."""
+    parent=c['dest'].parent; inbox=parent/'inbox-next';inbox.mkdir()
+    data=b'SYNTHETIC SECOND UPDATE; NOT REGULATORY EVIDENCE'
+    (inbox/'next.txt').write_bytes(data)
+    bundle=dict(schema_version=1,update_id='SYN-UPD-002',
+                base_catalog_sha256=inc.digest((c['dest']/'catalog.json').read_bytes()),
+                catalog_version='synthetic-second-candidate',sources=[],version_links=[],
+                files=[dict(record=sample_record('SYN001-F003',data,'next.txt'),input_path='next.txt',dates=dates())])
+    bp=inbox/'bundle.json';write_json(bp,bundle);plan=inc.prepare(c['dest'],bp)[0]
+    candidate=parent/'candidate-next';inc.stage(c['dest'],bp,candidate,plan['plan_sha256'])
+    return dict(base=c['dest'],inbox=inbox,bundle=bundle,bundle_path=bp,dest=candidate,
+                package=rev.snapshot(c['dest'],bp,candidate))
+
+
+def test_prior_update_opinions_cannot_disappear_into_zero_gap_summary(ready):
+    first=ready['package'];old_ledger=rev.append_proposals(first,make_submission(first,action='request_changes'))
+    assert rev.summarize(old_ledger,first)['blocking_subjects']
+    second=next_update(ready)['package'];ledger=rev.append_proposals(second,make_submission(second))
+    summary=rev.summarize(ledger,second)
+    assert summary['current_update_proposal_coverage_complete']
+    assert not summary['blocking_subjects']  # Correctly scoped to the new batch.
+    assert summary['review_scope']=='current_update_only'
+    assert summary['inherited_unverified_update_ids']==['SYN-UPD-001']
+    assert not summary['inherited_review_history_complete'] and not summary['proposal_coverage_complete']
+    prior=second['inherited_limits']['prior_update_reviews'][0]
+    assert prior['registered_review_state']=='pending' and prior['review_record_state']=='not_obtained'
+    assert prior['state']=='unknown_pending_verification'
+    with pytest.raises(inc.UpdateError,match='package_sha256'):
+        rev.validate_ledger(old_ledger,second)
+    html=rev.render_html(second,ledger)
+    assert '旧复核记录未随本包取得' in html and '上述数字不代表整库复核状态' in html
+
+
 def test_build_binds_real_plan_and_preserves_every_input(ready):
     c=ready; before={k:inc.tree_hashes(c[k]) for k in ('base','inbox','dest')}
     out=c['dest'].parent/'review'

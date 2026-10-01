@@ -52,6 +52,29 @@ def fold(text: str) -> str:
     return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text).casefold())
 
 
+def _excerpt_start(text: str, query: str) -> int:
+    """Locate the folded match, then map its first character to literal text."""
+    normalized = fold(text)
+    position = normalized.find(fold(query))
+    if position < 0:
+        position = next((p for term in sorted(query.split(), key=len, reverse=True)
+                         if (p := normalized.find(fold(term))) >= 0), -1)
+    if position < 0:
+        return 0
+    # Find the first raw prefix whose folded length exceeds the match offset.
+    # This upper bound keeps the first source character for compatibility
+    # expansions and composed Unicode characters, and skips removed whitespace.
+    # Prefix folding is O(n log n), not a fold for every raw character.
+    left, right = 0, len(text)
+    while left < right:
+        middle = (left + right) // 2
+        if len(fold(text[:middle])) <= position:
+            left = middle + 1
+        else:
+            right = middle
+    return max(0, left - 1 - 120)
+
+
 def extraction_fingerprint(library: ReferenceLibrary) -> str:
     digest = hashlib.sha256(("word-sidecars-v1:" + library.text_fingerprint).encode())
     for row in sorted(library.files, key=lambda r: r["file_id"]):
@@ -72,9 +95,12 @@ def read_word_sidecar(library: ReferenceLibrary, row: dict) -> dict | None:
             or data.get("project_applicability_verified") is not False
             or data.get("status") not in ("text_extracted_layout_unverified", "text_partial_image_formula_unextracted")):
         raise ValueError("Invalid or mismatched extraction sidecar")
-    if not data.get("units") or any(not isinstance(u.get("text"), str)
-            or not isinstance(u.get("location"), str) or not u["location"] for u in data["units"]):
-        raise ValueError("Missing text or location")
+    if (not isinstance(data.get("method"), str) or not data["method"].strip()
+            or not isinstance(data.get("units"), list) or not data["units"]
+            or any(not isinstance(u, dict) or not isinstance(u.get("text"), str)
+                   or not isinstance(u.get("location"), str) or not u["location"].strip()
+                   for u in data["units"])):
+        raise ValueError("Missing extraction method, text or location")
     return data
 
 
@@ -117,6 +143,9 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
                 else:
                     counts["unsupported_formats"] += 1
             except Exception as exc:
+                # A failure after collecting some units must not publish those
+                # units as ordinary searchable evidence.
+                pages, locations = [], {}
                 status, error = "parse_failed", type(exc).__name__
                 counts["errors"] += 1
             count_text = sum(bool(text.strip()) for _, text in pages)
@@ -152,7 +181,10 @@ def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit
         if not stored or stored[0] != library.text_fingerprint or not derived or derived[0] != extraction_fingerprint(library):
             return {"status": "stale_index", "scope": "extracted_text", "items": [], "note": "目录已变化，请重建正文索引。"}
         tokens = [fold(t) for t in query.split() if fold(t)]
+        # Older indexes may contain partially collected units for failed
+        # documents. Keep them out of both hit counts and returned snippets.
         where = " AND ".join("instr(normalized,?)>0" for _ in tokens)
+        where += " AND EXISTS (SELECT 1 FROM documents d WHERE d.file_id=pages.file_id AND d.status NOT IN ('parse_failed','unsupported_format'))"
         total = db.execute("SELECT count(*) FROM pages WHERE " + where, tokens).fetchone()[0]
         # Navigation preference only: being a default/main file is not an applicability verdict.
         def priority(file_id):
@@ -164,11 +196,7 @@ def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit
         for file_id, page, text, location, method, extraction_status in rows:
             record = library.public_record(library.by_id[file_id])
             # A bounded literal excerpt, never an invented abstract or page number.
-            phrase = re.search(r"\s+".join(re.escape(t) for t in query.split()), text, re.IGNORECASE)
-            start = phrase.start() if phrase else next(
-                (p for term in sorted(query.split(), key=len, reverse=True)
-                 if (p := text.casefold().find(term.casefold())) >= 0), 0)
-            start = max(0, start - 120)
+            start = _excerpt_start(text, query)
             items.append({"file_id": file_id, "title": record["title"], "pdf_page": page if record["format"] == "pdf" else None,
                           "location": location, "extraction_method": method,
                           "source_sha256": record["sha256"], "extraction_status": extraction_status,

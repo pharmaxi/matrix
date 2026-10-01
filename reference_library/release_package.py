@@ -19,7 +19,7 @@ import sys
 from contextlib import closing
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from . import incremental as inc
 from . import update_review as review
@@ -53,7 +53,7 @@ def _review_files(root: Path, package: dict) -> tuple[dict, dict]:
     ledger = _json_file(root / "review-record.json")
     review.validate_ledger(ledger, package)
     raw_html = inc._file(root / "review.html").decode("utf-8")
-    template = inc._file(Path(review.__file__).parent / "web/update_review.html").decode("utf-8")
+    template = review._review_template()
     require(template.count("__REVIEW_DATA__") == 1, "review template marker mismatch")
     left, right = template.split("__REVIEW_DATA__")
     require(raw_html.startswith(left) and raw_html.endswith(right), "review HTML template mismatch")
@@ -272,6 +272,16 @@ def _support_pages(plan: dict, package: dict, index: dict) -> dict[str, bytes]:
     lines += ["", "## 原有未关闭事项", "", "| 编号 | 问题 | 登记状态 | 下一步 |", "|---|---|---|---|"]
     for row in package["inherited_limits"]["unclosed_items"]:
         lines.append("| "+" | ".join(review._md(row.get(k)) for k in ("id","title","state","next_action"))+" |")
+    inherited_reviews = package["inherited_limits"].get("prior_update_reviews", [])
+    lines += ["", "## 既往更新批次的复核记录缺口", ""]
+    if inherited_reviews:
+        lines += ["旧复核记录未随本包取得，状态未知 / 待核；本批次零阻塞不表示整库未关闭意见为零。", "",
+                  "| 更新批次 | 原目录登记状态 | 旧意见记录 | 下一步 |", "|---|---|---|---|"]
+        for row in inherited_reviews:
+            lines.append("| "+" | ".join(review._md(row.get(k)) for k in
+                         ("update_id", "registered_review_state", "review_record_state", "next_action"))+" |")
+    else:
+        lines += ["基线目录未登记既往增量批次；不据此证明不存在其他外部复核记录。"]
     for key,title in (("retrieval_attempts","历史获取记录（未重新联网检查）"),("chinese_audit","中文核验登记（未重新确认）")):
         lines += ["", "## "+title, ""]
         for row in package["inherited_limits"][key]: lines += [review._md(row), ""]
@@ -280,8 +290,21 @@ def _support_pages(plan: dict, package: dict, index: dict) -> dict[str, bytes]:
     body += '<section class="panel"><h2>本包对应哪一次更新</h2><p>批次：'+html.escape(plan["update_id"])+f'</p><p>文件记录：{n["before_files"]} → {n["after_files"]}；原记录修改 {n["old_records_changed"]} 条。</p>'
     body += '<p class="meta">候选目录 SHA256：'+plan["binding"]["candidate_catalog_sha256"]+'</p><p class="meta">复核意见 SHA256：'+plan["ledger_sha256"]+'</p></section>'
     body += '<section class="panel"><h2>现在从哪里看</h2><nav><a href="navigation/README.html">按分类查资料</a><a href="navigation/directories.html">按原文件夹查资料</a><a href="review/review.html">查看及填写复核意见</a><a href="LIMITS.html">查看覆盖与缺口</a><a href="USAGE.html">使用说明</a></nav></section>'
-    body += '<section class="panel"><h2>复核进度，不是批准率</h2><table><tr><th>未复核对象</th><th>含阻塞意见的对象</th><th>存在分歧的对象</th><th>历史意见</th></tr>'
+    body += '<section class="panel"><h2>本批次复核进度，不是整库批准率</h2><table><tr><th>本批未复核对象</th><th>本批含阻塞意见的对象</th><th>本批存在分歧的对象</th><th>本批历史意见</th></tr>'
     body += '<tr>'+''.join('<td>'+str(x)+'</td>' for x in (len(summary["unreviewed_subjects"]),len(summary["blocking_subjects"]),len(summary["conflicting_subjects"]),summary["total_history_events"]))+'</tr></table><p>即使全部建议纳入，也不等于授权、专业审签或指南现行性确认。</p></section>'
+    if inherited_reviews:
+        body += '<p class="notice"><strong>基线含 '+str(len(inherited_reviews))+' 个既往更新批次，旧复核记录未取得。</strong><br>批次：'+html.escape('、'.join(str(r["update_id"]) for r in inherited_reviews))+ '。旧意见及未关闭状态未知 / 待核；本批次零阻塞不能认定整库意见已关闭。请先取得并核对历史记录。</p>'
+    originals = {}
+    for subject in package["subjects"]:
+        if subject["kind"] == "file":
+            row = subject["data"]["record"]; originals[row["file_id"]] = row
+        elif subject["kind"] == "relation":
+            for key in ("old_record", "new_record"):
+                row = subject["data"][key]; originals[row["file_id"]] = row
+    body += '<section class="panel"><h2>本批次复核涉及的原件</h2><p>先打开对应原件，再到复核工作页填写依据；新旧关系涉及的文件均在下表，避免按哈希文件名查找。</p><table><tr><th>文件ID</th><th>题名 / 原文件名</th><th>本包原件</th></tr>'
+    for fid, row in sorted(originals.items()):
+        body += '<tr><td>'+html.escape(fid)+'</td><td>'+html.escape(row["title"])+'<br>'+html.escape(row["original_filename"])+'</td><td><a target="_blank" rel="noopener" href="library/'+quote(row["asset_path"],safe="/")+'">打开原件</a></td></tr>'
+    body += '</table></section>'
     body += '<section class="panel"><h2>本次索引实际覆盖</h2><p>'+f'登记文档 {counts["documents"]}；文字单元 {counts["text_units"]}；PDF有文字页 {counts["pdf_pages_with_text"]}/{counts["pdf_pages"]}。'+ '</p><p>'+f'解析失败 {counts["errors"]}；未支持格式 {counts["unsupported_formats"]}；有限制文档 {len(index["limited_documents"])}。'+'</p><p>未进行OCR、图表公式校勘、医学翻译或专业完整性审签。只有摘要的资料仍是摘要。</p></section>'
     result = {"OPEN_FIRST.html": _shell("Matrix 文献库待发布包",body).encode(), "USAGE.md": usage.encode(), "LIMITS.md": limitations.encode()}
     for name in ("USAGE", "LIMITS"):
@@ -289,9 +312,12 @@ def _support_pages(plan: dict, package: dict, index: dict) -> dict[str, bytes]:
     handoff = {"kind": "authorization_handoff_request", "state": "awaiting_external_authorized_review",
                "binding": plan["binding"], "ledger_sha256": plan["ledger_sha256"],
                "review_summary": summary, "index_limitations": len(index["limited_documents"]),
+               "inherited_review_records": inherited_reviews,
                "authorization_provider": "not_configured", "authorized": False,
                "clinical_approval": False, "runtime_switched": False,
                "required_external_checks": ["authenticated reviewer authority", "intended use and residual risks", "scientific/version applicability", "controlled deployment and rollback"]}
+    if inherited_reviews:
+        handoff["required_external_checks"].append("obtain and reconcile prior update review ledgers and unresolved opinions")
     result["authorization-request.json"] = inc.encode(handoff)
     return result
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import hashlib
+import html
 import inspect
 import json
 import re
@@ -62,6 +63,20 @@ _UNIT_ATOM = (
 _UNIT = re.compile(r"(?<![A-Za-z])" + _UNIT_ATOM)
 _QUANTITY_UNIT = re.compile(r"\s*(" + _UNIT_ATOM + r"(?:\s*[/·⋅*]\s*" + _UNIT_ATOM + r")*)")
 _COMPARISON = re.compile(r"<=|>=|<|>|≤|≥|±")
+_DISPLAY_TAG = re.compile(
+    r"</?(?:table|thead|tbody|tfoot|tr|th|td|caption|p|div|span|br|ul|ol|li|"
+    r"b|strong|i|em|sub|sup|a|h[1-6]|blockquote|section|article|header|footer)"
+    r"\b[^<>]*>", re.I
+)
+
+
+def _comparison_tokens(text: str) -> Counter:
+    # HTML delimiters are layout, whereas <, <=, > and >= in visible clinical
+    # text are meaningful. Decode entities after removing only known tags so
+    # an escaped comparator cannot be mistaken for a tag and disappear.
+    visible = html.unescape(_DISPLAY_TAG.sub("", text))
+    visible = visible.replace("<=", "≤").replace(">=", "≥")
+    return Counter(_COMPARISON.findall(visible))
 
 
 def _pointer(path: tuple[Any, ...]) -> str:
@@ -171,7 +186,7 @@ def _validate_translation(original: str, translation: Any, source_language: str)
         problems.append("unit_mismatch")
     if _quantity_tokens(original) != _quantity_tokens(translation):
         problems.append("number_unit_pair_mismatch")
-    if Counter(_COMPARISON.findall(original)) != Counter(_COMPARISON.findall(translation)):
+    if _comparison_tokens(original) != _comparison_tokens(translation):
         problems.append("comparison_symbol_mismatch")
     source_size = len(re.sub(r"\s", "", original))
     target_size = len(re.sub(r"\s", "", translation))

@@ -71,6 +71,40 @@ def test_exact_export_accepts_json_reloaded_key_order(inputs):
     r=build(inputs);assert pack.verify(inputs['output'],r['manifest_sha256'])['state'].startswith('consistent')
 
 
+@pytest.mark.parametrize('newline',[b'\n',b'\r\n'])
+def test_review_template_newlines_match_generation_and_verification(case,tmp_path,monkeypatch,newline):
+    original=rev._review_template
+    source=original().encode();template=tmp_path/'template.html'
+    template.write_bytes(source.replace(b'\n',newline))
+    monkeypatch.setattr(rev,'_review_template',lambda:original(template))
+    c=provision(case);r=build(c)
+    assert pack.verify(c['output'],r['manifest_sha256'])['documents']==2
+    # Canonical generation never silently normalizes a changed exported file.
+    output=c['review_dir']/'review.html'
+    output.write_bytes(output.read_bytes().replace(b'\n',b'\r\n'))
+    with pytest.raises(inc.UpdateError,match='template mismatch|unsafe or changed'):
+        pack.prepare(*c['args'])
+
+
+def test_handoff_keeps_prior_review_gaps_and_exposes_local_originals(ready):
+    first=ready['package'];old=rev.append_proposals(first,fx.make_submission(first,action='request_changes'))
+    assert rev.summarize(old,first)['blocking_subjects']
+    c=fx.next_update(ready);parent=c['dest'].parent
+    proposals=parent/'next-proposals.json';fx.write_json(proposals,fx.make_submission(c['package']))
+    c['review_dir']=parent/'next-review';rev.export_review(c['base'],c['bundle_path'],c['dest'],c['review_dir'],proposals)
+    c['args']=(c['base'],c['bundle_path'],c['dest'],c['review_dir']);c['output']=parent/'next-handoff'
+    r=build(c);v=pack.verify(c['output'],r['manifest_sha256'])
+    assert v['review_summary']['inherited_unverified_update_ids']==['SYN-UPD-001']
+    assert not v['review_summary']['proposal_coverage_complete']
+    handoff=json.loads((c['output']/'authorization-request.json').read_text())
+    assert handoff['inherited_review_records'][0]['review_record_state']=='not_obtained'
+    assert any('prior update review ledgers' in x for x in handoff['required_external_checks'])
+    page=(c['output']/'OPEN_FIRST.html').read_text()
+    assert '旧复核记录未取得' in page and '本批次复核涉及的原件' in page
+    row=ReferenceLibrary(c['dest']).by_id['SYN001-F003']
+    assert 'href="library/'+row['asset_path']+'"' in page
+
+
 @pytest.mark.parametrize('target',['library/catalog.json','review/review-record.json','review/review.html',
                                    'navigation/README.md','navigation/README.html','derived/reference_index.sqlite',
                                    'derived/coverage.json','authorization-request.json','OPEN_FIRST.html'])

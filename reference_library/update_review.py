@@ -91,6 +91,15 @@ def snapshot(base: Path, bundle: Path, candidate: Path) -> dict:
     receipt_raw = inc._file(candidate / "update_receipts" / (plan["update_id"] + ".json"), inc.MAX_JSON)
     # Baseline logs are not assumed to be closed by a new document.
     limits = {k: copy.deepcopy(old.get(k, [])) for k in ("unclosed_items", "retrieval_attempts", "chinese_audit")}
+    # A previous candidate can be the next baseline, but its external opinion
+    # ledger does not travel with the catalog. Preserve that gap explicitly;
+    # never interpret absence of the ledger as absence of blocking opinions.
+    limits["prior_update_reviews"] = [
+        {"update_id": prior.get("update_id"), "registered_review_state": prior.get("review_state", "unknown"),
+         "file_ids": [d.get("file_id") for d in prior.get("date_metadata", [])],
+         "review_record_state": "not_obtained", "state": "unknown_pending_verification",
+         "next_action": "取得并核对该批次的既有复核记录及未关闭意见；不得据本批次零阻塞认定整库问题已关闭"}
+        for prior in old.get("incremental_updates", [])]
     result = {"schema_version": 1, "kind": "reference_update_review", "notice": NOTICE,
               "binding": {"plan_sha256": plan["plan_sha256"], "base_tree_sha256": plan["base_tree_sha256"],
                           "base_catalog_sha256": plan["base_catalog_sha256"], "bundle_sha256": plan["bundle_sha256"],
@@ -164,10 +173,15 @@ def summarize(ledger: dict, package: dict) -> dict:
     for e in current:
         decisions[e["proposal"]["subject_id"]].append(e["proposal"]["decision"])
     # Never select the most favorable vote or silently supersede other reviewers.
-    return {"unreviewed_subjects": [k for k, v in decisions.items() if not v],
+    inherited = package["inherited_limits"].get("prior_update_reviews", [])
+    return {"review_scope": "current_update_only",
+            "unreviewed_subjects": [k for k, v in decisions.items() if not v],
             "blocking_subjects": [k for k, v in decisions.items() if any(x != "propose_include" for x in v)],
             "conflicting_subjects": [k for k, v in decisions.items() if len(set(v)) > 1],
-            "proposal_coverage_complete": all(decisions.values()), "active_opinions": len(current),
+            "current_update_proposal_coverage_complete": all(decisions.values()),
+            "inherited_unverified_update_ids": [r["update_id"] for r in inherited],
+            "inherited_review_history_complete": not inherited,
+            "proposal_coverage_complete": all(decisions.values()) and not inherited, "active_opinions": len(current),
             "total_history_events": len(ledger["events"]), "workflow_state": STATE,
             "clinical_approval": False, "identity_verified": False, "runtime_switched": False}
 
@@ -226,8 +240,16 @@ def markdown(package: dict, ledger: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _review_template(path: Path | None = None) -> str:
+    # Canonical text newlines match generation and later template verification,
+    # including Windows checkouts with CRLF. The raw file hash remains bound by
+    # the release toolchain; this does not accept altered exported HTML bytes.
+    path = Path(__file__).parent / "web/update_review.html" if path is None else path
+    return path.read_text(encoding="utf-8")
+
+
 def render_html(package: dict, ledger: dict) -> str:
-    template = (Path(__file__).parent / "web/update_review.html").read_text(encoding="utf-8")
+    template = _review_template()
     data = {"package": package, "ledger": ledger, "summary": summarize(ledger, package), "actions": ACTIONS, "labels": FIELDS}
     encoded = json.dumps(data, ensure_ascii=False).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     require(template.count("__REVIEW_DATA__") == 1, "invalid review template")

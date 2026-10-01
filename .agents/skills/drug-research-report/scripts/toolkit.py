@@ -64,6 +64,24 @@ def make_plan(drug: str, aliases: list[str]) -> dict:
             'pubmed_search_links': {k: 'https://pubmed.ncbi.nlm.nih.gov/?' + urlencode({'term': v}) for k, v in queries.items()},
             'limits': '未执行搜索；药名MeSH映射、复方成分组合和站点产品检索须由宿主补充。'}
 
+def condition_text(conditions: object) -> str:
+    """Display every declared condition without supplying missing clinical facts."""
+    if not isinstance(conditions, dict) or not conditions:
+        return ''
+    labels = {'study_id': '研究ID', 'formulation': '制剂', 'specification': '规格',
+              'dose': '剂量', 'food': '餐态', 'population': '人群', 'n': '例数',
+              'analysis_set': '分析集', 'design': '设计', 'regimen': '给药状态',
+              'analyte': '检测物', 'matrix': '样本基质', 'parameter': '参数',
+              'unit': '单位', 'statistic': '统计量', 'dispersion': '离散度',
+              'last_sampling_time': '采血末点', 'limitations': '局限'}
+    parts = []
+    for key, value in conditions.items():
+        displayed = (json.dumps(value, ensure_ascii=False, sort_keys=True)
+                     if isinstance(value, (dict, list)) or value is None or isinstance(value, bool)
+                     else str(value))
+        parts.append(labels.get(key, str(key)) + '：' + displayed)
+    return '【研究/适用条件（按输入保留）】' + '；'.join(parts)
+
 def validate(data: dict) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
     for field in ('title', 'drug', 'as_of', 'kind', 'identity', 'coverage', 'sources', 'claims', 'sections'):
@@ -114,6 +132,8 @@ def validate(data: dict) -> tuple[list[str], list[str]]:
             if not c.get('locators', {}).get(sid): errors.append('缺原文定位:' + str(cid) + '/' + str(sid))
             if c.get('critical') and state == 'source_supported' and sources.get(sid, {}).get('access_level') in ('abstract', 'metadata'):
                 errors.append('关键直接主张不能仅有摘要/元数据:' + str(cid))
+        if 'conditions' in c and not isinstance(c['conditions'], dict):
+            errors.append('研究/适用条件必须为对象:' + str(cid))
         if c.get('critical') and not c.get('conditions'): errors.append('关键主张缺研究/适用条件:' + str(cid))
     used = set()
     for sec in data['sections']:
@@ -315,6 +335,8 @@ def render(data: dict, output: Path) -> dict:
         c = claims[cid]
         prefix = {'inference':'【条件性推断】', 'evidence_gap':'【证据缺口】'}.get(c['status'], '')
         inline(p, prefix + c['text'])
+        conditions = condition_text(c.get('conditions'))
+        if conditions: inline(p, '\n' + conditions)
         for sid in c.get('source_ids', []):
             if sid not in order: order.append(sid)
             n = order.index(sid) + 1; link(p, f'[{n}]', anchor='REF_' + str(n))
@@ -353,7 +375,8 @@ def render(data: dict, output: Path) -> dict:
     def md_claim(cid):
         c=claims[cid]; prefix={'inference':'【条件性推断】','evidence_gap':'【证据缺口】'}.get(c['status'],'')
         refs=''.join(f'[{order.index(s)+1}](#ref-{order.index(s)+1})' for s in c.get('source_ids',[]))
-        return prefix+c['text']+refs
+        conditions=condition_text(c.get('conditions'))
+        return prefix+c['text']+('\n\n'+conditions if conditions else '')+refs
     for i,s in enumerate(data['sections'],1):
         lines += [f'## {i} {s["title"]}', '']+[md_claim(cid) for cid in s.get('claim_ids',[])] + ['']
         for tb in s.get('tables',[]):

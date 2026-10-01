@@ -25,6 +25,27 @@ def fake_translator(translations):
     return translate
 
 
+@pytest.mark.parametrize("source,translation", [
+    ("<p>The dose must be &lt;= 10 mg.</p>", "剂量必须≤ 10 mg。"),
+    ("<table><tr><td>The dose is < 10 mg.</td></tr></table>", "剂量为< 10 mg。"),
+    ("<p>AUC<sub>0</sub> is > 10 ng/mL.</p>", "AUC<sub>0</sub>为> 10 ng/mL。"),
+])
+def test_html_delimiters_are_not_clinical_comparison_symbols(source, translation):
+    out, _, audit = run({"text": source}, translator=fake_translator({source: translation}))
+    assert out["text"] == translation
+    assert "comparison_symbol_mismatch" not in [i["code"] for i in audit["issues"]]
+    assert audit["segments"][0]["original"] == source
+    assert audit["professional_review_status"] == "pending"
+
+
+@pytest.mark.parametrize("translation", ["剂量必须< 10 mg。", "剂量必须≥ 10 mg。", "剂量必须为10 mg。"])
+def test_visible_comparator_changes_remain_blocked_after_html_normalization(translation):
+    source = "<p>The dose must be &lt;= 10 mg.</p>"
+    out, _, audit = run({"text": source}, translator=fake_translator({source: translation}))
+    assert out["text"] == source
+    assert "comparison_symbol_mismatch" in [i["code"] for i in audit["issues"]]
+
+
 def test_nested_english_japanese_translation_source_paths_and_input_immutability():
     raw = {"FDA": {"status": "success", "url": "https://example.test/label/10.pdf",
                    "dose": "The dose is 10 mg.", "id": "NDA-020702"},
