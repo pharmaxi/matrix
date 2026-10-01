@@ -1,5 +1,7 @@
 # Matrix 药物调研工作约定
 
+后续这类工作先读取 `docs/MATRIX_WORKING_MEMORY.md`，核对用户定位、既有授权、最新固定基线和待关闭事项；新任务或阶段交接不能丢掉此前范围。该记忆区分直接用户要求、仓库已保存约定和实现现状，不把助手建议改写为用户要求。
+
 处理完整药物调研、检索覆盖、证据整合与中文报告任务时，先读取 `.agents/skills/drug-research-report/SKILL.md`。
 它唯一维护调研编排、检索/证据规则与报告规格；英日文中译委托 `.agents/skills/drug-research-zh/SKILL.md`，
 后者唯一维护翻译及双语审计。只请求翻译时直接使用 drug-research-zh。用户一次启动即可完成内部交接。

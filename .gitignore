@@ -270,3 +270,6 @@ test_zip_download.py
 !/pharmaintel-ui/src/lib/**
 !/pharmaintel-ui/src/data/
 !/pharmaintel-ui/src/data/**
+
+# Isolated audit dependencies and generated evidence stay on the host.
+/tmp/

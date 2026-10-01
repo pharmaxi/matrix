@@ -34,7 +34,7 @@ PK/BE表最少字段：研究ID、来源/定位、制剂/规格、给药剂量�
 
 - coverage：六个独立键FDA/EMA/PMDA/NMPA_CDE/HealthCanada/PubMed。每项state为not_searched、searched_hits、searched_no_hits、partial、access_failed；query、checked_at、note。NMPA_CDE可另记subtasks。
 - sources：唯一id、真实题名、url（http/https）、accessed_at、access_level（fulltext/abstract/metadata/webpage）、version、language、publisher；实际下载时再记sha256/local_file，不能填伪哈希。
-- claims：唯一id、text（可使用i/sub/sup有限标签）、status（source_supported/inference/evidence_gap）、source_ids、locators（按source_id映射）、support_review（content_checked/not_checked）、applicability（direct/indirect/unknown）、critical（布尔）、conditions（上述研究条件）。quote_match仅辅助定位，不是支持性。
+- claims：唯一id、text（可使用i/sub/sup有限标签）、status（source_supported/inference/evidence_gap）、source_ids、locators（按source_id映射）、support_review（content_checked/not_checked）、applicability（direct/indirect/unknown）、critical（布尔）、conditions（上述研究条件的对象）。quote_match仅辅助定位，不是支持性。Word与Markdown正文及表格按输入完整展示conditions，含扩展键与明确空值；不由导出器补出缺失的剂量、餐态或其他条件。非空对象只满足结构要求，不证明条件齐备或医学正确。
 - sections：title、claim_ids；可选tables（caption、headers、rows）。表体单元格用`{"label":"非事实标签"}`或`{"claim_id":"C01"}`，临床数值不能绕过claim账本。表题/表注涉及事实时亦应单独绑定claim。
 - facts/claims的支持性和适用性由专业阅读者提供；软件只检查其存在与合法状态，不验证该声明是真实的。不使用伪造的human_approved标志给内容放行。
 

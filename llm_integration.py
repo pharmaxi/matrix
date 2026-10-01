@@ -55,6 +55,30 @@ async def _translate_evidence_batch(request):
     return json.loads(value)
 
 
+def _retrieval_state(data):
+    """Keep missing, partial and unknown retrieval distinct from success."""
+    if not isinstance(data, dict):
+        return "error"
+    state = data.get("status") or "not_searched"
+    coverage = data.get("coverage", {})
+    if state == "success" and isinstance(coverage, dict):
+        if coverage.get("truncated") or coverage.get("search_complete") is False:
+            return "partial"
+        retrieved, total = coverage.get("retrieved"), coverage.get("total_hits")
+        if (isinstance(retrieved, (int, float)) and not isinstance(retrieved, bool)
+                and isinstance(total, (int, float)) and not isinstance(total, bool)
+                and retrieved < total):
+            return "partial"
+    return state
+
+
+def _retrieval_label(data):
+    state = _retrieval_state(data)
+    return {"success": "已获取接口结果（内容及覆盖待核）", "partial": "部分获取",
+            "not_found": "本次未检出", "error": "查询失败",
+            "not_searched": "未提供执行记录"}.get(state, "状态未确认（" + str(state) + "）")
+
+
 def _search_coverage_markdown(raw_data):
     lines = ["## 检索覆盖与待关闭事项", "",
              "以下仅统计本次传入的来源。未查询来源、未下载全文、未解析页面及图片不计为已核验；未检出不等于不存在。",
@@ -64,7 +88,8 @@ def _search_coverage_markdown(raw_data):
             continue
         context = data.get("query_context", {})
         unsupported = context.get("unsupported_filters", []) if isinstance(context, dict) else []
-        state = {"success": "已获取（范围与内容待核）", "not_found": "本次未检出", "error": "检索失败", "partial": "部分获取"}.get(data.get("status"), str(data.get("status", "未记录")))
+        actual_state = _retrieval_state(data)
+        state = {"success": "已获取（范围与内容待核）", "not_found": "本次未检出", "error": "检索失败", "partial": "部分获取", "not_searched": "未提供执行记录"}.get(actual_state, str(actual_state))
         clean = lambda s: str(s).replace("|", "／").replace("\n", " ")
         coverage = data.get("coverage", {})
         scope = "未提供总命中/分页核验记录"
@@ -112,6 +137,20 @@ REPORT_SCOPE_NOTICE = (
     "不能视为全部证据已综合审阅。英日文对照覆盖下方所列已提取文本；中文完整记录及其他原始字段见资料包 raw_data.json。"
     "未取得全文、图片、缺页和未解析附件另列待补。\n\n"
 )
+
+BE_EVALUATION_NOTICE = (
+    "> BE评价范围与方法尚待品种/地区适用性核实。80.00%-125.00%仅列作常规平均BE的候选参考范围，"
+    "不能据此判定本品所需界值、设计或豁免资格。应用前须核对具体制剂、给药途径、释放特征、"
+    "申报地区现行指南及产品特定要求；特殊剂型、高变异或窄治疗窗品种应按实际证据另行确定，"
+    "不由本模板自动判定。"
+)
+
+
+def _ich_product_assessment_notice(data):
+    """A legacy eligibility flag is not a product-specific review record."""
+    value = data.get("is_low_risk") if isinstance(data, dict) else None
+    return ("品种适用性与豁免资格待核实；现有通用指南字段不构成品种判定"
+            + (f"（保留来源is_low_risk字段：{value}）" if value is not None else ""))
 
 
 async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False) -> str:
@@ -313,7 +352,7 @@ def _build_data_source_chapter(raw_data: dict, parsed_data: dict) -> str:
             continue
         fetched = data.get("fetched_at") or data.get("fetch_time") or "未记录"
         clean = lambda value: str(value).replace("|", "／").replace("\n", " ")
-        lines.append(f"| {clean(source)} | {clean(fetched)} | {clean(data.get('status', '未记录'))} |")
+        lines.append(f"| {clean(source)} | {clean(fetched)} | {clean(_retrieval_state(data))} |")
     lines.extend(["", "PK数值须先核对人群、剂量、给药状态、分析物及统计口径再作跨来源比较；未发现文本差异不能认定证据一致。"])
     return "\n".join(lines)
 
@@ -1308,15 +1347,11 @@ def _pk_cell(val: str, param_name: str = "") -> str:
 
 def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
     """
-    v2.7 增强：多源PK参数对比表。
-    
-    新增功能：
-    - 支持EMA数据展示
-    - 添加EMA SmPC列
-    - 对比FDA和EMA的PK参数
-    - 标注数据来源和置信度
-    
-    优先级：FDA Label（数值）→ EMA SmPC PDF（数值）→ PMDA IF → 标注置信度
+    Display extracted PK values without assigning scientific confidence.
+
+    This legacy payload has no per-value locator, study conditions or semantic
+    review record. String equality, an official origin and PDF parsing cannot
+    fill those gaps or establish cross-study comparability.
     """
     params = [
         ("Cmax", "峰浓度"),
@@ -1352,36 +1387,34 @@ def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
         ema_disp = _pk_cell(ema_vals.get(key, ""), key)
         
         source_tag = ""
-        confidence = ""
+        review_status = ""
         
         if fda_v and ema_v:
             source_tag = "FDA + EMA"
-            if fda_v == ema_v:
-                confidence = "✅ 高（一致）"
-            else:
-                confidence = "⚠️ 中（需核实差异）"
+            review_status = "待核对原文、研究条件及跨研究可比性"
         elif fda_v:
             source_tag = "FDA Label"
-            confidence = "✅ 高（官方说明书）"
+            review_status = "待核对原文定位、研究条件与适用性"
         elif ema_v:
             if ema_pdf_available:
                 source_tag = "EMA SmPC"
-                confidence = "✅ 高（PDF解析）"
             else:
                 source_tag = "EMA"
-                confidence = "⚠️ 中（非PDF来源）"
+            review_status = "待核对原文定位、研究条件与适用性"
         else:
             source_tag = "—"
-            confidence = "❌ 无数据"
+            review_status = "未取得参数值"
         
-        rows.append(f"| {label} | {fda_disp} | {ema_disp} | {source_tag} | {confidence} |")
+        rows.append(f"| {label} | {fda_disp} | {ema_disp} | {source_tag} | {review_status} |")
 
     header = (
-        "| PK参数 | FDA Label（美国） | EMA SmPC（欧洲） | 数据来源 | 置信度 |\n"
+        "| PK参数 | FDA Label（美国） | EMA SmPC（欧洲） | 数据来源 | 证据复核状态 |\n"
         "|------|-------------------|-----------------|----------|--------|"
     )
     
     result = header + "\n" + "\n".join(rows)
+    result += ("\n\n> 本表展示提取值；未保留逐参数原文定位、制剂/剂量、餐态、人群、检测物及统计量的完整对应关系，"
+               "专业支持性复核未记录。数值文本相同或PDF已解析均不证明研究结果一致；补齐证据条件后再用于项目取值。")
     
     if ema_source_product:
         result += f"\n\n> 📋 EMA数据来源产品: **{ema_source_product}**"
@@ -1446,7 +1479,7 @@ def _build_ema_section(ema_raw: dict) -> str:
     - 显示PK参数表格（如果有多个产品）
     - 添加数据来源标注
     """
-    status = ema_raw.get("status", "")
+    status = _retrieval_state(ema_raw)
     if status == "not_found":
         tried = ema_raw.get("tried_urls", [])
         tried_str = "\n  ".join(tried[:3]) if tried else "（无）"
@@ -1457,9 +1490,9 @@ def _build_ema_section(ema_raw: dict) -> str:
             f"- **数据来源**: EMA EPAR数据库"
         )
 
-    products = ema_raw.get("products", [])
+    products = ema_raw.get("products", []) if isinstance(ema_raw, dict) else []
     lines = []
-    lines.append(f"- **状态**: ✅ 找到 {len(products)} 条 EMA 记录")
+    lines.append(f"- **状态**: {_retrieval_label(ema_raw)}；当前返回 {len(products)} 条EMA记录")
     lines.append(f"- **数据来源**: EMA EPAR数据库 (https://www.ema.europa.eu/en/medicines)")
 
     products_with_pk = []
@@ -1642,7 +1675,9 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     _raw_fda = _get_source_data(raw_data, "fda_drugs") if isinstance(raw_data, dict) else {}
     _par_fda = parsed_data.get("fda_label", {})
     fda = dict(_raw_fda)
-    fda.update({k: v for k, v in _par_fda.items() if v})
+    # Parsed content must never overwrite the retrieval result and its coverage.
+    fda.update({k: v for k, v in _par_fda.items()
+                if v and k not in ('status', 'coverage', 'query_context')})
     if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
         fda["pk_parsed"] = _par_fda["pk_parsed"]
     
@@ -1669,12 +1704,8 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     ref_drugs = cde_ref.get("reference_drugs", []) if isinstance(cde_ref, dict) else []
     trials = cde_trials.get("trials", []) if isinstance(cde_trials, dict) else []
 
-    ich_low_risk = ich13.get("is_low_risk", None) if isinstance(ich13, dict) else None
     ich_note = ich13.get("note", "") if isinstance(ich13, dict) else ""
-    ich_risk_disp = "✅ 低风险（可能适用BCS I类豁免）" if ich_low_risk else (
-        "🔴 非低风险（需完整BE研究）" if ich_low_risk is False else
-        "⚠️ 状态未知"
-    )
+    ich_risk_disp = _ich_product_assessment_notice(ich13)
 
     indications = _format_text_field(fda.get("indications", ""))
     adr = _format_text_field(fda.get("adverse_reactions", ""))
@@ -1694,19 +1725,23 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     def src_status(label: str, raw: dict) -> str:
         if not isinstance(raw, dict):
             return "⚠️ 数据异常"
-        s = raw.get("status", "未知")
+        s = _retrieval_state(raw)
         if s == "success":
             return f"✅ {label}"
         elif s == "not_found":
             return f"⚠️ 未找到"
         elif s == "error":
             return f"❌ 查询失败"
+        elif s == "partial":
+            return "⚠️ 部分获取"
+        elif s == "not_searched":
+            return "⚠️ 未提供执行记录"
         return f"❓ 未知状态"
     
     def ema_status_detailed(ema_raw: dict, ema_products: list) -> str:
         if not isinstance(ema_raw, dict):
             return "⚠️ 数据异常"
-        s = ema_raw.get("status", "未知")
+        s = _retrieval_state(ema_raw)
         if s == "success" and ema_products:
             pdf_count = sum(1 for p in ema_products if p.get("smpc_pdf_parsed") or p.get("pdf_parsed"))
             total_count = len(ema_products)
@@ -1718,6 +1753,10 @@ def _build_template_report(drug_name, raw_data, parsed_data):
             return "⚠️ 未找到"
         elif s == "error":
             return "❌ 查询失败"
+        elif s == "partial":
+            return "⚠️ 部分获取（产品/分页覆盖未完成）"
+        elif s == "not_searched":
+            return "⚠️ 未提供执行记录"
         return f"❓ 未知状态"
 
     md = f"""# 仿制药生物等效性情报报告
@@ -1757,13 +1796,13 @@ def _build_template_report(drug_name, raw_data, parsed_data):
         md += f"| PSG链接 | 本次未取得PSG |\n"
 
     md += f"""
-### 1.2 ICH M13A 低风险豁免评估
+### 1.2 ICH M13A资料与品种适用性缺口
 
 | 项目 | 结果 |
 |------|------|
-| 是否低风险 | {ich_risk_disp} |
-| BCS分类 | {ich13.get('bcs_class', '未知') if isinstance(ich13, dict) else '未知'} |
-| 置信度 | {ich13.get('confidence', '未知') if isinstance(ich13, dict) else '未知'} |
+| 品种适用性 | {ich_risk_disp} |
+| 来源BCS字段（待核） | {ich13.get('bcs_class', '未知') if isinstance(ich13, dict) else '未知'} |
+| 来源置信度字段（不代表专业审阅） | {ich13.get('confidence', '未知') if isinstance(ich13, dict) else '未知'} |
 | 说明 | {ich_note if ich_note else '无'} |
 
 ### 1.3 参比制剂信息
@@ -1786,7 +1825,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 
 {pk_table}
 
-> BE 等效性区间：Cmax 和 AUC 的 90% 置信区间应在 **80.00%-125.00%** 范围内。
+{BE_EVALUATION_NOTICE}
 
 ---
 
@@ -1820,7 +1859,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 
 | 国家/地区 | 状态 | 产品名 | 关键信息 |
 |-----------|------|--------|---------|
-| 美国（FDA） | {src_status("", fda)} | {brand} | NDA/ANDA: {appno} |
+| 美国（FDA） | {src_status("", _raw_fda)} | {brand} | NDA/ANDA: {appno} |
 | 欧洲（EMA） | {ema_status_detailed(ema_raw, ema_products)} | {ema_products[0].get('title', '—') if ema_products else '—'} | {ema_products[0].get('holder', '')[:30] if ema_products and isinstance(ema_products[0], dict) else ''} |
 | 日本（PMDA） | {src_status("", pmda_data)} | — | — |
 | 中国（NMPA） | {src_status("", cde_ref)} | — | — |
@@ -1890,7 +1929,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 
 | 数据源 | 状态 | 关键内容 |
 |--------|------|---------|
-| FDA openFDA | {src_status("", fda)} | Label/适应症/PK参数 |
+| FDA openFDA | {src_status("", _raw_fda)} | Label/适应症/PK参数 |
 | FDA PSG | {src_status("", fda_guid)} | BE研究设计建议 |
 | FDA Review | {src_status("", fda_review)} | 审评报告 |
 | EMA EPAR/SmPC | {src_status("", ema_raw)} | 产品信息/PK参数 |
@@ -1898,25 +1937,26 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 | CDE临床试验 | {src_status("", cde_trials)} | BE试验登记 |
 | PMDA | {src_status("", pmda_data)} | IF文件 |
 | PubMed | {src_status("", pubmed_data)} | BE研究文献 |
-| ICH M13A | {src_status("", ich13)} | 低风险豁免评估 |
+| ICH M13A | {src_status("", ich13)} | 通用指南资料；品种适用性待核 |
 
-### 失败数据源的手动查询路径
+### 未完成或未获得可用资料的来源及手动核对路径
 
 """
     failed_sources = []
-    for name, data in [("FDA openFDA", fda), ("FDA PSG", fda_guid), ("FDA Review", fda_review),
+    for name, data in [("FDA openFDA", _raw_fda), ("FDA PSG", fda_guid), ("FDA Review", fda_review),
                        ("EMA", ema_raw), ("CDE参比制剂", cde_ref), ("CDE临床试验", cde_trials),
                        ("PMDA", pmda_data), ("PubMed", pubmed_data), ("ICH M13A", ich13)]:
-        if isinstance(data, dict) and data.get("status") in ("not_found", "error"):
-            url = data.get("url", data.get("source_url", data.get("fda_psg_page_url", "")))
-            failed_sources.append((name, data.get("status", ""), url))
+        state = _retrieval_state(data)
+        if state != "success":
+            url = data.get("url", data.get("source_url", data.get("fda_psg_page_url", ""))) if isinstance(data, dict) else ""
+            failed_sources.append((name, state, url))
     
     if failed_sources:
         md += "| 数据源 | 状态 | 手动查询路径 |\n|------|------|------|\n"
         for name, status, url in failed_sources:
             md += f"| {name} | {status} | {url if url else '请访问官方网站手动查询'} |\n"
     else:
-        md += "（所有数据源查询成功）\n"
+        md += "（上述已列来源均返回 success；检索完整性、内容支持及现行适用性仍须核对。）\n"
 
     md += f"""
 ---
@@ -1944,7 +1984,7 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
     """
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     
-    status = ema_raw.get("status", "")
+    status = _retrieval_state(ema_raw)
     products = ema_raw.get("products", []) if isinstance(ema_raw, dict) else []
     
     md = f"""# EMA 数据源专项报告
@@ -1971,7 +2011,7 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
         md += f"- 检查该药品是否为集中审批程序\n"
         return md
     
-    md += f"**状态**：✅ 成功获取\n\n"
+    md += f"**状态**：{_retrieval_label(ema_raw)}\n\n"
     md += f"**产品数量**：{len(products)} 条记录\n\n"
     md += f"**数据来源**：EMA EPAR数据库\n"
     
@@ -2069,13 +2109,13 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
 
 ---
 
-## 5. 数据来源与置信度
+## 5. 数据来源与证据复核状态
 
-| 数据项 | 来源 | 置信度 | 说明 |
+| 数据项 | 标记来源 | 证据复核状态 | 说明 |
 |--------|------|--------|------|
-| 产品信息 | EMA EPAR | ✅ 高 | 官方数据库 |
-| PDF文档 | EMA官网 | ✅ 高 | 官方SmPC文档 |
-| PK参数 | SmPC PDF解析 | {"✅ 高" if products_with_pk else "⚠️ 中"} | {"结构化提取" if products_with_pk else "需手动核实"} |
+| 产品信息 | EMA EPAR | 待核对产品身份、原文及版本 | 接口状态与医学支持分别记录 |
+| PDF文档 | EMA官网 | 待核对原文取得及完整性 | 解析标记不能证明全文阅读或语义正确 |
+| PK参数 | SmPC PDF解析 | 待核对逐参数定位、研究条件与适用性 | {"已有提取值，专业支持性复核未记录" if products_with_pk else "未提取到结构化参数"} |
 
 ---
 
@@ -2083,18 +2123,24 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
 
 """
     
-    pdf_success_count = sum(1 for p in products if p.get("smpc_pdf_parsed") or p.get("pdf_parsed"))
-    pdf_total_count = len([p for p in products if p.get("smpc_pdf_url") or p.get("pdf_url")])
-    
-    if pdf_success_count == 0 and pdf_total_count > 0:
-        md += "1. **PDF解析失败**：建议手动下载SmPC PDF并查阅PK参数\n"
+    pdf_records = [p for p in products if p.get("smpc_pdf_url") or p.get("pdf_url")
+                   or p.get("smpc_pdf_path") or p.get("pdf_path")
+                   or p.get("smpc_pdf_parsed") or p.get("pdf_parsed")]
+    pdf_success_count = sum(1 for p in pdf_records if p.get("smpc_pdf_parsed") or p.get("pdf_parsed"))
+    pdf_total_count = len(pdf_records)
+
+    if pdf_total_count == 0:
+        md += "1. 未提供PDF取得/解析记录；需取得对应SmPC原文后核对，不能记为全部解析成功\n"
+        md += "2. PK提取、研究条件及专业复核分别留待关闭\n"
+    elif pdf_success_count == 0:
+        md += f"1. 所列PDF未见成功解析记录（0/{pdf_total_count}）；核对下载与解析状态并查阅原文\n"
         md += "2. 访问EMA官网获取完整产品信息\n"
     elif pdf_success_count < pdf_total_count:
         md += f"1. **部分PDF解析成功**（{pdf_success_count}/{pdf_total_count}）：建议检查未成功解析的PDF\n"
         md += "2. 对比不同产品的PK参数差异\n"
     else:
-        md += "1. ✅ 所有PDF已成功解析，PK参数已提取\n"
-        md += "2. 建议与FDA Label数据进行交叉验证\n"
+        md += f"1. 所列{pdf_total_count}份PDF记录声明已解析；不证明全文完整或PK参数均已提取\n"
+        md += "2. 逐参数核对定位、研究条件及产品适用性后再作跨源比较\n"
     
     md += f"""
 ---
@@ -2392,14 +2438,12 @@ def _build_combination_prompt(drug_name: str, raw_data: dict, parsed_data: dict)
     er_note = ""
     tmax_highlight = "见下文"
     if is_er:
-        er_note = f"""**⚠️ 本品为{er_type}剂型，请特别关注以下缓释特性：**
-- **tmax（达峰时间）显著延迟**：相比普通片剂，缓释制剂的tmax通常延长2-4倍
-- **Cmax（峰浓度）降低**：缓释导致血药浓度峰值降低，波动减小
-- **血药浓度平稳**：维持更长时间的稳态浓度
-- **BE研究特殊考虑**：需验证缓释特性，可能需要多次采血点"""
-        tmax_highlight = "⚠️ 延迟吸收（缓释特性）"
+        er_note = f"""**名称提示可能为{er_type}剂型；真实释放特征仍须核对产品原文。**
+- tmax、Cmax及浓度波动必须绑定本品制剂、剂量、餐态和具体研究；缺资料时不预设变化方向或倍数。
+- 采血及BE设计依据目标地区适用指南、产品特定要求和实际PK证据确定，不由名称标记自动推定。"""
+        tmax_highlight = "名称提示缓控释；吸收特征待本品证据核实"
     else:
-        er_note = "本品为常规释放剂型"
+        er_note = "当前名称未命中缓控释标记；释放特征待核实，不能据此确认为常规释放剂型。"
     
     ema_products = ema_raw.get("products", []) if isinstance(ema_raw, dict) else []
     ema_info_lines = []
@@ -2427,8 +2471,7 @@ def _build_combination_prompt(drug_name: str, raw_data: dict, parsed_data: dict)
     pubmed_str = f"共 {len(articles)} 篇文献" if articles else "未找到"
     
     ich_status = ich_m13a.get("status", "未知") if isinstance(ich_m13a, dict) else "未知"
-    ich_low_risk = ich_m13a.get("is_low_risk", None) if isinstance(ich_m13a, dict) else None
-    ich_risk_disp = "✅ 低风险（可能适用BCS I类豁免）" if ich_low_risk else ("🔴 非低风险" if ich_low_risk is False else "⚠️ 未知")
+    ich_risk_disp = _ich_product_assessment_notice(ich_m13a)
     ich_str = f"{ich_status} | 低风险评估: {ich_risk_disp}"
     
     components_info = f"""- **组分A**: {component_a}
@@ -2491,7 +2534,9 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     _raw_fda = _get_source_data(raw_data, "fda_drugs") if isinstance(raw_data, dict) else {}
     _par_fda = parsed_data.get("fda_label", {})
     fda = dict(_raw_fda)
-    fda.update({k: v for k, v in _par_fda.items() if v})
+    # Parsed content must never overwrite the retrieval result and its coverage.
+    fda.update({k: v for k, v in _par_fda.items()
+                if v and k not in ('status', 'coverage', 'query_context')})
     if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
         fda["pk_parsed"] = _par_fda["pk_parsed"]
     
@@ -2588,20 +2633,17 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 | PSG链接 | 本次未取得PSG |
 """
 
-    ich_low_risk = ich13.get("is_low_risk", None) if isinstance(ich13, dict) else None
     ich_note = ich13.get("note", "") if isinstance(ich13, dict) else ""
-    ich_risk_disp = "✅ 低风险（可能适用BCS I类豁免）" if ich_low_risk else (
-        "🔴 非低风险（需完整BE研究）" if ich_low_risk is False else "⚠️ 状态未知"
-    )
+    ich_risk_disp = _ich_product_assessment_notice(ich13)
 
     md += f"""
-### 1.3 ICH M13A 低风险豁免评估
+### 1.3 ICH M13A资料与品种适用性缺口
 
 | 项目 | 结果 |
 |------|------|
-| 是否低风险 | {ich_risk_disp} |
-| BCS分类 | {ich13.get('bcs_class', '未知') if isinstance(ich13, dict) else '未知'} |
-| 置信度 | {ich13.get('confidence', '未知') if isinstance(ich13, dict) else '未知'} |
+| 品种适用性 | {ich_risk_disp} |
+| 来源BCS字段（待核） | {ich13.get('bcs_class', '未知') if isinstance(ich13, dict) else '未知'} |
+| 来源置信度字段（不代表专业审阅） | {ich13.get('confidence', '未知') if isinstance(ich13, dict) else '未知'} |
 | 说明 | {ich_note if ich_note else '无'} |
 
 ### 1.4 参比制剂信息
@@ -2624,7 +2666,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 
 {pk_table}
 
-> BE 等效性区间：Cmax 和 AUC 的 90% 置信区间应在 **80.00%-125.00%** 范围内。
+{BE_EVALUATION_NOTICE}
 
 ---
 
@@ -2632,7 +2674,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 
 **数据来源**：FDA Label、EMA SmPC、PMDA IF
 
-{'### ⚠️ 缓释/控释特性说明\n\n' + ('> **本品为' + er_type + '剂型，具有以下PK特点：**\n>\n> - **tmax延迟**：达峰时间较普通片剂显著延长\n> - **Cmax降低**：峰浓度降低，血药浓度波动减小\n> - **作用持久**：维持更长稳态浓度\n> - **BE研究注意**：需验证缓释特性，建议增加采样点\n\n' if is_er else '')}
+{'### 缓控释名称线索及证据缺口\n\n> 名称提示可能为' + er_type + '剂型；释放特征、tmax/Cmax变化与采血设计须按本品原文及适用指南核实，不预设变化方向或倍数。\n\n' if is_er else '> 当前名称未命中缓控释标记；释放特征待核实，不能据此确认为常规释放剂型。'}
 
 {pk_table}
 

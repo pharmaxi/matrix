@@ -9,6 +9,7 @@
 <main>
 <p class="notice"><strong>这是复核意见工作页，不是正式放行页。</strong>只比较目录字段，不自动比较正文或确认修订要求。导出意见不会更新文献库，不会替代人工授权。</p>
 <section class="panel"><h2>本批更新</h2><p id="batch"></p><p id="counts"></p><p id="binding" class="meta"></p><p id="summary"></p>
+<p id="inherited-review-warning" class="notice" hidden></p>
 <details><summary>第一次使用与质量边界</summary><p>先检查题名、原文件名、语言、版本、来源和日期依据，再回看原件。版本关系是待核候选，字段不同不等于监管要求已改变。</p><p>每项可以选择建议纳入、要求补充或更正、暂缓判断、建议不纳入。建议纳入必须填写关联文件编号、原文位置和核对说明；程序只检查填报形式，不判断依据是否真实充分。</p><p>意见保存在导出的JSON中，交资料管理员核验并登记。关闭页面前请导出；本页不自动保存。姓名与角色是自述信息，未做身份认证或电子签名。</p></details></section>
 <section class="panel"><h2>本次意见填写人</h2><div class="controls">
 <label>姓名或内部标识<input id="reviewer" maxlength="150" placeholder="请填写，不要填患者或受试者信息"></label>
@@ -40,7 +41,8 @@ function update(){let filled=0,visible=0;const q=$('query').value.toLocaleLowerC
 $('batch').textContent='更新批次：'+P.update_id;
 $('counts').textContent='文件记录 '+P.counts.before_files+' → '+P.counts.after_files+'；新增文件 '+P.counts.added_files+'；新增来源 '+P.counts.added_sources+'；候选版本关系 '+P.counts.relations+'。旧记录修改 / 删除：0 / 0。';
 $('binding').textContent='复核包：'+P.package_sha256+'；当前意见历史：'+L.ledger_sha256;
-$('summary').textContent='既有历史：'+D.summary.total_history_events+' 条；未复核 '+D.summary.unreviewed_subjects.length+' 项；阻塞 '+D.summary.blocking_subjects.length+' 项；有分歧 '+D.summary.conflicting_subjects.length+' 项。任何结果均不自动放行。';
+$('summary').textContent='本批次意见历史：'+D.summary.total_history_events+' 条；本批次未复核 '+D.summary.unreviewed_subjects.length+' 项；本批次阻塞 '+D.summary.blocking_subjects.length+' 项；本批次有分歧 '+D.summary.conflicting_subjects.length+' 项。上述数字不代表整库复核状态。';
+const inheritedReviews=P.inherited_limits.prior_update_reviews||[];if(inheritedReviews.length){$('inherited-review-warning').hidden=false;$('inherited-review-warning').textContent='基线另含 '+inheritedReviews.length+' 个既往更新批次：'+inheritedReviews.map(x=>x.update_id).join('、')+'。旧复核记录未随本包取得，状态未知 / 待核；本批次即使零阻塞，也不能认定整库未关闭意见为零。';}
 for(const s of P.subjects){const a=el('article',undefined,'panel');a.dataset.subject=s.subject_id;a.append(el('h2',s.title),el('p',s.subject_id,'meta'),el('p',s.kind==='file'?'新增文件：检查身份、原件、版本和获取层级':s.kind==='source'?'新增来源：确认机构与来源身份，不能仅看网站名称':'版本关系待核：下方只列登记字段差异，未做正文逐条比较','notice'));for(const [k,v] of Object.entries(s.data))a.append(detail({record:'登记字段',source:'关联来源',dates:'日期与依据',relation:'待核版本关系',old_record:'旧版记录（保留）',new_record:'新版候选记录',metadata_changes:'字段差异（不是正文修订比较）',body_comparison:'正文比对状态（本轮未执行）',change:'记录变化类型',content_reused:'原件是否复用既有内容'}[k]||k,v));
 const record=s.data.record||s.data.new_record;a.append(safeSource(record.source_url||record.url));a.append(el('p','原件请从受控候选库按文件ID/校验值定位；本页不携带或改写原件。','meta'));
 const d=field(a,'本次处理建议','select');option(d,'','未填写 / 不提交本项');for(const [v,t] of Object.entries(D.actions))option(d,v,t);
@@ -50,7 +52,7 @@ const loc=field(a,'原文位置（例如PDF物理页、章节、Word正文块；
 const note=field(a,'依据核对说明');note.maxLength=2000;
 const replacement=el('label'),check=el('input');check.type='checkbox';replacement.append(check,document.createTextNode(''));replacement.hidden=true;a.append(replacement);
 forms.set(s.subject_id,{subject:s,article:a,decision:d,rationale,evidenceFile:ef,locator:loc,note,replace:check,replaceLabel:replacement});$('subjects').append(a);}
-for(const [k,v] of Object.entries(P.inherited_limits))$('limits').append(detail(k,v));
+for(const [k,v] of Object.entries(P.inherited_limits))$('limits').append(detail({prior_update_reviews:'既往更新复核记录缺口（待取得核对）',unclosed_items:'既有未关闭事项',retrieval_attempts:'历史获取记录',chinese_audit:'中文核验登记'}[k]||k,v));
 for(const e of L.events)$('history').append(detail('记录 '+e.sequence+' · '+e.reviewer.name+' · '+D.actions[e.proposal.decision],e));if(!L.events.length)$('history').append(el('p','尚无已登记意见。'));
 for(const id of ['reviewer','role','actor-kind','query','type'])$(id).addEventListener('input',update);
 $('subjects').addEventListener('input',()=>{dirty=true;update();});

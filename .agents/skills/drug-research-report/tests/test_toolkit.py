@@ -43,6 +43,33 @@ class ToolkitTests(unittest.TestCase):
         d=example();d['claims'][0].update(critical=True,conditions={'population':'synthetic'});d['sources'][0]['access_level']='abstract';self.assertTrue(t.validate(d)[0])
     def test_critical_conditions_required(self):
         d=example();d['claims'][0]['critical']=True;self.assertTrue(t.validate(d)[0])
+    def test_conditions_must_be_object(self):
+        d=example();d['claims'][0]['conditions']='not a structured condition'
+        self.assertIn('研究/适用条件必须为对象:C1',t.validate(d)[0])
+    def test_render_preserves_declared_conditions_in_prose_and_table(self):
+        d=example()
+        conditions={'formulation':'SYNTHETIC sustained release capsule','dose':'80 mg',
+                    'food':'fed','population':'SYNTHETIC renal impairment',
+                    'statistic':'geometric mean','analyte':'SYNTHETIC metabolite',
+                    'unmapped_condition':{'original_value':'not reported'},'dispersion':None}
+        d['claims'][0].update(critical=True,conditions=conditions)
+        d['sections'][0]['tables']=[{'headers':['PK condition test'],
+                                     'rows':[[{'claim_id':'C1'}]]}]
+        before=copy.deepcopy(d)
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/'conditions.docx';t.render(d,p)
+            with zipfile.ZipFile(p) as z:doc=z.read('word/document.xml').decode()
+            md=p.with_suffix('.md').read_text(encoding='utf-8')
+            for value in ('SYNTHETIC sustained release capsule','80 mg','fed',
+                          'SYNTHETIC renal impairment','geometric mean','SYNTHETIC metabolite',
+                          'unmapped_condition','not reported','离散度：null'):
+                self.assertEqual(doc.count(value),2)
+                self.assertEqual(md.count(value),2)
+        self.assertEqual(d,before)
+    def test_conditions_do_not_invent_absent_fields(self):
+        displayed=t.condition_text({'population':'synthetic only'})
+        self.assertIn('人群：synthetic only',displayed)
+        self.assertNotIn('剂量',displayed);self.assertNotIn('餐态',displayed)
     def test_all_six_coverage_required(self):
         d=example();del d['coverage']['PMDA'];self.assertTrue(t.validate(d)[0])
     def test_access_failure_preserves_warning(self):

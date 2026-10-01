@@ -14,7 +14,7 @@ import shutil
 import sys
 import tempfile
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote, urlsplit
 
 REPO = Path(__file__).resolve().parents[1]
@@ -112,7 +112,7 @@ def render_navigation(root: Path, *, verify_assets: bool = True) -> dict[str, st
                                   ("regions.md", "按发布地区查阅", "publishing_jurisdiction")]:
         groups = defaultdict(list)
         for row in rows:
-            value = (str(Path(original_library_path(row.get(key)) or ".").parent)
+            value = (str(PurePosixPath(original_library_path(row.get(key)) or ".").parent)
                      if key == "original_relative_path" else row.get(key, "未登记"))
             groups[value].append(row)
         lines = head(label)
