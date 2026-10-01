@@ -1,5 +1,7 @@
 # Matrix 药品调研架构与迁移边界
 
+2026-10-01阶段一实施补充：应用现支持显式`evidence_bundle`经原assemble/validate及共享toolkit渲染交接到十四章草稿；报告路由实际挂载，CSRF、签名及整包保留/过期回收分别测试。本次应用本地预查另存完整快照，不覆盖受控包已有local_context。普通药名任务仍不自动产生受控证据，raw/parsed机器翻译审计也不代表正文/原文件专业中译。此补充不将下述历史迁移结果扩为五地查全或专业/Office验收；当前完成标准见[MATRIX_COMPLETION_PLAN](MATRIX_COMPLETION_PLAN_20261001.md)。
+
 日期：2026-09-28。候选版本：`drug-research-report 0.1.2-matrix-candidate`。
 Matrix为本能力后续维护的权威仓库；上游PR保留迁移历史，不并行维护另一套活动规则。
 

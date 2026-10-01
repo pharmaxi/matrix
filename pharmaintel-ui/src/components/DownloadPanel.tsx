@@ -135,7 +135,7 @@ function DownloadButton({
   disabled: boolean;
   onDownloadStart?: (type: string) => void;
   onDownloadComplete?: (type: string) => void;
-  onError?: (error: Error) => void;
+  onError?: (error: Error, type: DownloadType) => void;
 }) {
   if ("isDivider" in option) {
     return <div className="my-1 h-px bg-border" />;
@@ -189,7 +189,7 @@ function DownloadButton({
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       console.error(`Download failed (${option.label}):`, error);
-      onError?.(error);
+      onError?.(error, typeId);
     }
   };
 
@@ -295,7 +295,8 @@ export default function DownloadPanel({
     }, 2500);
   }, [onDownloadComplete]);
 
-  const handleError = useCallback((error: Error) => {
+  const handleError = useCallback((error: Error, type: DownloadType) => {
+    setDownloadStates(prev => ({ ...prev, [type]: { type, status: "error" } }));
     onError?.(error);
   }, [onError]);
 

@@ -221,7 +221,13 @@ export default function DosageFormDropdown({ value, onChange, onClear }: DosageF
             type="text"
             value={customInput}
             onChange={(e) => setCustomInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleCustomSubmit()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.stopPropagation();
+                handleCustomSubmit();
+              }
+            }}
             placeholder="例如：缓释微丸"
             className="flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-slate-600 
                      rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500

@@ -1,8 +1,8 @@
 # PharmaIntel Frontend Dockerfile
 # Multi-stage build for optimized production image
-# Build: docker build --build-arg NODE_VERSION=18 -t pharmaintel-frontend:prod .
+# Build: docker build --build-arg NODE_VERSION=24 -t pharmaintel-frontend:prod .
 
-ARG NODE_VERSION=18
+ARG NODE_VERSION=24
 
 # Stage 1: Build React application
 FROM node:${NODE_VERSION}-alpine as builder
@@ -11,18 +11,18 @@ WORKDIR /app
 
 ARG NPM_REGISTRY=https://registry.npmjs.org
 
-RUN npm install -g pnpm
+RUN npm install -g pnpm@11.25.0
 
 RUN pnpm config set registry ${NPM_REGISTRY}
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 
 RUN pnpm install --frozen-lockfile
 
 COPY . .
 
-ARG VITE_API_BASE_URL=/api
-ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL}
 
 RUN pnpm build
 

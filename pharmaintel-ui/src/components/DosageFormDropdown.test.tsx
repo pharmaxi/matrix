@@ -34,7 +34,7 @@ describe('DosageFormDropdown', () => {
     )
 
     expect(screen.getByText('片剂')).toBeInTheDocument()
-    expect(screen.getByText('Tablet')).toBeInTheDocument()
+    expect(screen.getByText('(Tablet)')).toBeInTheDocument()
   })
 
   it('opens dropdown when clicked', async () => {
@@ -122,6 +122,11 @@ describe('DosageFormDropdown', () => {
       fireEvent.click(oralSolidCategory!)
     })
 
+    expect(screen.queryByText('片剂')).not.toBeInTheDocument()
+    await act(async () => {
+      fireEvent.click(oralSolidCategory!)
+    })
+
     await waitFor(() => {
       expect(screen.getByText('片剂')).toBeInTheDocument()
       expect(screen.getByText('胶囊剂')).toBeInTheDocument()
@@ -145,12 +150,6 @@ describe('DosageFormDropdown', () => {
 
     await waitFor(() => {
       expect(screen.getByText('口服固体制剂')).toBeInTheDocument()
-    })
-
-    const oralSolidCategory = screen.getByText('口服固体制剂').closest('button')
-    
-    await act(async () => {
-      fireEvent.click(oralSolidCategory!)
     })
 
     await waitFor(() => {
@@ -316,6 +315,8 @@ describe('DosageFormDropdown', () => {
     
     await act(async () => {
       fireEvent.change(customInput, { target: { value: '自定义剂型' } })
+    })
+    await act(async () => {
       fireEvent.keyDown(customInput, { key: 'Enter' })
     })
 
@@ -366,9 +367,7 @@ describe('DosageFormDropdown', () => {
       />
     )
 
-    const clearButtons = screen.getAllByRole('button')
-    const clearButton = clearButtons.find(btn => btn.querySelector('svg'))
-    expect(clearButton).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '清除剂型选择' })).toBeInTheDocument()
   })
 
   it('calls onClear when clear button is clicked', async () => {
@@ -382,18 +381,11 @@ describe('DosageFormDropdown', () => {
       />
     )
 
-    const buttons = screen.getAllByRole('button')
-    const clearButton = buttons.find(btn => {
-      const svg = btn.querySelector('svg')
-      return svg && btn !== buttons[0]
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: '清除剂型选择' }))
     })
-    
-    if (clearButton) {
-      await act(async () => {
-        fireEvent.click(clearButton)
-      })
-      expect(mockOnClear).toHaveBeenCalled()
-    }
+    expect(mockOnClear).toHaveBeenCalledTimes(1)
+    expect(mockOnChange).not.toHaveBeenCalled()
   })
 
   it('toggles dropdown open/close on button click', async () => {
@@ -441,12 +433,6 @@ describe('DosageFormDropdown', () => {
       expect(screen.getByText('口服固体制剂')).toBeInTheDocument()
     })
 
-    const oralSolidCategory = screen.getByText('口服固体制剂').closest('button')
-    
-    await act(async () => {
-      fireEvent.click(oralSolidCategory!)
-    })
-
     await waitFor(() => {
       expect(screen.getByText('普通口服片剂')).toBeInTheDocument()
     })
@@ -472,14 +458,8 @@ describe('DosageFormDropdown', () => {
       expect(screen.getByText('口服固体制剂')).toBeInTheDocument()
     })
 
-    const oralSolidCategory = screen.getByText('口服固体制剂').closest('button')
-    
-    await act(async () => {
-      fireEvent.click(oralSolidCategory!)
-    })
-
     await waitFor(() => {
-      const tabletButton = screen.getByText('片剂').closest('button')
+      const tabletButton = screen.getByRole('button', { name: '片剂 Tablet 普通口服片剂' })
       expect(tabletButton).toHaveClass('bg-blue-600')
     })
   })

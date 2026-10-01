@@ -115,8 +115,8 @@ services:
       context: ./pharmaintel-ui
       dockerfile: Dockerfile
       args:
-        NODE_VERSION: "18"
-        VITE_API_BASE_URL: /api
+        NODE_VERSION: "24"
+        VITE_API_URL: ""
     image: pharmaintel-frontend:${VERSION:-latest}
     container_name: pharmaintel-frontend
     hostname: frontend

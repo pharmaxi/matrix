@@ -26,6 +26,7 @@
 缺页码、来源访问日期、来源获取层级或审阅状态时拒绝组装，不填“已核实”、假日期、
 假哈希或默认适用性。尚不满足契约的目录/片段继续留在local_context附件。
 空 `sources/evidence` 列表可生成明确缺证的骨架，不能生成药物事实。
+若identity显式给出`drug`，必须与顶层drug一致；INN、别名、活性部分和盐型应分别记录，不自动合并矛盾身份。
 
 输入顶层未知字段会报错，避免无提示地丢失原文或审计附件。
 应用原始payload、自由Markdown、PubMed原始候选列表不是这个输入契约；
@@ -45,6 +46,7 @@
 目录metadata不能作为目标的直接支持，即使critical为false。
 来源或证据显式为metadata_only、abstract_only、extracted_text_snippet时，不能同时宣称fulltext。
 abstract_only不能借webpage层级绕过关键主张的摘要限制。程序只检查这些声明的组合，
+显式extracted_text_snippet同样不能成为关键直接支持，即使外层access_level写webpage。
 不核实声明本身是否真实；专业支持性/适用性责任仍属于原阅读与审核流程。
 
 所有输出固定为 `kind=draft`。`assembly.section_assignment/input_status` 记录原路由和状态。
@@ -84,11 +86,12 @@ JSON使用排他创建；render要求.docx且同时排他保护Word和同名Mark
 
 | 模块 | 责任 |
 |---|---|
-| `llm_integration` | 应用报告生成入口，保留原文、翻译审计及资料库附录；本次不自动把其自由文本转换为结构化证据 |
+| `llm_integration` | 应用报告生成入口；可选显式evidence_bundle调用原组装，不自动把自由文本转换为结构化证据；保留应用翻译审计及其范围 |
+| `evidence_report_bridge` / `routes.reports` | 显式已有证据交接及本任务Word/MD/JSON/双语/候选附件ZIP；不读取输入local_file，不自动中译或审签受控正文 |
 | `reference_library` | 唯一本地目录、原件校验和页级检索实现；组装层不重新查询或建索引 |
 | `matrix_context.py` | 生成本地候选交接包和未执行的在线计划；不形成专业主张 |
 | `drug-research-zh` / `translation_quality.py` | 翻译规则与双语审计；组装层原样接收已有文字，不推定翻译完成 |
 | `assemble_report.py` | 复制证据、按显式section归位、保留状态/缺口、调用既有validate |
 | `toolkit.py` | 报告结构校验与唯一Word/Markdown导出；不自动验证医学真实性 |
 
-本增量不接管应用入口，不实现自由文本抽取、全文取得、科学审签、自动BE建议或自动部署。
+应用新增的可选受控交接仍遵循本契约，未提供或无效输入不得描述为贯通成功。它不实现自由文本抽取、全文取得、科学审签、自动BE建议或自动部署。普通药名任务尚不自动生成受控证据包；真药试点须继续完成上游来源阅读、主张支持、产品适用性和正文中译审阅。

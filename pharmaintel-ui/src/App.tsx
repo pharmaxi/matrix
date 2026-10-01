@@ -68,6 +68,7 @@ function AppContent() {
 
   const [selectedDosageForm, setSelectedDosageForm] = useState<DosageForm | null>(null);
   const [selectedSpec, setSelectedSpec] = useState<SpecificationOption | null>(null);
+  const [specificationInput, setSpecificationInput] = useState("");
   const [queryStartTime, setQueryStartTime] = useState<number | null>(null);
   const [dataSourceStatuses, setDataSourceStatuses] = useState<Array<{
     id: string; name: string; icon?: string;
@@ -132,26 +133,6 @@ function AppContent() {
       if (elapsedRef.current) clearInterval(elapsedRef.current);
     };
   }, [stage, queryStartTime]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && stage === "submit" && !showHistory) {
-        e.preventDefault();
-        handleSubmit();
-      }
-      if (e.key === "Escape") {
-        if (showHistory) setShowHistory(false);
-        else if (stage === "progress") handleCancel();
-        else if (stage === "result") handleReset();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === "d" && stage === "result") {
-        e.preventDefault();
-        handleQuickDownload("standard");
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stage, showHistory, selectedDrug, selectedDosageForm, selectedDatasources.length, task?.result?.task_id]);
 
   const handleRetryDatasources = useCallback(async () => {
     setDsLoadError(null);
@@ -249,7 +230,7 @@ function AppContent() {
     console.log("[Query] 提交查询:", {
       drug_name: selectedDrug?.nameEn,
       dosage_form: selectedDosageForm?.name,
-      specification: selectedSpec ? `${selectedSpec.specZh} (${selectedSpec.specEn})` : undefined,
+      specification: selectedSpec?.specZh || specificationInput || undefined,
       selected_datasources: selectedDatasources,
       source_count: selectedDatasources?.length,
     });
@@ -270,7 +251,10 @@ function AppContent() {
     if (pollRef.current) clearInterval(pollRef.current);
 
     try {
-      const { task_id } = await submitQuery(selectedDrug!.nameEn, selectedDatasources, selectedDrug!.nameZh);
+      const { task_id } = await submitQuery(selectedDrug!.nameEn, selectedDatasources, selectedDrug!.nameZh, {
+        dosage_form: selectedDosageForm?.name,
+        specification: selectedSpec?.specZh || specificationInput || undefined,
+      });
       setTaskId(task_id);
       setStage("progress");
       setLoadingStage('querying');  // 切换到查询阶段
@@ -281,7 +265,7 @@ function AppContent() {
       setLoading(false);
       setShowGlobalLoading(false);  // 隐藏Loading
     }
-  }, [selectedDrug, selectedDosageForm, selectedSpec, selectedDatasources, availableDatasources, validateForm]);
+  }, [selectedDrug, selectedDosageForm, selectedSpec, specificationInput, selectedDatasources, availableDatasources, validateForm]);
 
   const handleCancel = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -295,6 +279,7 @@ function AppContent() {
     setSelectedDrug(null);
     setSelectedDosageForm(null);
     setSelectedSpec(null);
+    setSpecificationInput("");
     setTask(null);
     setTaskId(null);
     setLoading(false);
@@ -323,9 +308,33 @@ function AppContent() {
     }
   }, [task?.result]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (e.key === "Enter" && stage === "submit" && !showHistory) {
+        // A focused button already performs its own native Enter action.
+        if (e.target instanceof HTMLElement && e.target.closest('button')) return;
+        e.preventDefault();
+        handleSubmit();
+      }
+      if (e.key === "Escape") {
+        if (showHistory) setShowHistory(false);
+        else if (stage === "progress") handleCancel();
+        else if (stage === "result") handleReset();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "d" && stage === "result") {
+        e.preventDefault();
+        handleQuickDownload("standard");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stage, showHistory, handleSubmit, handleCancel, handleReset, handleQuickDownload]);
+
   const handleDrugSelect = (drug: DrugMapping) => {
     setSelectedDrug(drug);
     setSelectedSpec(null);
+    setSpecificationInput("");
     if (formErrors.drugName) {
       setFormErrors(prev => ({ ...prev, drugName: undefined }));
     }
@@ -333,6 +342,8 @@ function AppContent() {
 
   const handleDosageFormDetected = useCallback((result: DosageFormMatchResult) => {
     setSelectedDosageForm(result.dosageForm);
+    setSelectedSpec(null);
+    setSpecificationInput("");
     if (formErrors.dosageForm) {
       setFormErrors(prev => ({ ...prev, dosageForm: undefined }));
     }
@@ -611,6 +622,7 @@ function AppContent() {
                         if (drug) {
                           setSelectedDrug(drug as DrugMapping);
                           setSelectedSpec(null);
+                          setSpecificationInput("");
                           if (formErrors.drugName) setFormErrors(prev => ({ ...prev, drugName: undefined }));
                         }
                       }}
@@ -653,9 +665,15 @@ function AppContent() {
                         value={selectedDosageForm}
                         onChange={(df) => {
                           setSelectedDosageForm(df);
+                          setSelectedSpec(null);
+                          setSpecificationInput("");
                           if (formErrors.dosageForm) setFormErrors(prev => ({ ...prev, dosageForm: undefined }));
                         }}
-                        onClear={() => setSelectedDosageForm(null)}
+                        onClear={() => {
+                          setSelectedDosageForm(null);
+                          setSelectedSpec(null);
+                          setSpecificationInput("");
+                        }}
                       />
                       {formErrors.dosageForm && (
                         <p className="text-xs text-destructive mt-1.5 flex items-center gap-1 animate-scaleIn">
@@ -674,8 +692,11 @@ function AppContent() {
                       <SpecificationRecommender
                         drug={selectedDrug}
                         dosageForm={selectedDosageForm?.code || ''}
-                        value={selectedSpec ? `${selectedSpec.specZh} (${selectedSpec.specEn})` : ""}
-                        onChange={(value, spec) => setSelectedSpec(spec)}
+                        value={selectedSpec ? `${selectedSpec.specZh} (${selectedSpec.specEn})` : specificationInput}
+                        onChange={(value, spec) => {
+                          setSpecificationInput(value);
+                          setSelectedSpec(spec);
+                        }}
                       />
                     </div>
                   </div>

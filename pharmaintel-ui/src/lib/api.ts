@@ -3,10 +3,10 @@
  * 用于前端与 FastAPI 后端通信
  */
 
-// 生产环境使用完整 URL，开发环境使用相对路径
-export const API_BASE = import.meta.env.PROD 
-  ? "http://localhost:18765" 
-  : (import.meta.env.VITE_API_URL || "");
+// VITE_API_URL is the backend origin, not an /api prefix: several endpoints
+// already contain /api, while query, tasks, health and library are root paths.
+// Empty defaults to the same origin through Vite/Nginx in every build mode.
+export const API_BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
 /** 数据源状态类型 */
 export type DataSourceStatusType = "pending" | "running" | "success" | "error" | "not_found";
@@ -179,7 +179,12 @@ export interface SystemConfig {
 }
 
 // 基础查询 API
-export async function submitQuery(drugName: string, selectedDatasources?: string[], drugNameCn?: string): Promise<{ task_id: string }> {
+export interface QueryConditions {
+  dosage_form?: string;
+  specification?: string;
+}
+
+export async function submitQuery(drugName: string, selectedDatasources?: string[], drugNameCn?: string, conditions?: QueryConditions): Promise<{ task_id: string }> {
   const body: Record<string, unknown> = { drug_name: drugName, sources: {} };
   if (drugNameCn) {
     body.drug_name_cn = drugNameCn;
@@ -187,6 +192,8 @@ export async function submitQuery(drugName: string, selectedDatasources?: string
   if (selectedDatasources && selectedDatasources.length > 0) {
     body.selected_datasources = selectedDatasources;
   }
+  if (conditions?.dosage_form !== undefined) body.dosage_form = conditions.dosage_form;
+  if (conditions?.specification !== undefined) body.specification = conditions.specification;
   const res = await fetch(`${API_BASE}/query`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
