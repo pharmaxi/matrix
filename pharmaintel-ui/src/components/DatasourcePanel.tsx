@@ -2,6 +2,7 @@ import { memo } from "react";
 import ReferenceDrugTable from "./ReferenceDrugTable";
 import MarkdownTableRenderer from "./MarkdownTableRenderer";
 import DataRow from "./DataRow";
+import { retrievalStatus } from "../lib/sourceProgress";
 
 function formatDataForDisplay(data: any): string {
   if (data === null || data === undefined) {
@@ -44,14 +45,16 @@ const DatasourcePanel = memo(({
   isExpanded: boolean;
   onToggle: () => void;
 }) => {
-  const isSuccess = status === "success";
-  const isError = status === "error";
-  const isNotFound = status === "not_found";
+  const displayStatus = data ? retrievalStatus({ ...data, status: data.status || status }) : status;
+  const isSuccess = displayStatus === "success";
+  const isPartial = displayStatus === "partial";
+  const isError = displayStatus === "error";
+  const isNotFound = displayStatus === "not_found";
   const isProblem = isError || isNotFound;
 
   const localFilePath = drugName ? `sources/${id}/${drugName}.json` : null;
 
-  const borderClass = isSuccess ? "border-l-success" : isProblem ? "border-l-destructive" : "border-l-muted-foreground/30";
+  const borderClass = isSuccess ? "border-l-success" : isPartial ? "border-l-warning" : isProblem ? "border-l-destructive" : "border-l-muted-foreground/30";
 
   return (
     <div className={`card overflow-hidden border-l-4 ${borderClass} transition-all duration-200`}>
@@ -63,6 +66,7 @@ const DatasourcePanel = memo(({
           <span className="text-lg" aria-hidden="true">{icon}</span>
           <span className="font-medium text-sm text-foreground">{name}</span>
           {isSuccess && <span className="badge badge-success">✓ 成功</span>}
+          {isPartial && <span className="badge badge-warning">⚠ 已结束 · 部分获取</span>}
           {isError && <span className="badge badge-danger">✗ 失败</span>}
           {isNotFound && <span className="badge badge-warning">∅ 无数据</span>}
           {duration !== undefined && (
@@ -119,7 +123,7 @@ const DatasourcePanel = memo(({
             </div>
           ) : isNotFound ? (
             <div className="mt-3 p-3 bg-warning/5 rounded text-sm text-warning">
-              该数据源未找到相关数据，可能药品未在该地区上市或数据尚未收录。
+              本次检索未找到相关数据；不能据此判断该地区是否批准上市。
             </div>
           ) : (
             <div className="mt-3 p-3 text-sm text-muted-foreground">暂无详细数据</div>

@@ -52,7 +52,7 @@ from sources import (
     fda_drugs, fda_guidance, ema, pmda, nmpa, cde, pubmed, ich_m13a
 )
 from parser import label_parser, review_parser, clinical_parser
-from llm_integration import generate_report, generate_dual_report
+from llm_integration import generate_report, generate_dual_report, _retrieval_state
 from report_generator import save_report
 from drug_form_spec import (
     DrugQueryValidator,
@@ -602,7 +602,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
                 result = await safe_server_query(source_name, query_fn, drug_name, semaphore, dosage_form=dosage_form, specification=specification)
 
             elapsed = time.time() - started_at
-            status = result.get('status', 'unknown') if isinstance(result, dict) else 'error'
+            status = _retrieval_state(result)
             raw_message = result.get('note', status) if isinstance(result, dict) else str(result)
 
             if status == 'success':
@@ -731,7 +731,8 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         step_elapsed = time.time() - step_start
         logger.info(f"[Pipeline-{task_id}] All datasources completed in {step_elapsed:.1f}s")
 
-        success_count = sum(1 for v in result_dict.values() if isinstance(v, dict) and v.get('status') == 'success')
+        result_states = [_retrieval_state(value) for value in result_dict.values()]
+        success_count = result_states.count('success')
         total_data_size = sum(len(json.dumps(v, default=str)) for v in result_dict.values() if isinstance(v, dict)) / 1024
         logger.info(f"[Pipeline-{task_id}] 📝 进入解析阶段 | 已收集数据源={success_count}/{len(enabled_datasources)} | 总数据量={total_data_size:.1f}KB")
 
@@ -842,7 +843,9 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
                 "file_paths": {ds_id_map.get(k, k): str(data_persistence.get_source_path(ds_id_map.get(k, k), drug_name, base_dir=persist_base)) for k in result_dict},
                 "total_datasources": len(enabled_datasources),
                 "success_count": success_count,
-                "error_count": len(result_dict) - success_count,
+                "partial_count": result_states.count('partial'),
+                "not_found_count": result_states.count('not_found'),
+                "error_count": sum(state not in {'success', 'partial', 'not_found'} for state in result_states),
                 "total_size_kb": round(total_data_size, 1),
                 "pipeline_duration_s": round(step_elapsed, 2),
             }
@@ -1057,6 +1060,7 @@ def _generate_readme(drug_name: str, data: dict, task: dict) -> str:
         'pmda': 'PMDA IF',
         'nmpa': 'NMPA',
         'pubmed': 'PubMed文献',
+        'health_canada': '加拿大DPD产品候选',
         'dailymed': 'DailyMed标签',
         'cde_consistency': 'CDE一致性评价'
     }
@@ -1079,6 +1083,7 @@ def _generate_readme(drug_name: str, data: dict, task: dict) -> str:
         'pmda': 'https://www.pmda.go.jp/',
         'nmpa': 'https://www.nmpa.gov.cn/',
         'pubmed': 'https://pubmed.ncbi.nlm.nih.gov/',
+        'health_canada': 'https://health-products.canada.ca/dpd-bdpp/',
         'dailymed': 'https://dailymed.nlm.nih.gov/dailymed/',
         'cde_consistency': 'https://www.cde.org.cn/'
     }
@@ -2270,14 +2275,14 @@ Kubernetes 存活探针端点。
             response["sources_progress"] = sources_progress
 
             total = len(sources_progress)
-            counts = {"pending": 0, "running": 0, "success": 0, "error": 0, "not_found": 0}
+            counts = {"pending": 0, "running": 0, "success": 0, "partial": 0, "error": 0, "not_found": 0}
 
             for source in sources_progress:
                 src_status = source.get("status", "pending")
                 if src_status in counts:
                     counts[src_status] += 1
 
-            completed = counts["success"] + counts["error"] + counts["not_found"]
+            completed = counts["success"] + counts["partial"] + counts["error"] + counts["not_found"]
             percentage = round((completed / total) * 100, 1) if total > 0 else 0
 
             running_count = counts["running"]
@@ -2289,6 +2294,7 @@ Kubernetes 存活探针端点。
                 "pending": counts["pending"],
                 "running": counts["running"],
                 "success": counts["success"],
+                "partial": counts["partial"],
                 "error": counts["error"],
                 "not_found": counts["not_found"],
                 "percentage": percentage,

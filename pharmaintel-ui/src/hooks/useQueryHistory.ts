@@ -5,9 +5,10 @@ export interface QueryHistoryItem {
   drug_name: string;
   dosage_form: string;
   task_id: string;
-  status: "DONE" | "ERROR" | "RUNNING";
+  status: "DONE" | "PARTIAL" | "ERROR" | "RUNNING";
   created_at: string;
   summary?: string;
+  source_statuses?: Array<{ id: string; status: string }>;
 }
 
 const STORAGE_KEY = "pharmaintel_query_history";

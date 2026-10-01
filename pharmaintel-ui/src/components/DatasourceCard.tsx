@@ -23,6 +23,7 @@ const STATUS_CONFIG: Record<DataSourceStatusType, { icon: string; label: string 
   pending: { icon: "⏳", label: "等待中" },
   running: { icon: "🔄", label: "查询中" },
   success: { icon: "✅", label: "成功" },
+  partial: { icon: "⚠️", label: "已结束 · 部分获取" },
   error: { icon: "❌", label: "失败" },
   not_found: { icon: "🔍", label: "无数据" },
 };
@@ -151,6 +152,7 @@ function DatasourceCard({
           <span className={`datasource-card-status-icon ${status}`} aria-hidden="true">
             {statusConfig.icon}
           </span>
+          {status === "partial" && <span className="text-xs">已结束 · 部分获取</span>}
           {status === "running" && progress !== undefined && (
             <span className="datasource-card-progress-text">{progress}%</span>
           )}
@@ -164,7 +166,7 @@ function DatasourceCard({
           <span className="datasource-card-duration">({duration.toFixed(1)}s)</span>
         )}
 
-        {dataCount !== undefined && status === "success" && (
+        {dataCount !== undefined && (status === "success" || status === "partial") && (
           <p className="datasource-card-count">返回 {dataCount} 条记录</p>
         )}
 

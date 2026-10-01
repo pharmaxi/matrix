@@ -272,6 +272,15 @@ async def exercise():
         assert (root/'README.md').is_file()
         assert main.run_query_pipeline.await_count==0
         assert llm._translate_evidence_batch.await_count==0
+        # A finished partial source must count as finished without a green-success promotion.
+        server.tasks['synthetic-stage2-partial'] = {'status':'DONE', 'drug_name':'SYNTHETIC',
+            'sources_progress':[{'id':'health_canada','status':'partial'}, {'id':'pubmed','status':'success'}]}
+        await asyncio.sleep(1.1)
+        response = await client.get('/tasks/synthetic-stage2-partial')
+        assert response.status_code==200, response.text
+        summary = response.json()['progress_summary']
+        assert summary['partial']==1 and summary['success']==1 and summary['percentage']==100
+        assert summary['pending']==0 and summary['error']==0
     print('ASGI_CONTROLLED_HANDOFF_OK')
 asyncio.run(exercise())
 '''

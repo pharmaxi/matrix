@@ -1,6 +1,7 @@
 import { useMemo, memo } from "react";
 import type { DataSourceStatusType } from "../lib/api";
 import DatasourceCard from "./DatasourceCard";
+import { sourceStats } from "../lib/sourceProgress";
 import "./ProgressGrid.css";
 
 export interface ProgressGridSource {
@@ -26,10 +27,11 @@ interface ProgressGridProps {
 
 const STATUS_PRIORITY: Record<DataSourceStatusType, number> = {
   success: 1,
-  not_found: 2,
-  error: 3,
-  running: 4,
-  pending: 5,
+  partial: 2,
+  not_found: 3,
+  error: 4,
+  running: 5,
+  pending: 6,
 };
 
 export const DATASOURCE_NAMES: Record<string, string> = {
@@ -42,6 +44,7 @@ export const DATASOURCE_NAMES: Record<string, string> = {
   pmda: "PMDA",
   nmpa: "NMPA",
   pubmed: "PubMed",
+  health_canada: "Health Canada（产品候选）",
   dailymed: "DailyMed",
   cde_consistency: "CDE 一致性评价",
 };
@@ -56,6 +59,7 @@ export const DATASOURCE_REGIONS: Record<string, string> = {
   pmda: "JP",
   nmpa: "CN",
   pubmed: "Global",
+  health_canada: "CA",
   dailymed: "US",
   cde_consistency: "CN",
 };
@@ -70,6 +74,7 @@ export const DATASOURCE_ICONS: Record<string, React.ReactNode> = {
   pmda: "🇯🇵",
   nmpa: "🏥",
   pubmed: "📚",
+  health_canada: "🇨🇦",
   dailymed: "💊",
   cde_consistency: "✅",
 };
@@ -88,16 +93,7 @@ function ProgressGrid({
     });
   }, [sources]);
 
-  const stats = useMemo(() => {
-    const total = sources.length;
-    const completed = sources.filter(
-      s => s.status === "success" || s.status === "error" || s.status === "not_found"
-    ).length;
-    const success = sources.filter(s => s.status === "success").length;
-    const error = sources.filter(s => s.status === "error").length;
-    const running = sources.filter(s => s.status === "running").length;
-    return { total, completed, success, error, running };
-  }, [sources]);
+  const stats = useMemo(() => sourceStats(sources), [sources]);
 
   const percentage = stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
 
@@ -114,6 +110,7 @@ function ProgressGrid({
           <span className={`progress-grid-stat-item ${stats.success > 0 ? "stat-success" : ""}`}>
             ✓ {stats.success}
           </span>
+          {stats.partial > 0 && <span className="progress-grid-stat-item stat-partial">⚠ 部分获取 {stats.partial}</span>}
           <span className={`progress-grid-stat-item ${stats.error > 0 ? "stat-error" : ""}`}>
             ✗ {stats.error}
           </span>

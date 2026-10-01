@@ -57,15 +57,49 @@ def pipeline():
         "review_parser": SimpleNamespace(parse_fda_review=Mock()),
         "clinical_parser": SimpleNamespace(parse_cde_trials=Mock(return_value={"count": 1})),
     }
-    load_functions("main.py", {"prepare_source_query", "run_query_pipeline", "parse_and_summarize"}, ns)
+    load_functions("llm_integration.py", {"_retrieval_state"}, ns)
+    load_functions("main.py", {"source_progress_state", "prepare_source_query", "run_query_pipeline", "parse_and_summarize"}, ns)
     return ns, providers
+
+
+@pytest.mark.asyncio
+async def test_partial_coverage_finishes_progress_without_mutating_source_status(pipeline):
+    ns, providers = pipeline
+    providers["fda"].return_value = {"status": "success", "coverage": {"search_complete": False}}
+    result = await ns["run_query_pipeline"]("drug", save_db=False)
+    assert result["FDA (openFDA)"]["status"] == "success"
+    assert any(call.args[1:3] == ("FDA (openFDA)", "partial") for call in ns["_update_source_status"].call_args_list)
+    assert result["reference_library"]["document_state"] == "metadata_only"
+
+
+@pytest.mark.asyncio
+async def test_interface_monitor_keeps_raw_success_while_progress_is_partial(pipeline):
+    ns, providers = pipeline
+    monitor = SimpleNamespace(record_query=Mock())
+    ns.update(_QUALITY_SCORING_AVAILABLE=True, get_source_health_monitor=lambda: monitor,
+              get_quality_scorer=lambda: Mock(), SOURCE_KEY_MAPPING={"FDA (openFDA)": "fda", "CDE Clinical": "clinical"})
+    providers["fda"].return_value = {"status": "success", "coverage": {"search_complete": False}}
+    result = await ns["run_query_pipeline"]("drug", save_db=False)
+    assert result["FDA (openFDA)"]["status"] == "success"
+    assert any(call.kwargs.get("source_id") == "fda" and call.kwargs.get("status") == "success" for call in monitor.record_query.call_args_list)
+    assert any(call.args[1:3] == ("FDA (openFDA)", "partial") for call in ns["_update_source_status"].call_args_list)
+
+
+def test_health_canada_actual_display_names_use_canonical_monitor_key():
+    tree = ast.parse((ROOT / "main.py").read_text(encoding="utf-8"))
+    assignment = next(node for node in tree.body if isinstance(node, ast.Assign)
+                      and any(isinstance(target, ast.Name) and target.id == "SOURCE_KEY_MAPPING" for target in node.targets))
+    mapping = ast.literal_eval(assignment.value)
+    assert {mapping[key] for key in ("13_HealthCanada", "HealthCanada", "Health Canada")} == {"health_canada"}
 
 
 @pytest.mark.asyncio
 async def test_config_dicts_dispatch_all_sources(pipeline):
     ns, providers = pipeline
     result = await ns["run_query_pipeline"]("metformin", save_db=False)
-    assert set(result) == {"FDA (openFDA)", "CDE Clinical"}
+    assert set(result) == {"FDA (openFDA)", "CDE Clinical", "reference_library"}
+    assert result["reference_library"]["document_state"] == "metadata_only"
+    assert result["reference_library"]["query_context"]["drug_name"] == "metformin"
     for provider in providers.values():
         provider.assert_awaited_once_with("metformin")
 
@@ -75,7 +109,9 @@ async def test_config_dicts_dispatch_all_sources(pipeline):
 async def test_source_id_and_result_alias_select_only_requested_source(pipeline, selected):
     ns, providers = pipeline
     result = await ns["run_query_pipeline"]("metformin", save_db=False, selected_sources=selected)
-    assert set(result) == {"CDE Clinical"}
+    assert set(result) == {"CDE Clinical", "reference_library"}
+    assert result["reference_library"]["document_state"] == "metadata_only"
+    assert result["reference_library"]["query_context"]["drug_name"] == "metformin"
     providers["fda"].assert_not_awaited()
 
 

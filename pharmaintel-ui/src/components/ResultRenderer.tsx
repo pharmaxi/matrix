@@ -4,6 +4,7 @@ import SectionCard from "./SectionCard";
 import DataRow from "./DataRow";
 import LinkChip from "./LinkChip";
 import ReferenceDrugTable from "./ReferenceDrugTable";
+import { retrievalStatus } from "../lib/sourceProgress";
 
 const DATASOURCE_KEY_MAP: Record<string, string> = {
   fda: "fda",
@@ -105,7 +106,7 @@ const ResultRenderer = memo(({ result, selectedDatasources }: { result: NonNulla
                   <div className="flex gap-1.5 ml-auto">
                     {Object.entries(cdeRef.source_status).map(([sk, sv]: [string, any]) => (
                       <span key={sk} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-muted/50 text-muted-foreground">
-                        <span className={`w-1.5 h-1.5 rounded-full ${sv.status === "success" ? "bg-success" : "bg-warning"}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${retrievalStatus(sv) === "success" ? "bg-success" : "bg-warning"}`} />
                         {sk}: {sv.count ?? 0}
                       </span>
                     ))}

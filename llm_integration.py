@@ -62,7 +62,7 @@ def _retrieval_state(data):
     state = data.get("status") or "not_searched"
     coverage = data.get("coverage", {})
     if state == "success" and isinstance(coverage, dict):
-        if coverage.get("truncated") or coverage.get("search_complete") is False:
+        if coverage.get("truncated") or coverage.get("search_complete") is False or coverage.get("state") == "partial":
             return "partial"
         retrieved, total = coverage.get("retrieved"), coverage.get("total_hits")
         if (isinstance(retrieved, (int, float)) and not isinstance(retrieved, bool)
@@ -122,7 +122,66 @@ def _evidence_appendix(raw_data, audit):
     from translation_quality import format_translation_audit_markdown
     from reference_library import format_report_references
     references = format_report_references(raw_data["reference_library"]) if "reference_library" in raw_data else ""
-    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + format_translation_audit_markdown(audit) + "\n\n" + references
+    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + _health_canada_metadata_markdown(raw_data) + "\n\n" + format_translation_audit_markdown(audit) + "\n\n" + references
+
+
+def _health_canada_metadata_markdown(raw_data):
+    """Show actual DPD arrays and distinct dates as non-supporting metadata."""
+    import html
+    from urllib.parse import urlsplit
+    data = _get_source_data(raw_data, "health_canada")
+    if not data:
+        return ""
+    def cell(value):
+        text = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else ("未取得" if value is None else str(value))
+        return html.escape(text).replace("|", "／").replace("\n", " ")
+    def link(value):
+        if not isinstance(value, str) or any(ord(char) < 32 for char in value):
+            return "未取得可用官方链接"
+        try:
+            parsed = urlsplit(value or "")
+            if (parsed.scheme == "https" and parsed.hostname in {"health-products.canada.ca", "pdf.hres.ca"}
+                    and not parsed.username and not parsed.password):
+                return "[原始官方链接](" + str(value).replace(" ", "%20").replace("(", "%28").replace(")", "%29") + ")"
+        except (TypeError, ValueError):
+            pass
+        return "未取得可用官方链接"
+    coverage = data.get("coverage") if isinstance(data.get("coverage"), dict) else {}
+    raw_products = data.get("products")
+    valid_products = isinstance(raw_products, list)
+    products = [row for row in raw_products if isinstance(row, dict)] if valid_products else []
+    invalid_rows = len(raw_products) - len(products) if valid_products else None
+    linked_count = len(products) if valid_products and not invalid_rows else "未确认（产品记录格式异常）"
+    lines = ["## 加拿大DPD：本次产品元数据候选", "",
+             "状态：" + cell(_retrieval_label(data)) + "。这是已执行查询的元数据，不证明全市场查全、原研/参比认定、制剂相同或BE支持。", "",
+             "实际发现/联动/剩余：" + cell(coverage.get("total_candidates", coverage.get("discovered_product_count"))) + " / " + cell(linked_count) + " / " + cell(coverage.get("leftover_product_count")) + "。成分、剂型和途径保持官方数组原值；没有执行的剂型/规格筛选仍需核对。", ""]
+    if not valid_products or invalid_rows:
+        lines += ["待关闭：产品记录格式异常；仅展示可读记录，未将异常记录计为已联动。", ""]
+    if isinstance(data.get("derived_view"), dict):
+        lines += ["本次为初始查询与补检的派生观察，不能视为一次新的原生线上成功；初始失败与补检记录分别保留。", "",
+                  "派生观察范围及来源快照：" + cell(data["derived_view"]), ""]
+    for product in products:
+        lines += ["### DIN " + cell(product.get("din")) + " · " + cell(product.get("brand_name")), "",
+                  "| 字段 | 官方元数据或明确缺口 |", "|---|---|"]
+        for label, key in [("产品代码", "drug_code"), ("持有人/公司原字段", "manufacturer"),
+                           ("公司代码（不同于产品代码）", "company_code"), ("成分与强度原数组", "active_ingredients"),
+                           ("剂型原数组", "dosage_forms"), ("给药途径原数组", "routes"),
+                           ("状态及历史/首次上市日期原数组", "regulatory_status"),
+                           ("产品记录更新日期（不是批准/状态/专论修订日期）", "product_last_update_date"),
+                           ("身份候选状态", "identity"), ("获取/专业审阅状态", "acquisition"),
+                           ("未关闭项", "limitations")]:
+            lines.append("| " + label + " | " + cell(product.get(key)) + " |")
+        lines += ["", "产品页：" + link(product.get("source_url")), "",
+                  "专论链接仅为页面中观察到的对应链接，未读取/未中译时不作为完整正文支持：", ""]
+        monographs = product.get("product_monographs")
+        if isinstance(monographs, list) and monographs:
+            for record in monographs:
+                if isinstance(record, dict):
+                    lines.append("- " + link(record.get("url")) + "；页面专论日期：" + cell(record.get("date_on_product_page")) + "；获取层级：" + cell(record.get("acquisition_level")))
+        else:
+            lines.append("未取得专论链接；不据此推定该产品没有正式标签。")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def _with_reference_preflight(drug_name, raw_data):
@@ -211,6 +270,7 @@ SOURCE_KEY_MAP = {
     "cde_reflisted": ["CDE参比制剂目录", "CDE 参比制剂目录", "cde_reflisted"],
     "cde_pub": ["CDE临床试验", "CDE 临床试验", "cde_pub", "cde", "cde_trials"],
     "pubmed": ["PubMed", "pubmed"],
+    "health_canada": ["Health Canada", "HealthCanada", "health_canada"],
     "ich_m13a": ["ICH M13A", "ich_m13a"],
     "dailymed": ["DailyMed", "dailymed"],
     "nmpa": ["NMPA", "nmpa"],

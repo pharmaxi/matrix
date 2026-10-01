@@ -357,6 +357,7 @@ ENABLE_CDE_YYXZPJ = _get_env_bool("ENABLE_CDE_YYXZPJ", True)
 ENABLE_CDE = ENABLE_CDE_PUB
 
 ENABLE_PUBMED = _get_env_bool("ENABLE_PUBMED", True)
+ENABLE_HEALTH_CANADA = _get_env_bool("ENABLE_HEALTH_CANADA", True)
 ENABLE_ICH_M13A = _get_env_bool("ENABLE_ICH_M13A", False)
 
 CDE_SEARCH_URL = "https://www.chinadrugtrials.org.cn/clinicaltrials.searchlist.dhtml"
@@ -381,6 +382,7 @@ DATASOURCE_TIER_MAP = {
     "fda_review": "fast",
     "ema": "fast",
     "pubmed": "fast",
+    "health_canada": "medium",
     "dailymed": "fast",
     "ich_m13a": "fast",
     "nmpa": "medium",
@@ -903,6 +905,17 @@ DATASOURCES_CONFIG: Dict[str, Dict[str, Any]] = {
         "timeout": 10,
         "order": 12,
         "result_key": "ich_m13a"
+    },
+    "health_canada": {
+        "name": "Health Canada",
+        "name_en": "Health Canada DPD metadata candidates",
+        "icon": "🇨🇦",
+        "source_module": "sources.health_canada",
+        "query_function": "query",
+        "enabled": ENABLE_HEALTH_CANADA,
+        "timeout": 30,
+        "order": 13,
+        "result_key": "health_canada"
     }
 }
 

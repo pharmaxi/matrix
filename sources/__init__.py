@@ -31,6 +31,7 @@ from . import nmpa
 from . import cde_yzxpj
 from . import cde_reflisted
 from . import pubmed
+from . import health_canada
 from . import ich_m13a
 
 # ── 统一类型（供其他模块导入使用）───────────────────
@@ -68,6 +69,7 @@ __all__ = [
     "cde_yzxpj",
     "cde_reflisted",
     "pubmed",
+    "health_canada",
     "ich_m13a",
     # 模块（懒加载，导入时实时加载）
     "cde",

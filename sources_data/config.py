@@ -24,6 +24,7 @@ SOURCE_DIR_MAPPING = {
     "10_pubmed": "PubMed",
     "11_dailymed": "DailyMed",
     "12_ich_m13a": "ICH M13A",
+    "13_health_canada": "Health Canada",
 }
 
 

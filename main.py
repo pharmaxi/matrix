@@ -54,11 +54,12 @@ from sources import (
     cde_yzxpj,
     cde_reflisted,
     pubmed,
+    health_canada,
     ich_m13a,
 )
 import db as db_module
 from parser import label_parser, review_parser, clinical_parser
-from llm_integration import generate_report, generate_dual_report
+from llm_integration import generate_report, generate_dual_report, _retrieval_state
 from report_generator import save_report, save_dual_report
 from sources_data import (
     save_query_result,
@@ -101,6 +102,9 @@ SOURCE_KEY_MAPPING = {
     "10_PubMed": "pubmed",
     "11_DailyMed": "dailymed",
     "12_ICH_M13A": "ich_m13a",
+    "13_HealthCanada": "health_canada",
+    "HealthCanada": "health_canada",
+    "Health Canada": "health_canada",
 }
 
 QUERY_SOURCE_TO_STORAGE_KEY = {
@@ -142,6 +146,12 @@ def _init_sources_progress(source_names: list[str]) -> list[dict]:
     ]
 
 
+def source_progress_state(result) -> str:
+    """Use report retrieval coverage for completed source progress, not approval."""
+    state = _retrieval_state(result)
+    return state if state in ("success", "partial", "not_found", "error") else "error"
+
+
 def _update_source_status(
     task_id: str | None,
     source_name: str,
@@ -180,6 +190,7 @@ def _update_source_status(
                     "pending": "等待中",
                     "running": f"正在查询{source_info['name']}",
                     "success": f"{source_info['name']} 查询完成",
+                    "partial": f"{source_info['name']} 查询已结束，部分获取；检索覆盖仍有缺口",
                     "error": f"{source_info['name']} 查询出错",
                     "not_found": f"{source_info['name']} 未找到数据",
                 }.get(status, message)
@@ -701,7 +712,7 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
         )
         source_timeout = _source_timeout_map.get(source_name)
         result = await safe_query(source_name, query_fn, drug_name, diagnostic_mode=is_diagnostic_mode, timeout_seconds=source_timeout)
-        status = result.get('status', 'unknown') if isinstance(result, dict) else 'error'
+        status = source_progress_state(result)
         _update_source_status(task_id, source_name, status, tasks_db=_pipeline_tasks_db)
         logger.info(
             "数据源查询完成",
@@ -723,7 +734,10 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
                         duration_ms = elapsed * 1000
                 monitor.record_query(
                     source_id=source_id,
-                    status=status,
+                    # Interface health is separate from retrieval coverage.
+                    # Legacy raw success remains a healthy bounded response;
+                    # source progress/report show partial through coverage.
+                    status=result.get("status", "error") if isinstance(result, dict) else "error",
                     duration_ms=duration_ms,
                 )
             except Exception:
@@ -740,12 +754,14 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
     results = dict(zip(tasks.keys(), results))
 
     for name, result in results.items():
-        status = result.get('status', 'unknown') if isinstance(result, dict) else 'error'
+        status = source_progress_state(result)
         if status == 'error':
             error_msg = result.get('error', '未知错误') if isinstance(result, dict) else str(result)
             print(f"  ⚠ {name}: 错误 → {error_msg}")
         elif status == 'success':
             print(f"  ✅ {name}: 成功")
+        elif status == 'partial':
+            print(f"  ⚠ {name}: 查询已结束，部分获取；检索覆盖仍有缺口")
         elif status == 'not_found':
             print(f"  ⚠ {name}: 未找到数据")
         else:
