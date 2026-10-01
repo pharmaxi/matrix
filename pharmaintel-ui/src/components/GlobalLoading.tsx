@@ -142,6 +142,7 @@ const GlobalLoading: React.FC<GlobalLoadingProps> = ({
                 <span className="truncate text-foreground">{ds.name}</span>
                 <span className={`flex items-center gap-1 ${
                   ds.status === 'success' ? 'text-success' :
+                  ds.status === 'partial' ? 'text-warning' :
                   ds.status === 'error' ? 'text-destructive' :
                   ds.status === 'running' ? 'text-primary' :
                   'text-muted-foreground'

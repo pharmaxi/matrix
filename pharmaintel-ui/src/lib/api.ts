@@ -9,7 +9,7 @@
 export const API_BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
 /** 数据源状态类型 */
-export type DataSourceStatusType = "pending" | "running" | "success" | "error" | "not_found";
+export type DataSourceStatusType = "pending" | "running" | "success" | "partial" | "error" | "not_found";
 
 /** 错误信息分类 */
 export type ErrorType = "timeout" | "connection_error" | "rate_limited" | "server_error" | "client_error" | "parse_error" | "unknown";
@@ -46,6 +46,7 @@ export interface ProgressSummary {
   pending: number;
   running: number;
   success: number;
+  partial: number;
   error: number;
   not_found: number;
   /** 完成百分比 0-100 */
@@ -113,6 +114,7 @@ export interface QueryResult {
     ema?: Record<string, unknown>;
     pmda?: Record<string, unknown>;
     pubmed?: Record<string, unknown>;
+    health_canada?: Record<string, unknown>;
     ich_m13a?: Record<string, unknown>;
     cde_reflisted?: Record<string, unknown>;
     cde_trials?: Record<string, unknown>;
@@ -271,6 +273,7 @@ export const FALLBACK_DATASOURCES: DatasourceConfig[] = [
   { id: "fda_review", name: "FDA 审评报告", name_en: "FDA Review", icon: "📝", enabled: true, timeout: 50, order: 9, estimated_duration: 50 },
   { id: "cde_yzxpj", name: "CDE 一致性评价", name_en: "CDE YZXPJ", icon: "✅", enabled: true, timeout: 30, order: 10, estimated_duration: 30 },
   { id: "dailymed", name: "DailyMed 药品信息", name_en: "DailyMed", icon: "💊", enabled: true, timeout: 20, order: 11, estimated_duration: 20 },
+  { id: "health_canada", name: "加拿大 DPD 产品候选", name_en: "Health Canada", icon: "🇨🇦", enabled: true, timeout: 30, order: 13, estimated_duration: 30 },
 ];
 
 export async function checkSourcesHealth(): Promise<{

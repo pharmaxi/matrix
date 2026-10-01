@@ -73,8 +73,8 @@ SKILL、README和QA-INTEGRATION只调整当前入口、职责、接入及维护�
 
 ## 实现程度与未关闭事项
 
-- 已实现：可执行的报告辅助工具、保留的测试与格式规范、Matrix本地候选交接，以及现有受控证据到十四章草稿的确定性组装。
-- 未实现：应用Markdown到报告JSON的自动全量转换、应用自动严格执行十四章、自动全量PubMed九主题/五地抓取、全文件OCR和医学语义审签。
+- 已实现：可执行的报告辅助工具、保留的测试与格式规范、Matrix本地候选交接，以及现有受控证据到十四章草稿的确定性组装。2026-10-01 S1可选应用证据包导出、S2官方加拿大DPD有界元数据查询及显式指定PubMed基础式/九主题完整题录与可得摘要采集，分别见[MATRIX-INTEGRATION](../.agents/skills/drug-research-report/references/MATRIX-INTEGRATION.md)及[PUBMED-CORPUS](../.agents/skills/drug-research-report/references/PUBMED-CORPUS.md)。
+- 未实现：普通药名自动形成受控证据包、应用Markdown到报告JSON的自动全量转换、五地全市场/全部原件自动查全、全文件OCR和医学语义审签。普通PubMed快速查询仍有界，必须显式启动完整采集并取得实际终末核验才能报告对应检索式目录完整。
 - 中国来源语言路由、有限分页/选段综合及旧报告器限制仍由原模块负责。EMA近名/复方身份问题已由独立提交0ccc0d6进行有界修复，范围见[EMA记录](EMA_IDENTITY_MATCHING_20260928.md)；本次组装层完整保留该提交，不将其计作组装测试成果。
 - PR #3的本地资料版次/地区采用/中文正文缺口继续保留；本地文件存在不证明现行有效。
 - 原字体及Windows/Office最终视觉验收、真实单药端到端、在线来源和付费模型调用均未在本迁移验收。

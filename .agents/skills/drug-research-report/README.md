@@ -75,6 +75,7 @@ python .agents/skills/drug-research-report/scripts/toolkit.py cache-toc run/styl
 | 来源与格式注册 | config/source_registry.json、report_style.json |
 | QA质量门、维护约定 | references/QA-INTEGRATION.md |
 | Matrix交接、候选与状态边界 | references/MATRIX-INTEGRATION.md |
+| 指定基础式及九主题完整题录/可用摘要、日期分段和恢复 | references/PUBMED-CORPUS.md、仓库根scripts/collect_pubmed_corpus.py及sources/pubmed_corpus.py；复用toolkit计划/解析/EUtils |
 | 独立辅助工具与原有27项测试 | scripts/toolkit.py、tests/test_toolkit.py |
 | Matrix候选适配器与测试 | scripts/matrix_context.py、tests/test_matrix_context.py |
 | 证据到十四章草稿的机械组装 | scripts/assemble_report.py、references/EVIDENCE-ASSEMBLY.md、tests/test_assemble_report.py |

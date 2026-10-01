@@ -14,11 +14,11 @@ API：https://eutils.ncbi.nlm.nih.gov/entrez/eutils/
 import httpx
 import asyncio
 import logging
-import xml.etree.ElementTree as ET
 
 import config
 from .base import BaseDataSource, PubMedDataSourceResult
 from .http_retry import retry_http_request, STANDARD_RETRY_CONFIG
+from .pubmed_corpus import get_toolkit
 
 try:
     from http_client_pool import get_http_client
@@ -74,6 +74,7 @@ class PubMedSource(BaseDataSource):
 
             try:
                 async def _fetch_search() -> dict:
+                    await asyncio.to_thread(get_toolkit().rate_limit_ncbi)
                     resp = await client.get(PUBMED_SEARCH_URL, params=params)
                     resp.raise_for_status()
                     return resp.json()
@@ -203,6 +204,7 @@ async def _fetch_article_details(id_list: list) -> list:
 
     async with httpx.AsyncClient(timeout=STANDARD_RETRY_CONFIG.timeout) as client:
         async def _fetch_details() -> str:
+            await asyncio.to_thread(get_toolkit().rate_limit_ncbi)
             resp = await client.get(PUBMED_FETCH_URL, params=params)
             resp.raise_for_status()
             return resp.text
@@ -217,41 +219,13 @@ async def _fetch_article_details(id_list: list) -> list:
 
 
 def _parse_pubmed_xml(xml_text: str) -> list:
-    """解析PubMed XML响应，提取关键字段。"""
-    articles = []
+    """Use the report Skill's unique parser; retain old adapter's authors string."""
     try:
-        root = ET.fromstring(xml_text)
-        for article in root.findall(".//PubmedArticle"):
-            pmid = article.findtext(".//PMID", "")
-            title_node = article.find(".//ArticleTitle")
-            title = "".join(title_node.itertext()).strip() if title_node is not None else ""
-            abstract_sections = []
-            for section in article.findall(".//Abstract/AbstractText"):
-                text = "".join(section.itertext()).strip()
-                label = section.get("Label") or section.get("NlmCategory") or ""
-                abstract_sections.append({"label": label, "text": text})
-            abstract = "\n\n".join(
-                f"{section['label']}: {section['text']}" if section["label"] else section["text"]
-                for section in abstract_sections
-            )
-            journal = article.findtext(".//Journal/Title", "")
-            year = article.findtext(".//PubDate/Year", "")
-            authors = article.findall(".//Author")
-            author_names = [
-                f"{a.findtext('LastName', '')} {a.findtext('ForeName', '')}"
-                for a in authors[:3] if a.findtext("LastName", "")
-            ]
-            articles.append({
-                "pmid": pmid,
-                "title": title,
-                "abstract": abstract,
-                "abstract_sections": abstract_sections,
-                "journal": journal,
-                "year": year,
-                "authors": ", ".join(author_names),
-                "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/",
-            })
+        articles = get_toolkit().parse_pubmed(xml_text.encode("utf-8"))
+        for record in articles:
+            record["author_names"] = list(record["authors"])
+            record["authors"] = ", ".join(record["authors"][:3])
+        return articles
     except Exception as e:
         logger.warning(f"[PubMed] XML解析失败: {type(e).__name__}: {e}")
         raise ValueError("PubMed article XML could not be parsed") from e
-    return articles

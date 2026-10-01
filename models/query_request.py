@@ -33,6 +33,7 @@ class DataSourceType(Enum):
     PMDA = "pmda"
     NMPA = "nmpa"
     PUBMED = "pubmed"
+    HEALTH_CANADA = "health_canada"
     DAILYMED = "dailymed"
     ICH_M13A = "ich_m13a"
     FDA_REVIEW = "fda_review"
@@ -241,6 +242,7 @@ class StandardizedQueryResponse:
     overall_status: QueryStatus = QueryStatus.PENDING
     total_sources: int = 0
     success_count: int = 0
+    partial_count: int = 0
     failed_count: int = 0
     start_time: datetime = field(default_factory=datetime.now)
     end_time: Optional[datetime] = None
@@ -255,13 +257,18 @@ class StandardizedQueryResponse:
         """更新统计信息"""
         self.total_sources = len(self.results)
         self.success_count = sum(1 for r in self.results if r.is_success)
+        self.partial_count = sum(1 for r in self.results if r.status == QueryStatus.PARTIAL)
         self.failed_count = sum(1 for r in self.results if r.status == QueryStatus.FAILED)
 
-        if self.success_count == self.total_sources:
+        if not self.total_sources:
+            self.overall_status = QueryStatus.PENDING
+        elif any(r.status in (QueryStatus.PENDING, QueryStatus.RUNNING) for r in self.results):
+            self.overall_status = QueryStatus.RUNNING
+        elif self.success_count == self.total_sources:
             self.overall_status = QueryStatus.COMPLETED
         elif self.failed_count == self.total_sources:
             self.overall_status = QueryStatus.FAILED
-        elif self.success_count > 0:
+        elif self.success_count > 0 or self.partial_count > 0:
             self.overall_status = QueryStatus.PARTIAL
         else:
             self.overall_status = QueryStatus.RUNNING
@@ -297,6 +304,7 @@ class StandardizedQueryResponse:
             'overall_status': self.overall_status.value if isinstance(self.overall_status, QueryStatus) else self.overall_status,
             'total_sources': self.total_sources,
             'success_count': self.success_count,
+            'partial_count': self.partial_count,
             'failed_count': self.failed_count,
             'start_time': self.start_time.isoformat() if self.start_time else None,
             'end_time': self.end_time.isoformat() if self.end_time else None,

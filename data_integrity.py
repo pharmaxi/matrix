@@ -63,6 +63,7 @@ class DataIntegrityChecker:
         "cde": ["status", "drug_name", "source"],
         "pubmed": ["status", "drug_name", "source"],
         "dailymed": ["status", "drug_name", "source"],
+        "health_canada": ["status", "drug_name", "source"],
     }
 
     def __init__(self):

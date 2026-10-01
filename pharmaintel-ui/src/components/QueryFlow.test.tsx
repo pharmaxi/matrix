@@ -65,6 +65,24 @@ describe('App query flow', () => {
     expect(screen.getByRole('button', { name: /取消操作/ })).toBeEnabled()
   })
 
+  it('finishes bounded coverage as partial and persists matching history despite legacy success progress', async () => {
+    vi.mocked(api.pollTask).mockResolvedValue({
+      task_id: 'test-task', status: 'DONE', message: '查询已结束', drug_name: 'Metformin', done: true,
+      sources_progress: [{ id: 'fda', name: 'FDA 药品信息', status: 'success', message: 'legacy success' }],
+      result: { task_id: 'test-task', drug_name: 'Metformin', status: 'DONE', message: '查询已结束', llm_status: '未配置', report_path: '', llm_report_path: '', report_text: '# 合成测试', completed_at: Date.now(), data: { fda: { status: 'success', coverage: { search_complete: false }, brand_name: 'Synthetic' } } },
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await selectDrugAndDosage(user)
+    await user.click(screen.getByRole('button', { name: /开始查询/ }))
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem('pharmaintel_query_history') || '[]')
+      expect(stored[0]).toMatchObject({ status: 'PARTIAL', source_statuses: [{ id: 'fda', status: 'partial' }] })
+    }, { timeout: 2500 })
+    expect(await screen.findByText('查询已结束，部分获取')).toBeInTheDocument()
+    expect((await screen.findAllByText('⚠ 已结束 · 部分获取')).length).toBeGreaterThan(0)
+  })
+
   it('shows a submission failure and allows another attempt', async () => {
     vi.mocked(api.submitQuery).mockRejectedValueOnce(new Error('HTTP 503'))
     const user = userEvent.setup()

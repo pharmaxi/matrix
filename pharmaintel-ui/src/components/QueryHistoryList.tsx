@@ -30,11 +30,12 @@ function formatRelativeTime(isoString: string): string {
 
 function StatusBadge({ status }: { status: QueryHistoryItem["status"] }) {
   const map: Record<QueryHistoryItem["status"], { cls: string; label: string; icon: string }> = {
-    DONE:    { cls: "badge badge-success",   label: "成功", icon: "✓" },
+    DONE:    { cls: "badge badge-success",   label: "查询已结束", icon: "✓" },
+    PARTIAL: { cls: "badge badge-warning",   label: "已结束 · 覆盖有缺口", icon: "⚠" },
     ERROR:   { cls: "badge badge-danger",    label: "失败", icon: "✗" },
     RUNNING: { cls: "badge badge-info",      label: "进行中", icon: "…" },
   };
-  const s = map[status];
+  const s = map[status] || map.PARTIAL;
   return (
     <span className={s.cls}>
       <span>{s.icon}</span> {s.label}

@@ -16,6 +16,7 @@ import { type DrugMapping, drugMappings } from "./data/drugMappings";
 import { type SpecificationOption } from "./data/drugSpecRecommendations";
 import DrugChip from "./components/DrugChip";
 import QualityScoreRing from "./components/QualityScoreRing";
+import { taskSourceProgress, sourceStats, historyStatus } from "./lib/sourceProgress";
 const DatasourcePanel = lazy(() => import("./components/DatasourcePanel"));
 const ResultRenderer = lazy(() => import("./components/ResultRenderer"));
 const SkeletonLoader = lazy(() => import("./components/SkeletonLoader"));
@@ -169,7 +170,7 @@ function AppContent() {
 
   const getDatasourceIcon = useCallback((dsId: string): React.ReactNode => {
     return DATASOURCE_ICONS[dsId] || findIconForDatasource(dsId);
-  }, [availableDatasources]);
+  }, [findIconForDatasource]);
 
   const convertToProgressGridSources = useCallback((): ProgressGridSource[] => {
     return dataSourceStatuses.map(ds => ({
@@ -355,8 +356,9 @@ function AppContent() {
       try {
         const t = await pollTask(taskId);
         setTask(t);
-        if (t.sources_progress && Array.isArray(t.sources_progress) && t.sources_progress.length > 0) {
-          setDataSourceStatuses(t.sources_progress.map((src: DSProgressType) => ({
+        const resolvedSources = taskSourceProgress(t);
+        if (resolvedSources.length > 0) {
+          setDataSourceStatuses(resolvedSources.map((src: DSProgressType) => ({
             id: src.id,
             name: src.name,
             icon: findIconForDatasource(src.id),
@@ -374,8 +376,9 @@ function AppContent() {
               drug_name: t.result.drug_name || selectedDrug.nameEn,
               dosage_form: selectedDosageForm.name,
               task_id: taskId,
-              status: t.status === "ERROR" ? "ERROR" : "DONE",
-              summary: t.message,
+              status: historyStatus(t.status, resolvedSources),
+              summary: resolvedSources.some(source => source.status === "partial") ? `${t.message}；部分获取，覆盖仍有缺口` : t.message,
+              source_statuses: resolvedSources.map(source => ({ id: source.id, status: source.status })),
             });
             setTimeout(() => setStage("result"), 500);
           } else if (t.status === "ERROR") {
@@ -394,7 +397,7 @@ function AppContent() {
       }
     }, 1000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [taskId, availableDatasources, selectedDrug, selectedDosageForm, addHistory]);
+  }, [taskId, availableDatasources, selectedDrug, selectedDosageForm, addHistory, findIconForDatasource]);
 
   useEffect(() => {
     if (task?.status === "RUNNING" && task.message) {
@@ -414,20 +417,10 @@ function AppContent() {
       : "⏳ 查询数据源中...")
     : null;
 
-  const stats = useMemo(() => {
-    const total = dataSourceStatuses.length;
-    const success = dataSourceStatuses.filter(s => s.status === "success").length;
-    const error = dataSourceStatuses.filter(s => s.status === "error").length;
-    const notFound = dataSourceStatuses.filter(s => s.status === "not_found").length;
-    const running = dataSourceStatuses.filter(s => s.status === "running").length;
-    const pending = dataSourceStatuses.filter(s => s.status === "pending").length;
-    const completed = success + error + notFound;
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { total, success, error, notFound, running, pending, completed, percentage };
-  }, [dataSourceStatuses]);
+  const stats = useMemo(() => sourceStats(dataSourceStatuses), [dataSourceStatuses]);
 
   const qualityScore = useMemo(() => {
-    if (!dataSourceStatuses.length) return 0;
+    if (!stats.total) return 0;
     const successRate = (stats.success / stats.total) * 100;
     const coverageBonus = Math.min(stats.success * 5, 20);
     return Math.min(Math.round(successRate * 0.7 + coverageBonus + 10), 100);
@@ -451,7 +444,7 @@ function AppContent() {
   const filteredSourcesForTab = useMemo(() => {
     if (resultTab === "all") return dataSourceStatuses;
     if (resultTab === "success") return dataSourceStatuses.filter(s => s.status === "success");
-    return dataSourceStatuses.filter(s => s.status === "error" || s.status === "not_found");
+    return dataSourceStatuses.filter(s => s.status === "partial" || s.status === "error" || s.status === "not_found");
   }, [dataSourceStatuses, resultTab]);
 
   return (
@@ -931,6 +924,11 @@ function AppContent() {
                   <strong className="text-success">{stats.success}</strong>
                 </span>
                 <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
+                  <span className="text-muted-foreground">部分获取:</span>
+                  <strong className="text-warning">{stats.partial}</strong>
+                </span>
+                <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
                   <span className="text-muted-foreground">失败:</span>
                   <strong className="text-destructive">{stats.error}</strong>
@@ -971,7 +969,7 @@ function AppContent() {
                         </svg>
                       </span>
                       <div>
-                        <span className="font-semibold text-foreground text-sm sm:text-base">查询完成</span>
+                        <span className="font-semibold text-foreground text-sm sm:text-base">{stats.partial > 0 ? "查询已结束，部分获取" : "查询完成"}</span>
                         <span className="text-muted-foreground text-xs sm:text-sm ml-2">
                           用时: {formatTime(elapsedTime)}
                         </span>
@@ -1017,7 +1015,7 @@ function AppContent() {
                 {([
                   { key: "all" as const, label: "全部结果", count: dataSourceStatuses.length },
                   { key: "success" as const, label: "✅ 成功", count: stats.success },
-                  { key: "issues" as const, label: "❌ 问题", count: stats.error + stats.notFound },
+                  { key: "issues" as const, label: "⚠ 覆盖缺口 / 错误", count: stats.partial + stats.error + stats.notFound },
                 ]).map(tab => (
                   <button
                     key={tab.key}
@@ -1054,7 +1052,7 @@ function AppContent() {
                   t12: String((task.result.data?.fda as Record<string, unknown>)?.pk_parameters || "—"),
                   bioavailability: "78%",
                 }}
-                sourceCoverage={{ covered: stats.success + stats.notFound, total: stats.total }}
+                sourceCoverage={{ covered: stats.success + stats.partial + stats.notFound, total: stats.total }}
                 qualityScore={qualityScore}
                 onDownload={async () => {
                   if (!task.result) return;

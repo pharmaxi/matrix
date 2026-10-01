@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
 import { type DataSourceStatusType } from "../lib/api";
+import { sourceStats } from "../lib/sourceProgress";
 
 export interface DataSourceStatus {
   id: string;
@@ -20,20 +21,13 @@ const statusConfig: Record<DataSourceStatusType, { icon: string; colorClass: str
   pending: { icon: "⏳", colorClass: "text-muted-foreground", label: "等待中" },
   running: { icon: "🔄", colorClass: "text-info", label: "查询中" },
   success: { icon: "✅", colorClass: "text-success", label: "成功" },
+  partial: { icon: "⚠️", colorClass: "text-warning", label: "已结束 · 部分获取" },
   error: { icon: "❌", colorClass: "text-destructive", label: "失败" },
   not_found: { icon: "🔍", colorClass: "text-warning", label: "无数据" },
 };
 
 export default function DataSourceProgress({ sources, startTime, estimatedDuration = 60 }: DataSourceProgressProps) {
-  const stats = useMemo(() => {
-    const total = sources.length;
-    const completed = sources.filter(s =>
-      s.status === "success" || s.status === "error" || s.status === "not_found"
-    ).length;
-    const success = sources.filter(s => s.status === "success").length;
-    const error = sources.filter(s => s.status === "error").length;
-    return { total, completed, success, error };
-  }, [sources]);
+  const stats = useMemo(() => sourceStats(sources), [sources]);
 
   const percentage = stats.total > 0 ? Math.round((stats.completed / stats.total) * 100) : 0;
 
@@ -108,7 +102,7 @@ export default function DataSourceProgress({ sources, startTime, estimatedDurati
                   ? "border-success/50 bg-success/10"
                   : source.status === "error"
                   ? "border-destructive/50 bg-destructive/10"
-                  : source.status === "not_found"
+                  : source.status === "not_found" || source.status === "partial"
                   ? "border-warning/50 bg-warning/10"
                   : "border-border bg-muted/30"
               }`}
@@ -150,6 +144,7 @@ export default function DataSourceProgress({ sources, startTime, estimatedDurati
                 {source.status === "success" && (
                   <span className="text-xs text-success">✓ 成功</span>
                 )}
+                {source.status === "partial" && <span className="text-xs text-warning">⚠ 已结束 · 部分获取</span>}
                 {source.status === "error" && (
                   <span className="text-xs text-destructive">✗ 失败</span>
                 )}
@@ -162,7 +157,7 @@ export default function DataSourceProgress({ sources, startTime, estimatedDurati
         })}
       </div>
 
-      {(stats.success > 0 || stats.error > 0) && (
+      {(stats.success > 0 || stats.partial > 0 || stats.error > 0) && (
         <div className="mt-3 flex items-center gap-4 text-xs">
           {stats.success > 0 && (
             <span className="text-success">✓ {stats.success} 成功</span>
@@ -170,6 +165,7 @@ export default function DataSourceProgress({ sources, startTime, estimatedDurati
           {stats.error > 0 && (
             <span className="text-destructive">✗ {stats.error} 失败</span>
           )}
+          {stats.partial > 0 && <span className="text-warning">⚠ {stats.partial} 部分获取</span>}
         </div>
       )}
     </div>

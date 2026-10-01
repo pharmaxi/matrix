@@ -31,6 +31,8 @@ SOURCE_KEY_MAP = {
     "pubmed": "10_pubmed",
     "dailymed": "11_dailymed",
     "ich_m13a": "12_ich_m13a",
+    "health_canada": "13_health_canada",
+    "Health Canada": "13_health_canada",
 }
 
 _storage_instances: dict[str, DataSourceStorage] = {}

@@ -55,6 +55,11 @@
   background: rgba(220, 53, 69, 0.1) !important;
 }
 
+.stat-partial {
+  color: #b45309 !important;
+  background: rgba(217, 119, 6, 0.1) !important;
+}
+
 .stat-running {
   color: #007bff !important;
   background: rgba(0, 123, 255, 0.1) !important;

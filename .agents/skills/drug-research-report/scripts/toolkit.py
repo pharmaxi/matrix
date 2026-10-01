@@ -12,6 +12,8 @@ import re
 import sys
 import time
 import zipfile
+import tempfile
+import threading
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -23,15 +25,15 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = ('FDA', 'EMA', 'PMDA', 'NMPA_CDE', 'HealthCanada', 'PubMed')
 STATES = {'not_searched', 'searched_hits', 'searched_no_hits', 'partial', 'access_failed'}
 TOPICS = {
-    'PK_ADME': 'pharmacokinetics[MeSH Terms] OR pharmacokinetic*[Title/Abstract] OR bioavailability[Title/Abstract] OR metabolism[Title/Abstract]',
+    'PK_ADME': 'pharmacokinetics[MeSH Terms] OR pharmacokinetic*[Title/Abstract] OR bioavailability[Title/Abstract] OR absorption[Title/Abstract] OR metabolism[Title/Abstract] OR excretion[Title/Abstract]',
     'BE_relative_BA': 'bioequivalence[Title/Abstract] OR bioequivalent[Title/Abstract] OR "relative bioavailability"[Title/Abstract]',
-    'food_administration': '"food effect"[Title/Abstract] OR fed[Title/Abstract] OR fasting[Title/Abstract] OR administration[Title/Abstract]',
-    'DDI': '"drug interactions"[MeSH Terms] OR interaction*[Title/Abstract] OR transporter*[Title/Abstract]',
-    'bioanalysis': 'bioanalytical[Title/Abstract] OR "mass spectrometry"[Title/Abstract] OR assay[Title/Abstract] OR stability[Title/Abstract]',
-    'safety': 'safety[Title/Abstract] OR tolerability[Title/Abstract] OR "adverse event"[Title/Abstract] OR QT[Title/Abstract]',
-    'special_populations': '"renal impairment"[Title/Abstract] OR "hepatic impairment"[Title/Abstract] OR elderly[Title/Abstract] OR ethnic[Title/Abstract]',
-    'formulation_model': 'formulation[Title/Abstract] OR dissolution[Title/Abstract] OR PBPK[Title/Abstract] OR IVIVC[Title/Abstract]',
-    'efficacy_background': 'efficacy[Title/Abstract] OR "clinical trial"[Publication Type] OR review[Publication Type]',
+    'food_administration': '"food effect"[Title/Abstract] OR fed[Title/Abstract] OR fasting[Title/Abstract] OR "high fat"[Title/Abstract] OR administration[Title/Abstract] OR crush*[Title/Abstract] OR sprinkle[Title/Abstract]',
+    'DDI': '"drug interactions"[MeSH Terms] OR interaction*[Title/Abstract] OR CYP[Title/Abstract] OR "cytochrome P450"[Title/Abstract] OR transporter*[Title/Abstract] OR inhibitor*[Title/Abstract] OR inducer*[Title/Abstract]',
+    'bioanalysis': 'bioanalytical[Title/Abstract] OR "LC-MS/MS"[Title/Abstract] OR "mass spectrometry"[Title/Abstract] OR assay[Title/Abstract] OR stability[Title/Abstract]',
+    'safety': 'safety[Title/Abstract] OR tolerability[Title/Abstract] OR "adverse event"[Title/Abstract] OR "adverse events"[Title/Abstract] OR bleeding[Title/Abstract] OR hemorrhage[Title/Abstract] OR QT[Title/Abstract] OR hypotension[Title/Abstract]',
+    'special_populations': '"renal impairment"[Title/Abstract] OR "hepatic impairment"[Title/Abstract] OR elderly[Title/Abstract] OR ethnic*[Title/Abstract] OR sex[Title/Abstract] OR pediatric*[Title/Abstract] OR paediatric*[Title/Abstract]',
+    'formulation_model': 'formulation[Title/Abstract] OR dissolution[Title/Abstract] OR BCS[Title/Abstract] OR PBPK[Title/Abstract] OR IVIVC[Title/Abstract]',
+    'efficacy_background': 'efficacy[Title/Abstract] OR "clinical trial"[Publication Type] OR "systematic review"[Publication Type] OR review[Publication Type]',
 }
 
 def load(path: str | Path) -> dict:
@@ -49,20 +51,34 @@ def safe_http(url: str) -> bool:
     except (ValueError, TypeError, AttributeError):
         return False
 
-def make_plan(drug: str, aliases: list[str]) -> dict:
-    names = list(dict.fromkeys(x.strip() for x in [drug] + aliases if x.strip()))
+def make_plan(drug: str, aliases: list[str], *, verified_names: list[str] | None = None,
+              mesh_terms: list[str] | None = None, identity_sources: list[str] | None = None) -> dict:
+    """One query plan. Caller-confirmed names/MeSH are explicit, never inferred from input."""
+    names = list(dict.fromkeys(x.strip() for x in (verified_names if verified_names is not None else [drug] + aliases) if x.strip()))
     if not names or any('"' in n or '\n' in n or '[' in n or ']' in n for n in names):
         raise ValueError('药名不能为空或含查询控制符；复杂检索请使用pubmed --query。')
-    base = '(' + ' OR '.join('"' + n + '"[Title/Abstract]' for n in names) + ')'
+    mesh_terms = list(dict.fromkeys(mesh_terms or []))
+    if mesh_terms and (verified_names is None or not identity_sources):
+        raise ValueError('MeSH必须与显式已核实名称及其来源一起提供；不自动核实术语。')
+    if any(not x.strip() or any(c in x for c in ('"', '\n', '\r', '[', ']')) for x in mesh_terms):
+        raise ValueError('MeSH术语含查询控制符或为空。')
+    if verified_names is not None and not identity_sources:
+        raise ValueError('已核实名词必须登记来源；声明不等于程序完成药物身份核对。')
+    terms = ['"' + n + '"[Title/Abstract]' for n in names] + ['"' + n + '"[MeSH Terms]' for n in mesh_terms]
+    base = '(' + ' OR '.join(terms) + ')'
     registry = load(ROOT / 'config/source_registry.json')['sources']
     tasks = [{'source': s['id'], 'state': 'not_searched', 'entry': s['entry'],
               'query_terms': names, 'note': '候选任务；需核实身份并实际执行，不是检索结果。'} for s in registry]
     queries = {k: f'{base} AND ({v})' for k, v in TOPICS.items()}
     return {'drug_input': drug, 'created_at': datetime.now(timezone.utc).isoformat(),
-            'identity_status': 'unconfirmed', 'aliases_require_source_confirmation': names,
+            'identity_status': 'caller_confirmed_terms' if verified_names is not None else 'unconfirmed',
+            'aliases_require_source_confirmation': [] if verified_names is not None else names,
+            'verified_names_declared': names if verified_names is not None else [],
+            'mesh_terms_declared': mesh_terms, 'identity_sources': identity_sources or [],
+            'pubmed_base_query': base,
             'tasks': tasks, 'pubmed_queries': queries,
             'pubmed_search_links': {k: 'https://pubmed.ncbi.nlm.nih.gov/?' + urlencode({'term': v}) for k, v in queries.items()},
-            'limits': '未执行搜索；药名MeSH映射、复方成分组合和站点产品检索须由宿主补充。'}
+            'limits': '未执行搜索；名词核实由调用者登记，不证明文献直接研究目标盐型、制剂或规格；产品身份与内容适用性仍须复核。'}
 
 def condition_text(conditions: object) -> str:
     """Display every declared condition without supplying missing clinical facts."""
@@ -169,39 +185,117 @@ def xml_text(node: ET.Element | None) -> str:
 
 def parse_pubmed(raw: bytes) -> list[dict]:
     root = ET.fromstring(raw)
+    if root.tag != 'PubmedArticleSet' or root.find('.//ERROR') is not None:
+        raise ValueError('EFetch不是有效PubmedArticleSet或含ERROR；不能作为零记录。')
     result = []
-    for item in root.findall('PubmedArticle'):
-        cit = item.find('MedlineCitation'); article = item.find('MedlineCitation/Article')
-        if cit is None or article is None: continue
+    for item in root:
+        if item.tag not in ('PubmedArticle', 'PubmedBookArticle'):
+            raise ValueError('EFetch含未支持记录类型:' + item.tag)
+        book = item.tag == 'PubmedBookArticle'
+        cit = item.find('BookDocument' if book else 'MedlineCitation')
+        article = cit if book else item.find('MedlineCitation/Article')
+        if cit is None or article is None:
+            raise ValueError('EFetch记录缺BookDocument/MedlineCitation/Article。')
         pmid = cit.findtext('PMID', '')
         abstracts = article.findall('Abstract/AbstractText')
-        doi = next((xml_text(x) for x in item.findall('PubmedData/ArticleIdList/ArticleId') if x.get('IdType') == 'doi'), '')
+        article_ids = item.findall(('PubmedBookData' if book else 'PubmedData') + '/ArticleIdList/ArticleId')
+        doi = next((xml_text(x) for x in article_ids if x.get('IdType') == 'doi'), '')
+        pmc = next((xml_text(x) for x in article_ids if x.get('IdType') == 'pmc'), '')
         flags = [x.get('RefType', '') for x in cit.findall('CommentsCorrectionsList/CommentsCorrections')]
         types = [xml_text(x) for x in article.findall('PublicationTypeList/PublicationType')]
-        authors = [((x.findtext('LastName', '') + ' ' + x.findtext('Initials', '')).strip() or x.findtext('CollectiveName', '')) for x in article.findall('AuthorList/Author')]
+        authors = [((x.findtext('LastName', '') + ' ' + (x.findtext('ForeName') or x.findtext('Initials', ''))).strip() or x.findtext('CollectiveName', '')) for x in article.findall('AuthorList/Author')]
+        sections = [{'label': x.get('Label') or x.get('NlmCategory') or '', 'text': xml_text(x)} for x in abstracts]
+        other_abstracts = []
+        for other in cit.findall('OtherAbstract'):
+            other_sections = [{'label': x.get('Label') or x.get('NlmCategory') or '', 'text': xml_text(x)} for x in other.findall('AbstractText')]
+            other_abstracts.append({'language': other.get('Language', ''), 'type': other.get('Type', ''),
+                                    'sections': other_sections,
+                                    'text': '\n\n'.join((x['label'] + ': ' if x['label'] else '') + x['text'] for x in other_sections),
+                                    'copyright': other.findtext('CopyrightInformation', '')})
+        has_abstract = bool(abstracts) or any(x['sections'] for x in other_abstracts)
+        year = article.findtext('Book/PubDate/Year' if book else 'Journal/JournalIssue/PubDate/Year', '')
+        if not year: year = article.findtext('PubDate/Year', '')
         result.append({'pmid': pmid, 'doi': doi, 'title': xml_text(article.find('ArticleTitle')),
-          'authors': authors, 'journal': xml_text(article.find('Journal/Title')),
-          'year': article.findtext('Journal/JournalIssue/PubDate/Year', ''),
-          'medline_date': article.findtext('Journal/JournalIssue/PubDate/MedlineDate', ''),
-          'abstract': '\n'.join((x.get('Label', '') + ': ' if x.get('Label') else '') + xml_text(x) for x in abstracts),
+          'record_type': item.tag, 'pmid_version': cit.find('PMID').get('Version', '') if cit.find('PMID') is not None else '',
+          'authors': authors, 'journal': xml_text(article.find('Book/BookTitle' if book else 'Journal/Title')),
+          'year': year, 'medline_date': article.findtext('Journal/JournalIssue/PubDate/MedlineDate', ''),
+          'abstract': '\n\n'.join((x['label'] + ': ' if x['label'] else '') + x['text'] for x in sections),
+          'abstract_sections': sections, 'languages': [xml_text(x) for x in article.findall('Language')],
+          'other_abstracts': other_abstracts, 'abstract_copyright': article.findtext('Abstract/CopyrightInformation', ''),
+          'vernacular_title': article.findtext('VernacularTitle', ''),
           'publication_types': types, 'correction_flags': flags,
+          'correction_relationships': [{'type': x.get('RefType', ''), 'pmid': x.findtext('PMID', ''),
+                                       'note': x.findtext('Note', ''), 'reference': x.findtext('RefSource', '')}
+                                      for x in cit.findall('CommentsCorrectionsList/CommentsCorrections')],
+          'history_dates': [{'status': x.get('PubStatus', ''), 'year': x.findtext('Year', ''),
+                            'month': x.findtext('Month', ''), 'day': x.findtext('Day', '')}
+                           for x in item.findall(('PubmedBookData' if book else 'PubmedData') + '/History/PubMedPubDate')],
+          'mesh_headings': [{'descriptor': xml_text(x.find('DescriptorName')), 'qualifiers': [xml_text(q) for q in x.findall('QualifierName')]}
+                           for x in cit.findall('MeshHeadingList/MeshHeading')],
+          'pmc_id': pmc, 'fulltext_links': ['https://pmc.ncbi.nlm.nih.gov/articles/' + pmc + '/'] if pmc else [],
+          'fulltext_retrieved': False, 'document_state': 'abstract_only' if has_abstract else 'metadata_only',
           'retraction_or_correction_review_required': bool(flags) or any('Retract' in t or 'Erratum' in t for t in types),
-          'access_level': 'abstract' if abstracts else 'metadata',
+          'access_level': 'abstract' if has_abstract else 'metadata',
           'url': 'https://pubmed.ncbi.nlm.nih.gov/' + pmid + '/',
-          'classification_status': 'pending_content_review', 'scientific_support': 'not_evaluated'})
+          'classification_status': 'pending_content_review', 'scientific_support': 'not_evaluated',
+          'target_salt_formulation_applicability': 'not_evaluated', 'human_approval': False})
     return result
 
+_NCBI_THREAD_LOCK = threading.Lock()
+
+def rate_limit_ncbi(interval: float = 0.5) -> None:
+    """At most two admissions/sec across local processes, including legacy adapter.
+
+    One OS lock and monotonic timestamp in the task host temporary directory. This
+    does not coordinate other machines sharing the same public IP.
+    """
+    if interval < 0.5: raise ValueError('NCBI间隔不能低于0.5秒。')
+    path = Path(tempfile.gettempdir()) / 'matrix-ncbi-rate-limit-v1.lock'
+    with _NCBI_THREAD_LOCK, path.open('a+b') as handle:
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0: handle.write(b'0'); handle.flush()
+        started = time.monotonic()
+        while True:
+            try:
+                handle.seek(0)
+                if os.name == 'nt':
+                    import msvcrt
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except (OSError, BlockingIOError):
+                if time.monotonic() - started > 40: raise RuntimeError('NCBI共享限速锁超时。') from None
+                time.sleep(0.02)
+        try:
+            handle.seek(0)
+            try: last = float(handle.read().decode('ascii'))
+            except (ValueError, UnicodeError): last = 0.0
+            now = time.monotonic()
+            # A future monotonic value can occur after a reboot; discard it safely.
+            wait = interval - (now - last) if 0 <= last <= now else 0
+            if wait > 0: time.sleep(wait)
+            handle.seek(0); handle.truncate()
+            handle.write(str(time.monotonic()).encode('ascii')); handle.flush()
+        finally:
+            handle.seek(0)
+            if os.name == 'nt': msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else: fcntl.flock(handle, fcntl.LOCK_UN)
+
 class EUtils:
-    """Single-process rate limiting. Never log API keys, email or authenticated URLs."""
-    def __init__(self) -> None: self.last = 0.0
+    """Shared host rate limiting. Never log keys, email or authenticated URLs."""
+    def __init__(self, include_credentials: bool = True) -> None:
+        self.include_credentials = include_credentials
     def get(self, endpoint: str, params: dict) -> bytes:
+        if endpoint not in ('esearch.fcgi', 'efetch.fcgi'):
+            raise ValueError('未允许的EUtils endpoint。')
         params = dict(params, tool='drug_research_report')
-        if os.getenv('NCBI_API_KEY'): params['api_key'] = os.environ['NCBI_API_KEY']
-        if os.getenv('NCBI_EMAIL'): params['email'] = os.environ['NCBI_EMAIL']
+        if self.include_credentials and os.getenv('NCBI_API_KEY'): params['api_key'] = os.environ['NCBI_API_KEY']
+        if self.include_credentials and os.getenv('NCBI_EMAIL'): params['email'] = os.environ['NCBI_EMAIL']
         url = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/' + endpoint + '?' + urlencode(params)
         for attempt in range(4):
-            time.sleep(max(0.0, 0.4 - (time.monotonic() - self.last)))
-            self.last = time.monotonic()
+            rate_limit_ncbi()
             try:
                 with urlopen(Request(url, headers={'User-Agent': 'drug-research-report/0.1'}), timeout=40) as r:
                     return r.read()
@@ -209,7 +303,7 @@ class EUtils:
                 if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
                     raise RuntimeError(f'E-utilities HTTP {exc.code}; 请求失败，非无文献。') from None
                 retry = exc.headers.get('Retry-After', '')
-                time.sleep(min(60.0, float(retry)) if retry.isdigit() else 2 ** attempt)
+                time.sleep(min(10.0, float(retry)) if retry.isdigit() else 2 ** attempt)
             except (URLError, TimeoutError):
                 if attempt == 3: raise RuntimeError('E-utilities网络超时/失败，非无文献。') from None
                 time.sleep(2 ** attempt)

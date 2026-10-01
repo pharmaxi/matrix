@@ -22,21 +22,30 @@
 }
 
 /* 状态颜色方案 */
-.datasource-card-status-success {
+.datasource-card-status-success, .datasource-card-success {
   border-left-color: #28a745;
 }
 
-.datasource-card-status-error {
+.datasource-card-status-error, .datasource-card-error {
   border-left-color: #dc3545;
 }
 
-.datasource-card-status-not_found {
+.datasource-card-status-not_found, .datasource-card-not_found {
   border-left-color: #6c757d;
 }
 
-.datasource-card-status-running {
+.datasource-card-status-running, .datasource-card-running {
   border-left-color: #007bff;
   animation: pulse-border 2s infinite;
+}
+
+.datasource-card-partial {
+  border-left-color: #d97706;
+}
+
+.datasource-card-partial .datasource-card-status-indicator,
+.datasource-card-partial .datasource-card-count {
+  color: #b45309;
 }
 
 @keyframes pulse-border {
