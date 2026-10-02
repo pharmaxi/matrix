@@ -16,7 +16,7 @@ describe('partial acquisition display', () => {
   });
   it('shows partial coverage when old raw success is supplied to the result panel', () => {
     render(<DatasourcePanel id="health_canada" name="Health Canada" icon="🇨🇦" status="success" data={{ status: 'success', coverage: { search_complete: false } }} isExpanded={false} onToggle={vi.fn()} />);
-    expect(screen.getByText('⚠ 已结束 · 部分获取')).toHaveClass('badge-warning');
+    expect(screen.getByText('已结束 · 部分获取')).toHaveClass('badge-warning');
     expect(screen.queryByText('✓ 成功')).not.toBeInTheDocument();
   });
   it('counts partial as finished in the compact progress widget', () => {

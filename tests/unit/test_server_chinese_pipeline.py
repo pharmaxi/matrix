@@ -161,6 +161,7 @@ def web_pipeline(monkeypatch, tmp_path):
         "save_report": Mock(side_effect=RuntimeError("fallback export failed")),
         "traceback": SimpleNamespace(print_exc=Mock()),
     }
+    load_actual_functions("llm_integration.py", {"_retrieval_state"}, ns)
     load_actual_functions("server.py", {"run_pipeline_sync"}, ns)
     return SimpleNamespace(ns=ns, tasks=tasks, parse=parse, parsed=parsed, dual=dual, exporter=exporter,
                            reports=reports, long_report=long_report, config=config)

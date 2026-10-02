@@ -910,7 +910,8 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         return final_result
 
     try:
-        result = asyncio.run(_pipeline())
+        from task_lifecycle import run_query
+        result = run_query(task_id, tasks, _pipeline)
         logger.info(f"[Pipeline-{task_id}] ✅✅ Pipeline 成功完成并返回结果")
         return result
     except Exception as pipeline_error:
@@ -1313,12 +1314,13 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
         if request.method in ("POST", "PUT", "DELETE", "PATCH"):
             if not is_csrf_exempt(request.url.path):
                 csrf_token = request.headers.get("X-CSRF-Token")
-                if not csrf_token and request.url.path == "/api/reports/generate":
+                csrf_required = request.url.path in ("/api/reports/generate", "/query") or bool(re.fullmatch(r"/tasks/[^/]+/cancel", request.url.path))
+                if not csrf_token and csrf_required:
                     return JSONResponse(
                         status_code=403,
                         content=make_error_response("auth_error", "缺少CSRF Token", "请先获取本次CSRF Token并通过X-CSRF-Token提交")
                     )
-                if not csrf_token:
+                if not csrf_token and request.headers.get("content-type", "").split(";", 1)[0] in ("application/x-www-form-urlencoded", "multipart/form-data"):
                     form_data = None
                     try:
                         form_data = await request.form()
@@ -1499,11 +1501,6 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
         response = await call_next(request)
 
         return response
-
-    # 静态文件（前端 build/）
-    dist_dir = BASE_DIR / "dist"
-    if dist_dir.exists():
-        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
 
     # ── 接口 ──────────────────────────────────────────
 
@@ -1979,8 +1976,9 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
 
     @app.get("/", tags=["health"], include_in_schema=False)
     async def root():
-        if dist_dir.exists():
-            return {"message": "PharmaIntel API 运行中", "docs": "/docs"}
+        from fastapi.responses import FileResponse
+        if (dist_dir / "index.html").is_file():
+            return FileResponse(dist_dir / "index.html", media_type="text/html")
         return {"message": "PharmaIntel API 运行中，请访问 /docs 查看接口"}
 
     @app.get(
@@ -2188,6 +2186,12 @@ Kubernetes 存活探针端点。
             )
 
         selected_datasources = req.selected_datasources
+        if selected_datasources is not None:
+            registry = {key: ds for key, ds in config.DATASOURCES_CONFIG.items() if ds in config.get_enabled_datasources()}
+            valid_sources = {name for key, ds in registry.items() for name in (key, ds.get("result_key")) if name}
+            if not selected_datasources or any(ds not in valid_sources for ds in selected_datasources):
+                raise HTTPException(status_code=400, detail={"code": "INVALID_DATASOURCES", "message": "请选择有效且已启用的数据源"})
+            selected_datasources = list(dict.fromkeys(selected_datasources))
         task_id = str(uuid.uuid4())[:8]
         tasks[task_id] = {
             "status":   "PENDING",
@@ -2259,7 +2263,7 @@ Kubernetes 存活探针端点。
 
         # 提取基础字段
         status = task.get("status", "UNKNOWN")
-        done = status in ("DONE", "ERROR")
+        done = status in ("DONE", "ERROR", "CANCELLED")
         result = task.get("result") if done else None
 
         response = {
@@ -2305,6 +2309,14 @@ Kubernetes 存活探针端点。
             response["result"] = result
 
         return response
+
+    @app.post("/tasks/{task_id}/cancel", tags=["query"], summary="取消查询任务")
+    async def cancel_task(task_id: str):
+        from task_lifecycle import cancel_query
+        if task_id not in tasks:
+            raise HTTPException(status_code=404, detail={"code": "TASK_NOT_FOUND", "message": "任务不存在或已过期"})
+        task = cancel_query(task_id, tasks)
+        return {"task_id": task_id, "status": task["status"], "message": task.get("message", "")}
 
     @app.get(
         "/tasks/{task_id}/report",
@@ -4254,6 +4266,12 @@ Kubernetes 存活探针端点。
             }
         }
 
+    # Root mounts follow every API route, including /health and /tasks.
+    dist_dir = BASE_DIR / "pharmaintel-ui" / "dist"
+    if not dist_dir.exists():
+        dist_dir = BASE_DIR / "dist"
+    if dist_dir.exists():
+        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
     return app
 
 

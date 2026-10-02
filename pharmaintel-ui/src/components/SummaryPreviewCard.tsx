@@ -36,7 +36,7 @@ export interface SummaryPreviewCardProps {
     notes?: string;
   };
   sourceCoverage: { covered: number; total: number };
-  qualityScore: number;
+  qualityScore: number | null;
   isCombination?: boolean;
   components?: Array<{ cn: string; en: string }>;
   onDownload?: () => Promise<void>;
@@ -45,7 +45,8 @@ export interface SummaryPreviewCardProps {
 
 type DownloadStatus = "idle" | "loading" | "success" | "error";
 
-function QualityScoreBadge({ score }: { score: number }) {
+function QualityScoreBadge({ score }: { score: number | null }) {
+  if (score === null) return <span className="badge badge-default">数据检查分未提供</span>;
   const colorClass =
     score >= 85
       ? "bg-success/15 text-success border-success/30"
@@ -54,7 +55,7 @@ function QualityScoreBadge({ score }: { score: number }) {
         : "bg-destructive/15 text-destructive border-destructive/30";
 
   const label =
-    score >= 85 ? "优秀" : score >= 70 ? "良好" : "需改进";
+    "自动检查";
 
   return (
     <div className={cn("inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-semibold", colorClass)}>
@@ -65,8 +66,9 @@ function QualityScoreBadge({ score }: { score: number }) {
 }
 
 function SourceProgressBar({ covered, total }: { covered: number; total: number }) {
-  const percentage = Math.round((covered / total) * 100);
-  const filledBlocks = Math.round((covered / total) * 8);
+  const ratio = total > 0 ? Math.max(0, Math.min(1, covered / total)) : 0;
+  const percentage = Math.round(ratio * 100);
+  const filledBlocks = Math.round(ratio * 8);
   const emptyBlocks = 8 - filledBlocks;
 
   return (
@@ -160,7 +162,7 @@ function DownloadButton({
     return (
       <button className="btn bg-success text-white hover:bg-success/90 border-0 gap-2">
         <CheckCircle2 className="w-4 h-4" />
-        下载完成
+        已发起下载
       </button>
     );
   }
@@ -320,7 +322,7 @@ function PKParamsGrid({ pkParams }: { pkParams: SummaryPreviewCardProps["pkParam
     },
   ];
 
-  const visibleParams = params.filter(p => p.value);
+  const visibleParams = params.filter(p => p.value && p.value !== "—");
   const hasNotes = pkParams.notes && pkParams.notes.trim().length > 0;
 
   return (
@@ -340,6 +342,7 @@ function PKParamsGrid({ pkParams }: { pkParams: SummaryPreviewCardProps["pkParam
           <PKParamCard key={param.key} param={param} />
         ))}
       </div>
+      {visibleParams.length === 0 && <p className="text-sm text-muted-foreground">暂无可展示的结构化 PK 参数</p>}
 
       {hasNotes && (
         <div className="rounded-lg border border-border bg-muted/10 p-3">
