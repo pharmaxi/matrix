@@ -68,4 +68,4 @@
 
 工作区外本轮日志：`C:/Users/Lenovo/.codex/artifacts/pharmaintel-consistency-20261002/`。含候选 build/lint/UI、backend JUnit、认证/缓存、ASGI、隔离浏览器 server 日志，以及 `desktop-result.jpg`、`mobile-result.jpg`、`library-search.jpg`。合成药品/模型/任务是技术夹具，不是临床证据。
 
-远端新增 CI 的运行链接和结果在本次最终交接中单独给出。若仍 pending、failed 或未触发，必须保持对应状态；本机 green 不替代远端 green，更不替代整系统及专业用途验收。
+首次新增 CI（36945007597）双平台前端通过；后端因新增工作流漏装资料交接所需的 markdown-it-py，58 项失败。补用仓库原 requirements-release.txt，保留全部反例和阈值后重跑。失败历史不覆盖。修正后运行链接和结果在最终交接中单独给出；本机 green 不替代远端 green，更不替代整系统及专业用途验收。
