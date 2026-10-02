@@ -199,18 +199,19 @@ def attach_application_reference_library(bridge: dict, snapshot: dict) -> None:
     json.dumps(snapshot, ensure_ascii=False, allow_nan=False)
     report = bridge["report"]
     report["assembly"]["application_reference_library"] = deepcopy(snapshot)
-    # Candidate bodies remain intact in JSON; all status/coverage/unclosed records are visible.
-    limits = {key: value for key, value in snapshot.items()
-              if key not in ("items", "keyword_matches", "general_references")}
+    # Reuse the original assembler's readable operational summary; the snapshot
+    # and every status/error/unclosed record remain complete in the JSON annex.
+    assembly = _assembly_module()
     cid = "ASSEMBLY:application-reference-library"
     report["claims"].append({"id": cid,
-        "text": "本次应用资料库预查（候选非支持，不覆盖受控local_context或五地线上状态）：" +
-                json.dumps(limits, ensure_ascii=False, sort_keys=True),
+        "text": assembly.metadata_summary(snapshot,
+            "本次应用资料库预查（候选非支持，不覆盖受控local_context或五地线上状态）",
+            "application_reference_library.json及report.json的assembly.application_reference_library"),
         "status": "evidence_gap", "source_ids": [], "locators": {},
         "support_review": "not_checked", "applicability": "unknown", "critical": False})
     report["sections"][1]["claim_ids"].append(cid)
     report["assembly"]["generated_gap_claim_ids"].append(cid)
-    bridge["markdown"] = _assembly_module().toolkit.render_markdown(report)
+    bridge["markdown"] = assembly.toolkit.render_markdown(report)
 
 
 def export_application_evidence(bridge: dict, output_dir: Path, *, raw_data: dict | None,
