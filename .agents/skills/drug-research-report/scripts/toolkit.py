@@ -350,6 +350,17 @@ def collect_pubmed(query: str, out: Path, limit: int, client: EUtils | None = No
     finally:
         save(out / 'search_log.json', log)
 
+def reference_attribution(source: dict) -> str:
+    """Display only supplied author/institution metadata, without inventing it."""
+    authors = source.get('authors')
+    if isinstance(authors, list) and authors and all(isinstance(x, str) and x.strip() for x in authors):
+        text = ', '.join(authors[:3]) + (' et al.' if len(authors) > 3 else '')
+    else:
+        publisher = source.get('publisher')
+        text = publisher.strip() if isinstance(publisher, str) else ''
+    return ('作者/机构：' + text + '。') if text else ''
+
+
 def render_markdown(data: dict) -> str:
     """The same mechanical claim mapping used by render; no model or synthesis."""
     errors, _ = validate(data)
@@ -381,7 +392,7 @@ def render_markdown(data: dict) -> str:
     for n,sid in enumerate(order,1):
         s=sources[sid]
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))
-        lines.append(f'<a id="ref-{n}"></a>[{n}] [{s["title"]}]({s["url"]})，版本/日期：{s.get("version", "未标明")}；访问：{s["accessed_at"]}。'
+        lines.append(f'<a id="ref-{n}"></a>[{n}] ' + reference_attribution(s) + f'[{s["title"]}]({s["url"]})，版本/日期：{s.get("version", "未标明")}；访问：{s["accessed_at"]}。'
                      + ('定位：'+'；'.join(x for x in loc if x)+'。' if any(loc) else ''))
     return '\n\n'.join(lines)
 
@@ -503,6 +514,7 @@ def render(data: dict, output: Path) -> dict:
     for n, sid in enumerate(order, 1):
         s = sources[sid]; p=d.add_paragraph(); bookmark(p, 'REF_'+str(n))
         r=p.add_run(f'[{n}] '); font(r, True)
+        inline(p, reference_attribution(s))
         link(p, s['title'], url=s['url'], underline=True)
         inline(p, '。版本/日期：' + s.get('version','未标明') + '；访问：' + s['accessed_at'] + '。')
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))

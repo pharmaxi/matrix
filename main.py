@@ -218,12 +218,23 @@ def _update_source_status(
         )
 
 
-def prepare_source_query(query_fn, dosage_form: str = "", specification: str = ""):
+def prepare_source_query(query_fn, dosage_form: str = "", specification: str = "", source_name: str = ""):
     """Pass supported product filters and disclose filters a source cannot apply.
 
     A source's broad ingredient search must never be presented as confirmation
     that its records match the requested dosage form or strength.
     """
+    from drug_identity import route_source_query
+
+    # Resolve configured display/module/result names through the existing source
+    # configuration, rather than introducing another adapter/alias registry.
+    source_id = source_name
+    module_name = getattr(query_fn, "__module__", "")
+    for configured_id, row in globals().get("DATASOURCES_CONFIG", {}).items():
+        aliases = (configured_id, row.get("name"), row.get("result_key"), row.get("source_module"))
+        if (source_name and source_name in aliases) or (not source_name and module_name == row.get("source_module")):
+            source_id = configured_id
+            break
     requested = {
         key: value for key, value in {
             "dosage_form": dosage_form, "specification": specification,
@@ -240,21 +251,34 @@ def prepare_source_query(query_fn, dosage_form: str = "", specification: str = "
         )
     }
 
+    def context_for(drug_name: str, **kwargs):
+        context = route_source_query(drug_name, source_id, kwargs.get("drug_name_cn", ""))
+        context.update({
+            "drug_name": drug_name,
+            "dosage_form": dosage_form,
+            "specification": specification,
+            "forwarded_filters": list(supported),
+            "unsupported_filters": [key for key in requested if key not in supported] +
+                                   (["dosage_form_from_name"] if context.get("dosage_form_from_name") else []),
+            "product_match_verified": False,
+            "caller_alias_forwarded": bool(kwargs.get("drug_name_cn")) and context["route_status"] != "identity_conflict",
+        })
+        return context
+
     async def query(drug_name: str, **kwargs):
-        result = await query_fn(drug_name, **kwargs, **supported)
+        context = context_for(drug_name, **kwargs)
+        if context["route_status"] == "identity_conflict":
+            return {"status": "error", "error_type": "identity_conflict", "note": context["note"],
+                    "drug_name": drug_name, "query_context": context}
+        result = await query_fn(context["routed_query"], **kwargs, **supported)
         if isinstance(result, dict):
             result = dict(result)
-            result["query_context"] = {
-                "drug_name": drug_name,
-                "dosage_form": dosage_form,
-                "specification": specification,
-                "forwarded_filters": list(supported),
-                "unsupported_filters": [key for key in requested if key not in supported],
-                "product_match_verified": False,
-                "note": "剂型及规格匹配仍须核对原文；传递参数不代表已验证匹配。",
-            }
+            if "query_context" in result:
+                result["source_query_context"] = result["query_context"]
+            result["query_context"] = context
         return result
 
+    query.context_for = context_for
     return query
 
 
@@ -319,6 +343,8 @@ async def safe_query(source_name: str, query_fn, drug_name: str, diagnostic_mode
 
     effective_timeout = min((timeout_seconds * 3) if timeout_seconds else (config.get_datasource_timeout(source_name) * 3), 120)
 
+    context_for = getattr(query_fn, "context_for", None)
+    query_context = context_for(drug_name) if context_for else {}
     start_time = time.time()
     async with semaphore:
         try:
@@ -357,7 +383,8 @@ async def safe_query(source_name: str, query_fn, drug_name: str, diagnostic_mode
                 "error_message": f"查询超时（{effective_timeout}秒）",
                 "suggestion": "检查网络连接或稍后重试",
                 "source": source_name,
-                "elapsed_seconds": round(elapsed, 2)
+                "elapsed_seconds": round(elapsed, 2),
+                "query_context": query_context,
             }
 
         except Exception as e:
@@ -389,7 +416,8 @@ async def safe_query(source_name: str, query_fn, drug_name: str, diagnostic_mode
                 "error_message": f"{error_type}: {e}",
                 "suggestion": suggestion,
                 "source": source_name,
-                "elapsed_seconds": round(elapsed, 2)
+                "elapsed_seconds": round(elapsed, 2),
+                "query_context": query_context,
             }
 
 
@@ -468,12 +496,12 @@ def get_drug_name() -> str:
         drug_name = sys.argv[1]
         print(f"\n从命令行参数获取药名：{drug_name}")
     else:
-        print("\n请输入药品英文通用名（例如：metformin, amlodipine, empagliflozin）：")
+        print("\n请输入药品名称（中文/英文/品牌名均可）：")
         drug_name = input("> ").strip()
         if not drug_name:
             print("药名不能为空，请重试。")
             return get_drug_name()
-    return drug_name.lower()
+    return drug_name
 
 
 def get_dosage_form_input() -> tuple[str, str]:
@@ -659,7 +687,7 @@ async def run_query_pipeline(drug_name: str, save_db: bool = True, task_id: str 
         try:
             query_fn = get_datasource_query_fn(ds_id)
             if query_fn:
-                ALL_SOURCES[source_name] = prepare_source_query(query_fn, dosage_form, specification)
+                ALL_SOURCES[source_name] = prepare_source_query(query_fn, dosage_form, specification, source_name=ds_id)
                 logger.info(f"✓ Loaded datasource: {source_name} ({ds_id})")
             else:
                 logger.warning(f"⚠ Failed to load query function for: {ds_id}")

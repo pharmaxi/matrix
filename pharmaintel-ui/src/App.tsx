@@ -8,6 +8,7 @@ import { type DosageFormMatchResult } from "./services/dosageFormExtractor";
 import SpecificationRecommender from "./components/SpecificationRecommender";
 import QueryHistoryList from "./components/QueryHistoryList";
 import DownloadPanel from "./components/DownloadPanel";
+import ReviewedEvidenceUpload from "./components/ReviewedEvidenceUpload";
 import ProgressGrid, { type ProgressGridSource, DATASOURCE_NAMES, DATASOURCE_REGIONS, DATASOURCE_ICONS } from "./components/ProgressGrid";
 import SummaryPreviewCard from "./components/SummaryPreviewCard";
 import GlobalLoading from "./components/GlobalLoading";
@@ -595,6 +596,8 @@ function AppContent() {
                   输入药品名称，一键查询 FDA · EMA · CDE · NMPA 等全球权威数据源
                 </p>
               </div>
+
+              <ReviewedEvidenceUpload />
 
               {/* Search Card */}
               <div className="card p-6 sm:p-10 shadow-md animate-slideUp">

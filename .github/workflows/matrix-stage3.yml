@@ -1,0 +1,78 @@
+name: Matrix stage 3 identity and evidence workflow
+
+on:
+  push:
+    branches: ['agent/matrix-stage3-evidence-20261001']
+  pull_request:
+    branches: ['agent/matrix-stage2-retrieval-20261001']
+
+permissions:
+  contents: read
+
+jobs:
+  source-dossier-and-real-asgi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      REPORT_HMAC_SECRET: 'synthetic-ci-not-production'
+      ENABLE_LLM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated test dependencies
+        run: >-
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt
+          -r requirements-reference.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1'
+          'playwright>=1.40,<2' 'uvicorn>=0.30,<1'
+      - name: Original report and evidence gate regressions
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Identity, literal FDA, dossier, real application and original source tests
+        run: >-
+          python -m pytest tests/unit/test_drug_identity_routing.py tests/unit/test_fda_literal_identity.py
+          tests/unit/test_live_query_identity_asgi.py tests/unit/test_reviewed_evidence_compiler.py
+          tests/unit/test_server_chinese_pipeline.py tests/sources/test_fda_drugs.py
+          tests/sources/test_pubmed_corpus.py tests/sources/test_health_canada.py tests/sources/test_pubmed.py
+          tests/unit/test_stage2_source_integration.py tests/unit/test_search_pipeline_contract.py
+          tests/unit/test_source_evidence_regressions.py tests/unit/test_partial_progress.py
+          tests/unit/test_translation_quality.py tests/unit/test_chinese_report_integration.py
+          tests/unit/test_evidence_report_bridge.py tests/unit/test_report_evidence_quality.py
+          -q -o addopts='' -m 'not integration' --junitxml=stage3-tests.xml
+      - name: Original library assets remain unchanged
+        run: git diff --exit-code e496826a72f1e7964f98da3f93a9336103eaa369 -- reference_data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matrix-stage3-contract-tests
+          path: stage3-tests.xml
+          retention-days: 14
+
+  frontend-evidence-input:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharmaintel-ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Frozen install
+        run: pnpm install --frozen-lockfile
+      - name: Evidence UI, production build and regressions
+        run: |
+          pnpm lint
+          pnpm build:prod
+          pnpm test:run

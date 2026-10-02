@@ -66,54 +66,54 @@ class TestNormalizeINN:
         assert _normalize_inn("metformin") == "metformin"
         
     def test_sodium_suffix(self):
-        assert _normalize_inn("fluvastatin sodium") == "fluvastatin"
+        assert _normalize_inn("fluvastatin sodium") == "fluvastatin sodium"
         
     def test_hydrochloride_suffix(self):
-        assert _normalize_inn("metformin hydrochloride") == "metformin"
+        assert _normalize_inn("metformin hydrochloride") == "metformin hydrochloride"
         
     def test_dihydrochloride_suffix(self):
-        assert _normalize_inn("vildagliptin dihydrochloride") == "vildagliptin"
+        assert _normalize_inn("vildagliptin dihydrochloride") == "vildagliptin dihydrochloride"
         
     def test_calcium_suffix(self):
-        assert _normalize_inn("atorvastatin calcium") == "atorvastatin"
+        assert _normalize_inn("atorvastatin calcium") == "atorvastatin calcium"
         
     def test_magnesium_suffix(self):
-        assert _normalize_inn("esomeprazole magnesium") == "esomeprazole"
+        assert _normalize_inn("esomeprazole magnesium") == "esomeprazole magnesium"
         
     def test_besylate_suffix(self):
-        assert _normalize_inn("amlodipine besylate") == "amlodipine"
+        assert _normalize_inn("amlodipine besylate") == "amlodipine besylate"
         
     def test_maleate_suffix(self):
-        assert _normalize_inn("enalapril maleate") == "enalapril"
+        assert _normalize_inn("enalapril maleate") == "enalapril maleate"
         
     def test_extended_release_suffix(self):
-        assert _normalize_inn("metformin extended-release") == "metformin"
+        assert _normalize_inn("metformin extended-release") == "metformin extended-release"
         
     def test_sustained_release_suffix(self):
-        assert _normalize_inn("drug sustained-release") == "drug"
+        assert _normalize_inn("drug sustained-release") == "drug sustained-release"
         
     def test_controlled_release_suffix(self):
-        assert _normalize_inn("drug controlled-release") == "drug"
+        assert _normalize_inn("drug controlled-release") == "drug controlled-release"
         
     def test_er_suffix(self):
         result = _normalize_inn("drug er tablet")
-        assert result == "drugtablet"
+        assert result == "drug er tablet"
         
     def test_sr_suffix(self):
         result = _normalize_inn("drug sr tablet")
-        assert result == "drugtablet"
+        assert result == "drug sr tablet"
         
     def test_multiple_suffixes(self):
-        assert _normalize_inn("fluvastatin sodium extended-release") == "fluvastatin"
+        assert _normalize_inn("fluvastatin sodium extended-release") == "fluvastatin sodium extended-release"
         
     def test_uppercase(self):
-        assert _normalize_inn("ATORVASTATIN CALCIUM") == "atorvastatin"
+        assert _normalize_inn("ATORVASTATIN CALCIUM") == "ATORVASTATIN CALCIUM"
         
     def test_whitespace(self):
         assert _normalize_inn("  metformin  ") == "metformin"
         
     def test_mixed_case(self):
-        assert _normalize_inn("Metformin Hydrochloride") == "metformin"
+        assert _normalize_inn("Metformin Hydrochloride") == "Metformin Hydrochloride"
 
 
 class TestExtractPkValues:

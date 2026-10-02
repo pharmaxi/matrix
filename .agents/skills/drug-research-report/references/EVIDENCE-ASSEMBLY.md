@@ -1,5 +1,7 @@
 # 证据到报告草稿：受控组装契约 v1
 
+已有完整所选原文、中译和陈述台账时，可使用上游[REVIEWED-DOSSIER](REVIEWED-DOSSIER.md)输入；机械编译后仍经过本契约和原导出器。
+
 `scripts/assemble_report.py` 只消费已经整理的证据对象，生成可直接交给原
 `toolkit.py validate/render` 的十四章 `report.json`。它不搜索、读原件、调用模型、
 翻译、改写原文、计算参数、推导医学结论或判断BE适用性。

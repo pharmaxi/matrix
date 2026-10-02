@@ -183,6 +183,6 @@ async def test_advanced_route_keeps_drug_and_product_fields_separate():
                               specification="500mg", selected_datasources=["fda"])
     await ns["query_advanced"](request)
     args, kwargs = executor.submit.call_args
-    assert args[1] == "metformin"
+    assert args[1] == "Metformin"
     assert args[3] == ["fda"]
     assert kwargs == {"dosage_form": "tablet", "specification": "500mg"}
