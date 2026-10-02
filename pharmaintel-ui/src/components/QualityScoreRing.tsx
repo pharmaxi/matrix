@@ -1,10 +1,12 @@
 import { memo } from "react";
 
-const QualityScoreRing = memo(({ score }: { score: number }) => {
-  const color = score >= 90 ? "#22c55e" : score >= 80 ? "#eab308" : "#ef4444";
+const QualityScoreRing = memo(({ score }: { score: number | null }) => {
+  if (score === null) return <span className="badge badge-default">数据检查分未提供</span>;
+  score = Math.max(0, Math.min(100, score));
+  const color = score >= 85 ? "hsl(var(--success))" : score >= 70 ? "hsl(var(--warning))" : "hsl(var(--destructive))";
   const circumference = 2 * Math.PI * 20;
   const offset = circumference - (score / 100) * circumference;
-  const label = score >= 90 ? "优秀" : score >= 80 ? "良好" : "需改进";
+  const label = "自动检查";
 
   return (
     <div className="flex items-center gap-3">
@@ -21,7 +23,7 @@ const QualityScoreRing = memo(({ score }: { score: number }) => {
       </div>
       <div>
         <div className="text-sm font-bold text-foreground">{label}</div>
-        <div className="text-xs text-muted-foreground">质量评分</div>
+        <div className="text-xs text-muted-foreground">数据检查分</div>
       </div>
     </div>
   );

@@ -50,8 +50,8 @@ export class DrugSearchService {
 
       return (data.results || []).map((item: any) => ({
         id: item.id || `api_${item.inn}`,
-        nameZh: item.nameZh || '',
-        nameEn: item.nameEn || '',
+        nameZh: item.nameZh || item.name_zh || '',
+        nameEn: item.nameEn || item.name_en || item.inn || '',
         inn: item.inn || item.nameEn,
         category: item.category || '',
         therapeuticClass: item.therapeuticClass || '',

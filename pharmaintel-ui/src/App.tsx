@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
-import { API_BASE, submitQuery, pollTask, downloadReport, healthCheck, fetchDatasources, FALLBACK_DATASOURCES, type TaskStatus, type DataSourceProgress as DSProgressType, type DatasourceConfig, type DatasourcesResponse } from "./lib/api";
+import { API_BASE, submitQuery, pollTask, cancelTask, downloadReport, healthCheck, fetchDatasources, FALLBACK_DATASOURCES, type ReportDownloadType, type TaskStatus, type DataSourceProgress as DSProgressType, type DatasourceConfig, type DatasourcesResponse } from "./lib/api";
 import { ThemeProvider, useTheme } from "./contexts/ThemeContext";
 import { useQueryHistory } from "./hooks/useQueryHistory";
 import DosageFormDropdown, { type DosageForm, DOSAGE_FORMS } from "./components/DosageFormDropdown";
@@ -16,9 +16,9 @@ import { type DrugMapping, drugMappings } from "./data/drugMappings";
 import { type SpecificationOption } from "./data/drugSpecRecommendations";
 import DrugChip from "./components/DrugChip";
 import QualityScoreRing from "./components/QualityScoreRing";
+import { resultPkParams } from "./lib/resultSummary";
 import { taskSourceProgress, sourceStats, historyStatus } from "./lib/sourceProgress";
 const DatasourcePanel = lazy(() => import("./components/DatasourcePanel"));
-const ResultRenderer = lazy(() => import("./components/ResultRenderer"));
 const SkeletonLoader = lazy(() => import("./components/SkeletonLoader"));
 
 type Stage = "submit" | "progress" | "result";
@@ -70,6 +70,10 @@ function AppContent() {
   const [selectedDosageForm, setSelectedDosageForm] = useState<DosageForm | null>(null);
   const [selectedSpec, setSelectedSpec] = useState<SpecificationOption | null>(null);
   const [specificationInput, setSpecificationInput] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [pollKey, setPollKey] = useState(0);
+  const submittingRef = useRef(false);
+  const lastDownloadTypeRef = useRef<ReportDownloadType>("docx");
   const [queryStartTime, setQueryStartTime] = useState<number | null>(null);
   const [dataSourceStatuses, setDataSourceStatuses] = useState<Array<{
     id: string; name: string; icon?: string;
@@ -172,17 +176,21 @@ function AppContent() {
     return DATASOURCE_ICONS[dsId] || findIconForDatasource(dsId);
   }, [findIconForDatasource]);
 
+  const getDatasourceName = useCallback((id: string, fallback: string) => {
+    return availableDatasources.find(source => source.id === id)?.name || DATASOURCE_NAMES[id] || fallback;
+  }, [availableDatasources]);
+
   const convertToProgressGridSources = useCallback((): ProgressGridSource[] => {
     return dataSourceStatuses.map(ds => ({
       id: ds.id,
-      name: DATASOURCE_NAMES[ds.id] || ds.name,
+      name: getDatasourceName(ds.id, ds.name),
       region: DATASOURCE_REGIONS[ds.id],
       icon: getDatasourceIcon(ds.id),
       status: ds.status as ProgressGridSource["status"],
       message: ds.message || '',
       duration: ds.elapsed,
     }));
-  }, [dataSourceStatuses, getDatasourceIcon]);
+  }, [dataSourceStatuses, getDatasourceIcon, getDatasourceName]);
 
   const toggleDatasource = useCallback((dsId: string) => {
     setSelectedDatasources(prev =>
@@ -214,7 +222,8 @@ function AppContent() {
   }, [selectedDrug, selectedDosageForm, selectedDatasources.length]);
 
   const handleSubmit = useCallback(async () => {
-    if (!validateForm()) return;
+    if (submittingRef.current || stage === "progress" || !validateForm()) return;
+    submittingRef.current = true;
     setError(null);
     setStructuredError(null);
     setLoading(true);
@@ -228,16 +237,8 @@ function AppContent() {
     setQueryStartTime(Date.now());
     setElapsedTime(0);
 
-    console.log("[Query] 提交查询:", {
-      drug_name: selectedDrug?.nameEn,
-      dosage_form: selectedDosageForm?.name,
-      specification: selectedSpec?.specZh || specificationInput || undefined,
-      selected_datasources: selectedDatasources,
-      source_count: selectedDatasources?.length,
-    });
-
     if (availableDatasources.length > 0) {
-      const initialStatuses = availableDatasources.map(ds => ({
+      const initialStatuses = availableDatasources.filter(ds => selectedDatasources.includes(ds.id)).map(ds => ({
         id: ds.id,
         name: ds.name,
         icon: ds.icon,
@@ -253,11 +254,12 @@ function AppContent() {
 
     try {
       const { task_id } = await submitQuery(selectedDrug!.nameEn, selectedDatasources, selectedDrug!.nameZh, {
-        dosage_form: selectedDosageForm?.name,
-        specification: selectedSpec?.specZh || specificationInput || undefined,
+        dosage_form: selectedDosageForm!.name,
+        specification: selectedSpec?.specZh || specificationInput.trim() || undefined,
       });
       setTaskId(task_id);
       setStage("progress");
+      setShowGlobalLoading(false);
       setLoadingStage('querying');  // 切换到查询阶段
     } catch (e: unknown) {
       const errorMessage = e instanceof Error ? e.message : "提交失败";
@@ -265,15 +267,33 @@ function AppContent() {
       setStructuredError(e instanceof Error ? e : new Error(String(e)));
       setLoading(false);
       setShowGlobalLoading(false);  // 隐藏Loading
+    } finally {
+      submittingRef.current = false;
     }
-  }, [selectedDrug, selectedDosageForm, selectedSpec, specificationInput, selectedDatasources, availableDatasources, validateForm]);
+  }, [stage, selectedDrug, selectedDosageForm, selectedSpec, specificationInput, selectedDatasources, availableDatasources, validateForm]);
 
-  const handleCancel = useCallback(() => {
-    if (pollRef.current) clearInterval(pollRef.current);
-    setLoading(false);
-    setStage("submit");
-    setError(null);
-  }, []);
+  const handleCancel = useCallback(async () => {
+    if (!taskId || cancelling) return;
+    setCancelling(true);
+    try {
+      const response = await cancelTask(taskId);
+      if (response.status === "CANCELLED") {
+        setTaskId(null);
+        setTask(null);
+        setLoading(false);
+        setShowGlobalLoading(false);
+        setStage("submit");
+        setError(null);
+        setStructuredError(null);
+      } else {
+        setPollKey(key => key + 1);
+      }
+    } catch (err) {
+      setStructuredError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
+      setCancelling(false);
+    }
+  }, [taskId, cancelling]);
 
   const handleReset = useCallback(() => {
     setDrugInput("");
@@ -285,6 +305,8 @@ function AppContent() {
     setTaskId(null);
     setLoading(false);
     setError(null);
+    setStructuredError(null);
+    setShowGlobalLoading(false);
     setDataSourceStatuses([]);
     setQueryStartTime(null);
     setElapsedTime(0);
@@ -294,43 +316,21 @@ function AppContent() {
     setStage("submit");
   }, []);
 
-  const handleQuickDownload = useCallback(async (type: string) => {
+  const handleQuickDownload = useCallback(async (type: ReportDownloadType) => {
     if (!task?.result) return;
+    lastDownloadTypeRef.current = type;
     try {
-      const blob = await downloadReport(task.result.task_id);
+      const blob = await downloadReport(task.result.task_id, type);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${task.result.drug_name}_report.${type === "sources" ? "zip" : "md"}`;
+      a.download = `${task.result.drug_name}_report.${type === "sources" ? "zip" : type === "docx" ? "docx" : "md"}`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("下载失败:", err);
+      setStructuredError(err instanceof Error ? err : new Error(String(err)));
     }
   }, [task?.result]);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      if (e.key === "Enter" && stage === "submit" && !showHistory) {
-        // A focused button already performs its own native Enter action.
-        if (e.target instanceof HTMLElement && e.target.closest('button')) return;
-        e.preventDefault();
-        handleSubmit();
-      }
-      if (e.key === "Escape") {
-        if (showHistory) setShowHistory(false);
-        else if (stage === "progress") handleCancel();
-        else if (stage === "result") handleReset();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === "d" && stage === "result") {
-        e.preventDefault();
-        handleQuickDownload("standard");
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [stage, showHistory, handleSubmit, handleCancel, handleReset, handleQuickDownload]);
 
   const handleDrugSelect = (drug: DrugMapping) => {
     setSelectedDrug(drug);
@@ -351,10 +351,14 @@ function AppContent() {
   }, [formErrors.dosageForm]);
 
   useEffect(() => {
-    if (!taskId) return;
-    pollRef.current = setInterval(async () => {
+    if (!taskId || stage !== "progress") return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const controller = new AbortController();
+    const poll = async () => {
       try {
-        const t = await pollTask(taskId);
+        const t = await pollTask(taskId, controller.signal);
+        if (stopped) return;
         setTask(t);
         const resolvedSources = taskSourceProgress(t);
         if (resolvedSources.length > 0) {
@@ -367,37 +371,61 @@ function AppContent() {
             elapsed: src.elapsed,
           })));
         }
-        if (t.done || t.status === "ERROR") {
-          if (pollRef.current) clearInterval(pollRef.current);
+        if (t.done || t.status === "ERROR" || t.status === "CANCELLED") {
           setLoading(false);
           setShowGlobalLoading(false);  // 隐藏全局Loading
-          if (t.done && t.result && selectedDrug && selectedDosageForm) {
+          setElapsedTime(t.result?.total_time ?? Math.floor((Date.now() - (queryStartTime || Date.now())) / 1000));
+          if (t.status === "DONE" && t.result) {
             addHistory({
-              drug_name: t.result.drug_name || selectedDrug.nameEn,
-              dosage_form: selectedDosageForm.name,
+              drug_name: t.result.drug_name || selectedDrug?.nameEn || "",
+              dosage_form: selectedDosageForm?.name || "",
               task_id: taskId,
               status: historyStatus(t.status, resolvedSources),
-              summary: resolvedSources.some(source => source.status === "partial") ? `${t.message}；部分获取，覆盖仍有缺口` : t.message,
               source_statuses: resolvedSources.map(source => ({ id: source.id, status: source.status })),
+              summary: t.message,
             });
-            setTimeout(() => setStage("result"), 500);
-          } else if (t.status === "ERROR") {
-            setError(t.message || "查询失败");
-            setTimeout(() => setStage("submit"), 1500);
+            setStage("result");
+          } else {
+            if (t.status !== "CANCELLED") setStructuredError(new Error(t.message || "查询完成但未返回结果"));
+            setTaskId(null);
+            setStage("submit");
           }
+          return;
         }
+        timer = setTimeout(poll, 1000);
       } catch (err) {
-        console.error('Polling error:', err);
+        if (stopped) return;
         const errorMessage = err instanceof Error ? err.message : '查询过程中出现网络错误，请稍后重试';
         setError(errorMessage);
         setStructuredError(err instanceof Error ? err : new Error(String(err)));
         setLoading(false);
         setShowGlobalLoading(false);  // 隐藏Loading
-        if (pollRef.current) clearInterval(pollRef.current);
       }
-    }, 1000);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [taskId, availableDatasources, selectedDrug, selectedDosageForm, addHistory, findIconForDatasource]);
+    };
+    void poll();
+    return () => { stopped = true; clearTimeout(timer); controller.abort(); };
+  }, [taskId, stage, pollKey, findIconForDatasource, selectedDrug, selectedDosageForm, addHistory, queryStartTime]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
+      if (e.key === "Enter" && stage === "submit" && !showHistory && e.target instanceof HTMLInputElement) {
+        e.preventDefault();
+        void handleSubmit();
+      }
+      if (e.key === "Escape") {
+        if (showHistory) setShowHistory(false);
+        else if (stage === "progress") void handleCancel();
+        else if (stage === "result") handleReset();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "d" && stage === "result") {
+        e.preventDefault();
+        void handleQuickDownload("standard");
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [stage, showHistory, handleSubmit, handleCancel, handleReset, handleQuickDownload]);
 
   useEffect(() => {
     if (task?.status === "RUNNING" && task.message) {
@@ -420,11 +448,10 @@ function AppContent() {
   const stats = useMemo(() => sourceStats(dataSourceStatuses), [dataSourceStatuses]);
 
   const qualityScore = useMemo(() => {
-    if (!stats.total) return 0;
-    const successRate = (stats.success / stats.total) * 100;
-    const coverageBonus = Math.min(stats.success * 5, 20);
-    return Math.min(Math.round(successRate * 0.7 + coverageBonus + 10), 100);
-  }, [stats]);
+    const report = task?.result?.quality_report;
+    const score = report?.overall_score;
+    return !report?.skipped && !report?.error && typeof score === "number" && Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null;
+  }, [task?.result?.quality_report]);
 
   const formatTime = (seconds: number): string => {
     if (seconds < 60) return `${seconds}s`;
@@ -456,7 +483,6 @@ function AppContent() {
           progress={stats.percentage}
           elapsedTime={elapsedTime}
           estimatedRemaining={stats.total > 0 && stats.completed < stats.total ? Math.max(0, (stats.total - stats.completed) * 5) : undefined}
-          onCancel={handleCancel}
           dataSourceStatuses={dataSourceStatuses.map(ds => ({
             name: ds.name,
             status: ds.status,
@@ -474,7 +500,9 @@ function AppContent() {
             onRetry={() => {
               setStructuredError(null);
               setError(null);
-              handleSubmit();
+              if (stage === "progress") setPollKey(key => key + 1);
+              else if (stage === "result") void handleQuickDownload(lastDownloadTypeRef.current);
+              else void handleSubmit();
             }}
             onDismiss={() => {
               setStructuredError(null);
@@ -505,10 +533,10 @@ function AppContent() {
               </div>
             </div>
             {stage !== "submit" && (
-              <div className="flex items-center gap-2 ml-2 pl-4 border-l border-white/20">
+              <div className="flex items-center gap-2 ml-2 pl-4 border-l border-white/20 [&_.text-foreground]:text-white [&_.text-muted-foreground]:text-white/70">
                 <DrugChip drug={selectedDrug} />
                 {selectedDosageForm && (
-                  <span className="badge badge-info text-[10px] sm:text-xs hidden sm:inline-flex">
+                  <span className="badge bg-white/15 text-white border-white/20 text-[10px] sm:text-xs hidden sm:inline-flex">
                     {selectedDosageForm.name}
                   </span>
                 )}
@@ -581,7 +609,7 @@ function AppContent() {
 
         {/* ==================== STAGE 1: Submit ==================== */}
         <div
-          className={`transition-all duration-300 ease-out ${stage === "submit" ? "opacity-100 translate-y-0" : "opacity-0 absolute pointer-events-none -translate-y-4"}`}
+          className={`transition-all duration-300 ease-out ${stage === "submit" ? "opacity-100 translate-y-0" : "hidden"}`}
           aria-hidden={stage !== "submit"}
         >
           {!showHistory ? (
@@ -731,6 +759,7 @@ function AppContent() {
                             <input
                               type="checkbox"
                               checked={isSelected}
+                              disabled={!ds.enabled}
                               onChange={() => toggleDatasource(ds.id)}
                               className="sr-only"
                             />
@@ -739,10 +768,10 @@ function AppContent() {
                             </span>
                             <div className="flex-1 min-w-0">
                               <div className="ds-name">
-                                {ds.name.split(' ')[0]}
+                                {ds.name}
                               </div>
                               <div className="ds-desc">
-                                {ds.name.substring(ds.name.indexOf(' ') + 1) || '—'}
+                                {ds.name_en !== ds.name ? ds.name_en : DATASOURCE_REGIONS[ds.id] || ''}
                               </div>
                             </div>
                             {isSelected && (
@@ -844,7 +873,7 @@ function AppContent() {
 
         {/* ==================== STAGE 2: Progress ==================== */}
         <div
-          className={`transition-all duration-300 ease-out ${stage === "progress" ? "opacity-100 translate-y-0" : "opacity-0 absolute pointer-events-none translate-y-4"}`}
+          className={`transition-all duration-300 ease-out ${stage === "progress" ? "opacity-100 translate-y-0" : "hidden"}`}
           aria-hidden={stage !== "progress"}
         >
           <div className="max-w-[1100px] mx-auto space-y-4 animate-fadeIn">
@@ -853,6 +882,7 @@ function AppContent() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleCancel}
+                disabled={cancelling}
                   className="btn btn-ghost h-8 gap-1 text-sm"
                   title="返回修改 (Esc)"
                 >
@@ -869,13 +899,14 @@ function AppContent() {
               </div>
               <button
                 onClick={handleCancel}
+                disabled={cancelling}
                 className="btn btn-ghost h-8 gap-1 text-sm text-destructive hover:bg-destructive/10"
                 title="取消查询 (Esc)"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
-                取消
+                {cancelling ? "取消中..." : "取消"}
               </button>
             </div>
 
@@ -953,7 +984,7 @@ function AppContent() {
 
         {/* ==================== STAGE 3: Result ==================== */}
         <div
-          className={`transition-all duration-300 ease-out ${stage === "result" ? "opacity-100 translate-y-0" : "opacity-0 absolute pointer-events-none translate-y-4"}`}
+          className={`transition-all duration-300 ease-out ${stage === "result" ? "opacity-100 translate-y-0" : "hidden"}`}
           aria-hidden={stage !== "result"}
         >
           {task?.done && task.result && (
@@ -963,13 +994,13 @@ function AppContent() {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
                     <div className="flex items-center gap-2">
-                      <span className="w-8 h-8 rounded-full bg-success/20 flex items-center justify-center">
-                        <svg className="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center ${stats.success === stats.total && stats.total > 0 ? "bg-success/20 text-success" : "bg-warning/20 text-warning"}`}>
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                       </span>
                       <div>
-                        <span className="font-semibold text-foreground text-sm sm:text-base">{stats.partial > 0 ? "查询已结束，部分获取" : "查询完成"}</span>
+                        <span className="font-semibold text-foreground text-sm sm:text-base">{stats.partial > 0 ? "查询已结束，部分获取" : stats.success !== stats.total || !stats.total ? "查询已结束，覆盖待核" : "查询完成"}</span>
                         <span className="text-muted-foreground text-xs sm:text-sm ml-2">
                           用时: {formatTime(elapsedTime)}
                         </span>
@@ -991,10 +1022,9 @@ function AppContent() {
                     <DownloadPanel
                       taskId={task.result.task_id}
                       drugName={task.result.drug_name}
-                      hasLlmReport={!!task.result.report_text && task.result.llm_status === "完成"}
-                      onDownloadStart={(type) => console.log(`[Download] Started: ${type}`)}
-                      onDownloadComplete={(type) => console.log(`[Download] Complete: ${type}`)}
-                      onError={(err) => console.error(`[Download] Error:`, err)}
+                      hasLlmReport={!!task.result.report_text && task.result.llm_status.startsWith("完成")}
+                      onDownloadStart={(type) => { lastDownloadTypeRef.current = type as ReportDownloadType; }}
+                      onError={(err) => setStructuredError(err)}
                     />
                     <button
                       onClick={handleReset}
@@ -1011,7 +1041,7 @@ function AppContent() {
               </div>
 
               {/* Result Tabs */}
-              <div className="card p-1 inline-flex gap-1 rounded-lg bg-muted/30">
+              <div className="card p-1 flex sm:inline-flex flex-wrap gap-1 rounded-lg bg-muted/30">
                 {([
                   { key: "all" as const, label: "全部结果", count: dataSourceStatuses.length },
                   { key: "success" as const, label: "✅ 成功", count: stats.success },
@@ -1020,6 +1050,7 @@ function AppContent() {
                   <button
                     key={tab.key}
                     onClick={() => setResultTab(tab.key)}
+                    aria-pressed={resultTab === tab.key}
                     className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-150 ${
                       resultTab === tab.key
                         ? "bg-card text-foreground shadow-sm"
@@ -1040,19 +1071,20 @@ function AppContent() {
                 ))}
               </div>
 
+              <div className="card p-4 text-sm text-muted-foreground space-y-1" role="status">
+                <p>{task.result.report_bridge?.message || "未提供受控证据包；当前结果仅为来源汇总，十四章证据报告尚未贯通。"}</p>
+                <p>翻译状态：{typeof task.result.translation_audit?.status === "string" ? task.result.translation_audit.status : "未提供复核记录"} · 数据检查分表示自动结构检查结果。</p>
+              </div>
               {/* Summary Preview */}
               <SummaryPreviewCard
                 drugName={{
-                  cn: task.result.drug_name,
-                  en: String((task.result.data?.fda as Record<string, unknown>)?.generic_name || task.result.drug_name),
-                  inn: String((task.result.data?.fda as Record<string, unknown>)?.generic_name || ""),
+                  cn: selectedDrug?.nameZh || task.result.drug_name,
+                  en: selectedDrug?.nameEn || task.result.drug_name,
+                  inn: selectedDrug?.nameEn || task.result.drug_name,
                 }}
-                dosageForm={String((task.result.data?.fda as Record<string, unknown>)?.dosage_form || selectedDosageForm?.name || "—")}
-                pkParams={{
-                  t12: String((task.result.data?.fda as Record<string, unknown>)?.pk_parameters || "—"),
-                  bioavailability: "78%",
-                }}
-                sourceCoverage={{ covered: stats.success + stats.partial + stats.notFound, total: stats.total }}
+                dosageForm={selectedDosageForm?.name || task.result.query_context?.dosage_form || "—"}
+                pkParams={resultPkParams(task.result)}
+                sourceCoverage={{ covered: stats.success, total: stats.total }}
                 qualityScore={qualityScore}
                 onDownload={async () => {
                   if (!task.result) return;
@@ -1069,13 +1101,14 @@ function AppContent() {
               {/* Datasource Panels */}
               <Suspense fallback={<div className="animate-pulse bg-muted rounded-lg h-64" />}>
                 <div className="space-y-3">
+                  {filteredSourcesForTab.length === 0 && <div className="card p-6 text-center text-sm text-muted-foreground">该分类暂无数据源结果</div>}
                   {filteredSourcesForTab.map(ds => {
                     const dsKey = ds.id;
                     return (
                       <DatasourcePanel
                         key={dsKey}
                         id={dsKey}
-                        name={DATASOURCE_NAMES[dsKey] || ds.name}
+                        name={getDatasourceName(dsKey, ds.name)}
                         icon={getDatasourceIcon(dsKey)}
                         status={ds.status}
                         duration={ds.elapsed}
@@ -1089,12 +1122,7 @@ function AppContent() {
                 </div>
               </Suspense>
 
-              {/* Detailed Results */}
-              <div className="pt-2">
-                <Suspense fallback={<div className="animate-pulse bg-muted rounded-lg h-64" />}>
-                <ResultRenderer result={task.result} selectedDatasources={selectedDatasources} />
-              </Suspense>
-              </div>
+
             </div>
           )}
         </div>
@@ -1103,14 +1131,15 @@ function AppContent() {
       {/* ===== Footer ===== */}
       <footer className="border-t border-border py-4 mt-auto flex-shrink-0">
         <div className="max-w-content mx-auto px-4 sm:px-6 text-center text-xs text-muted-foreground">
-          PharmaIntel v0.1 · 智能医药情报平台 · 仅供信息汇总，不构成医疗建议
+          PharmaIntel · 智能医药情报平台 · 仅供信息汇总，不构成医疗建议
         </div>
       </footer>
 
       {/* Mobile Bottom Nav */}
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 h-[60px] bg-card border-t border-border shadow-[0_-2px_10px_rgba(0,0,0,0.08)] flex items-center justify-around z-50">
         <button
-          onClick={() => { handleReset(); }}
+          onClick={() => { if (stage === "progress") void handleCancel(); else handleReset(); }}
+          disabled={cancelling || loading}
           className={`flex flex-col items-center gap-0.5 min-w-[44px] min-h-[44px] justify-center ${stage === "submit" ? "text-primary" : "text-muted-foreground"}`}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1119,7 +1148,8 @@ function AppContent() {
           <span className="text-[10px]">查询</span>
         </button>
         <button
-          onClick={() => { if (stage === "submit") handleSubmit(); }}
+          onClick={() => { if (taskId && !task?.done) setStage("progress"); }}
+          disabled={!taskId || !!task?.done}
           className={`flex flex-col items-center gap-0.5 min-w-[44px] min-h-[44px] justify-center ${stage === "progress" ? "text-primary" : "text-muted-foreground"}`}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1128,6 +1158,8 @@ function AppContent() {
           <span className="text-[10px]">进度</span>
         </button>
         <button
+          onClick={() => { if (task?.status === "DONE" && task.result) setStage("result"); }}
+          disabled={task?.status !== "DONE" || !task.result}
           className={`flex flex-col items-center gap-0.5 min-w-[44px] min-h-[44px] justify-center ${stage === "result" ? "text-primary" : "text-muted-foreground"}`}
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

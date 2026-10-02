@@ -11,7 +11,7 @@ describe('DownloadPanel', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    fetchMock.mockResolvedValue({ ok: true, blob: async () => blob })
+    fetchMock.mockResolvedValue({ ok: true, headers: new Headers({ 'content-type': 'application/octet-stream' }), blob: async () => blob })
     vi.stubGlobal('fetch', fetchMock)
     URL.createObjectURL = vi.fn(() => 'blob:test-url')
     URL.revokeObjectURL = vi.fn()
@@ -38,7 +38,7 @@ describe('DownloadPanel', () => {
   })
 
   it.each([
-    ['Word 文档', '/tasks/test-task/download', 'docx'],
+    ['Word 文档', '/tasks/test-task/report', 'docx'],
     ['AI 整合报告', '/tasks/test-task/report/llm', 'llm'],
     ['标准报告', '/tasks/test-task/report/standard', 'standard'],
     ['完整数据包', '/tasks/test-task/download/sources', 'sources'],
@@ -58,11 +58,11 @@ describe('DownloadPanel', () => {
   })
 
   it('reports HTTP download failure without creating a false success', async () => {
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 404 })
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ detail: { message: '报告文件不存在' } }) })
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const user = await openPanel()
     await user.click(screen.getByRole('button', { name: /Word 文档/ }))
-    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'HTTP 404' })))
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: '报告文件不存在' })))
     expect(onComplete).not.toHaveBeenCalled()
     expect(URL.createObjectURL).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: /Word 文档.*重试/ })).toBeEnabled()

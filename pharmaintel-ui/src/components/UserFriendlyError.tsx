@@ -60,8 +60,8 @@ const ERROR_CONFIGS: Record<ErrorCategory, ErrorConfig> = {
   },
   server_error: {
     title: '服务器暂时不可用',
-    message: '服务器遇到了一些问题，我们正在紧急修复中',
-    suggestion: '1. 稍后重试（通常5-10分钟内恢复）\n2. 查看系统公告了解最新状态\n3. 联系技术支持获取帮助',
+    message: '服务器未能完成本次请求',
+    suggestion: '1. 检查服务连接\n2. 稍后重试\n3. 查看具体错误信息',
     actionLabel: '稍后重试',
     icon: '🔧',
     severity: 'error',
