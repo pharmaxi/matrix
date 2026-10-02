@@ -118,8 +118,17 @@ def assemble_application_evidence(drug_name: str, evidence_bundle: dict | None,
     if compilation is not None:
         report["assembly"]["dossier_compilation"] = deepcopy(compilation["audit"])
         notices = {"declarations": "整理证据编译仅绑定调用方已提供文字、来源和章节；审阅记录是未认证声明，机器检查不构成医学语义或人类批准。"}
-        notices.update({"gap:" + cid: cid + "待关闭：" + "；".join(reasons)
-                        for cid, reasons in compilation["audit"]["gap_reasons"].items()})
+        # Exact complete reason lists only: special salt/translation reasons are
+        # never absorbed into a broad pending group. The per-claim mapping stays
+        # unchanged in the compilation audit and both JSON attachments.
+        groups = {}
+        for cid, reasons in compilation["audit"]["gap_reasons"].items():
+            groups.setdefault(tuple(reasons), []).append(cid)
+        for number, (reasons, claim_ids) in enumerate(groups.items(), 1):
+            notices["gap-group:" + str(number)] = (
+                "待关闭事项第" + str(number) + "组：" + str(len(claim_ids)) + "条陈述；" + "；".join(reasons) +
+                "。逐条claim_id与全部原因对应关系见report.json的assembly.dossier_compilation.gap_reasons及"
+                "dossier_compilation_audit.json；各陈述候选/缺口状态不变。")
         mixed = {item["id"]: item["dossier_acquisition"] for item in evidence_bundle["evidence"]
                  if item["dossier_acquisition"]["scope"] == "mixed"}
         if mixed:

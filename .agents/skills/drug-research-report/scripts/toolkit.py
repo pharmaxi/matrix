@@ -427,6 +427,11 @@ def render(data: dict, output: Path) -> dict:
     normal.paragraph_format.line_spacing = style['line_spacing']
     normal.paragraph_format.space_after = Pt(6)
     d.styles['Title'].font.size = Pt(23); d.styles['Title'].font.bold = True
+    # Some installed python-docx templates carry an inherited decorative title rule.
+    title_ppr = d.styles['Title']._element.find(qn('w:pPr'))
+    if title_ppr is not None:
+        for border in list(title_ppr.findall(qn('w:pBdr'))): title_ppr.remove(border)
+    d.styles['Title'].font.underline = False
     d.styles['Heading 1'].font.size = Pt(15); d.styles['Heading 1'].font.bold = True
     d.styles['Heading 2'].font.size = Pt(12); d.styles['Heading 2'].font.bold = True
     d.settings.element.append(OxmlElement('w:updateFields'))
@@ -459,8 +464,9 @@ def render(data: dict, output: Path) -> dict:
         c = OxmlElement('w:color'); c.set(qn('w:val'), style['link_color']); prop.append(c)
         u = OxmlElement('w:u'); u.set(qn('w:val'), 'single' if underline else 'none'); prop.append(u)
         r.append(prop); t = OxmlElement('w:t'); t.text = text; r.append(t); h.append(r); p._p.append(h)
-    def field(p, instruction, cached=''):
-        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), instruction)
+    def field(p, instruction, cached='待更新'):
+        # Preserve the user's blue field result when Word replaces its cached page number.
+        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), instruction + ' \\* MERGEFORMAT')
         r = OxmlElement('w:r'); prop = OxmlElement('w:rPr'); c = OxmlElement('w:color'); c.set(qn('w:val'), style['link_color']); prop.append(c)
         f = OxmlElement('w:rFonts'); f.set(qn('w:ascii'), style['latin_font']); f.set(qn('w:hAnsi'), style['latin_font']); f.set(qn('w:eastAsia'), style['east_asia_font']); prop.append(f)
         r.append(prop); t = OxmlElement('w:t'); t.text = str(cached); r.append(t); el.append(r); p._p.append(el)

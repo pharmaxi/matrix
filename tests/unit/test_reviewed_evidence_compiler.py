@@ -327,6 +327,59 @@ def test_mixed_candidate_keeps_fulltext_and_method_metadata_separate_without_fal
     assert "METHOD=metadata" in result["markdown"] and "不以全文源覆盖" in result["markdown"]
 
 
+def test_duplicate_pending_notices_group_exact_reasons_without_hiding_special_gaps(dossier, tmp_path):
+    pending = deepcopy(dossier["claims"][0])
+    pending.update(status="candidate", support_review="not_checked", applicability="unknown",
+                   review_records={"support": {"state": "pending"}, "applicability": {"state": "pending"}})
+    pending["report_statement"]["review"] = {"state": "pending"}
+    dossier["claims"] = [dict(deepcopy(pending), id="P" + str(i)) for i in range(55)] + [dossier["claims"][1]]
+
+    comparator_source = deepcopy(dossier["sources"][0])
+    comparator_source.update(id="SK", identity={"salt_form": "synthetic-potassium"}, source_role="different_salt_comparator")
+    comparator_segment = deepcopy(dossier["segments"][0])
+    comparator_segment.update(id="SEG-K", source_id="SK")
+    comparator = deepcopy(pending)
+    comparator.update(id="K1", segment_ids=["SEG-K"], applicability="indirect")
+    comparator["report_statement"]["basis"][0]["segment_id"] = "SEG-K"
+    dossier["sources"].append(comparator_source)
+    dossier["segments"].append(comparator_segment)
+    dossier["claims"].append(comparator)
+
+    mixed = mixed_acquisition_dossier()
+    dossier["sources"].append(next(source for source in mixed["sources"] if source["id"] == "METHOD"))
+    dossier["segments"].append(next(segment for segment in mixed["segments"] if segment["id"] == "METHOD-SEG"))
+    mixed_claim = deepcopy(mixed["claims"][0])
+    mixed_claim["id"] = "M1"
+    dossier["claims"].append(mixed_claim)
+    bind_synthetic_review_records(dossier)
+    before = deepcopy(dossier)
+
+    result = bridge.assemble_application_evidence("SYNTHETIC", None, reviewed_evidence_dossier=dossier)
+    report = result["report"]
+    groups = [claim for claim in report["claims"] if claim["id"].startswith("ASSEMBLY:dossier:gap-group:")]
+    assert len(groups) == 3
+    assert any("56条陈述" in group["text"] for group in groups)
+    assert any("尚未完整中译" in group["text"] for group in groups)
+    assert any("不同盐型对照" in group["text"] and "不作为目标同盐" in group["text"] for group in groups)
+    assert all("dossier_compilation_audit.json" in group["text"] and "assembly.dossier_compilation.gap_reasons" in group["text"] for group in groups)
+    audit = result["dossier_compilation_audit"]
+    assert report["assembly"]["dossier_compilation"]["gap_reasons"] == audit["gap_reasons"]
+    assert set(audit["gap_reasons"]) == {claim["id"] for claim in dossier["claims"]}
+    assert len(audit["gap_reasons"]) == 58
+    assert report["assembly"]["dossier_acquisition"]["M1"]["scope"] == "mixed"
+    assert "METHOD=metadata" in result["markdown"]
+    assert all(next(claim for claim in report["claims"] if claim["id"] == original["id"])["status"] == "evidence_gap"
+               for original in dossier["claims"])
+    assert dossier == before
+    output = bridge.export_application_evidence(result, tmp_path / "grouped-notices", raw_data=None, parsed_data=None,
+        translation_audit={"status": "not_performed"})
+    import zipfile
+    with zipfile.ZipFile(output["zip_path"]) as archive:
+        assert json.loads(archive.read("reviewed_evidence_dossier.json")) == before
+        assert json.loads(archive.read("dossier_compilation_audit.json"))["gap_reasons"] == audit["gap_reasons"]
+        assert json.loads(archive.read("report.json"))["assembly"]["dossier_compilation"]["gap_reasons"] == audit["gap_reasons"]
+
+
 @pytest.mark.parametrize("source_access,segment_state", [("metadata", None), ("webpage", "abstract_only"), ("webpage", "extracted_text_snippet")])
 def test_mixed_critical_supported_claim_cannot_hide_a_limited_selection_behind_another_fulltext(source_access, segment_state):
     dossier = mixed_acquisition_dossier(status="source_supported", source_access=source_access, segment_state=segment_state)
