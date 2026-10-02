@@ -15,6 +15,18 @@ import zipfile
 
 DOSSIER_PROOF_FIELDS = {"dossier_provenance", "caller_review_records", "statement_review_record",
                         "reviewed_basis_sha256", "report_statement_sha256", "dossier_gap_reasons", "dossier_acquisition"}
+ID_REASON_PREFIXES = (
+    "中文正文引用的外文选段尚未完整中译:",
+    "明确不同盐型对照；不作为目标同盐制剂直接支持:",
+    "目标/来源盐型或产品身份未明，不能作为目标直接支持:",
+    "来源与目标成分身份冲突，保留候选比较缺口:",
+)
+
+
+def gap_reason_types(reasons: list[str]) -> tuple[str, ...]:
+    """Omit IDs only for the compiler's four known prefixes; keep unknown text."""
+    return tuple(next((prefix[:-1] for prefix in ID_REASON_PREFIXES if reason.startswith(prefix)), reason)
+                 for reason in reasons)
 
 
 @lru_cache(maxsize=1)
@@ -118,17 +130,18 @@ def assemble_application_evidence(drug_name: str, evidence_bundle: dict | None,
     if compilation is not None:
         report["assembly"]["dossier_compilation"] = deepcopy(compilation["audit"])
         notices = {"declarations": "整理证据编译仅绑定调用方已提供文字、来源和章节；审阅记录是未认证声明，机器检查不构成医学语义或人类批准。"}
-        # Exact complete reason lists only: special salt/translation reasons are
-        # never absorbed into a broad pending group. The per-claim mapping stays
-        # unchanged in the compilation audit and both JSON attachments.
+        # Only known segment-ID suffixes become types for display. Special types
+        # and all other complete reasons stay in the combination, while the full
+        # per-claim reasons remain unchanged in both compilation JSON records.
         groups = {}
         for cid, reasons in compilation["audit"]["gap_reasons"].items():
-            groups.setdefault(tuple(reasons), []).append(cid)
+            groups.setdefault(gap_reason_types(reasons), []).append(cid)
         for number, (reasons, claim_ids) in enumerate(groups.items(), 1):
             notices["gap-group:" + str(number)] = (
-                "待关闭事项第" + str(number) + "组：" + str(len(claim_ids)) + "条陈述；" + "；".join(reasons) +
-                "。逐条claim_id与全部原因对应关系见report.json的assembly.dossier_compilation.gap_reasons及"
-                "dossier_compilation_audit.json；各陈述候选/缺口状态不变。")
+                "待关闭事项第" + str(number) + "组：" + str(len(claim_ids)) + "条陈述；" + "；".join(reasons) + "。")
+        if groups:
+            notices["gap-details"] = ("逐条陈述ID、完整原始原因及具体选段对应关系见report.json的"
+                "assembly.dossier_compilation.gap_reasons及dossier_compilation_audit.json；各陈述候选/缺口状态不变。")
         mixed = {item["id"]: item["dossier_acquisition"] for item in evidence_bundle["evidence"]
                  if item["dossier_acquisition"]["scope"] == "mixed"}
         if mixed:

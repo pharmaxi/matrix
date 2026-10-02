@@ -327,12 +327,19 @@ def test_mixed_candidate_keeps_fulltext_and_method_metadata_separate_without_fal
     assert "METHOD=metadata" in result["markdown"] and "不以全文源覆盖" in result["markdown"]
 
 
-def test_duplicate_pending_notices_group_exact_reasons_without_hiding_special_gaps(dossier, tmp_path):
+def test_pending_notices_group_known_types_without_hiding_special_gaps_or_original_ids(dossier, tmp_path):
     pending = deepcopy(dossier["claims"][0])
     pending.update(status="candidate", support_review="not_checked", applicability="unknown",
                    review_records={"support": {"state": "pending"}, "applicability": {"state": "pending"}})
     pending["report_statement"]["review"] = {"state": "pending"}
     dossier["claims"] = [dict(deepcopy(pending), id="P" + str(i)) for i in range(55)] + [dossier["claims"][1]]
+    untranslated_segment = deepcopy(dossier["segments"][1])
+    untranslated_segment["id"] = "SEG-UNTRANSLATED-OTHER"
+    untranslated_claim = deepcopy(dossier["claims"][-1])
+    untranslated_claim.update(id="U2", segment_ids=[untranslated_segment["id"]])
+    untranslated_claim["report_statement"]["basis"][0]["segment_id"] = untranslated_segment["id"]
+    dossier["segments"].append(untranslated_segment)
+    dossier["claims"].append(untranslated_claim)
 
     comparator_source = deepcopy(dossier["sources"][0])
     comparator_source.update(id="SK", identity={"salt_form": "synthetic-potassium"}, source_role="different_salt_comparator")
@@ -344,6 +351,13 @@ def test_duplicate_pending_notices_group_exact_reasons_without_hiding_special_ga
     dossier["sources"].append(comparator_source)
     dossier["segments"].append(comparator_segment)
     dossier["claims"].append(comparator)
+    comparator_other_segment = deepcopy(comparator_segment)
+    comparator_other_segment["id"] = "SEG-K-OTHER"
+    comparator_other = deepcopy(comparator)
+    comparator_other.update(id="K2", segment_ids=[comparator_other_segment["id"]])
+    comparator_other["report_statement"]["basis"][0]["segment_id"] = comparator_other_segment["id"]
+    dossier["segments"].append(comparator_other_segment)
+    dossier["claims"].append(comparator_other)
 
     mixed = mixed_acquisition_dossier()
     dossier["sources"].append(next(source for source in mixed["sources"] if source["id"] == "METHOD"))
@@ -361,11 +375,18 @@ def test_duplicate_pending_notices_group_exact_reasons_without_hiding_special_ga
     assert any("56条陈述" in group["text"] for group in groups)
     assert any("尚未完整中译" in group["text"] for group in groups)
     assert any("不同盐型对照" in group["text"] and "不作为目标同盐" in group["text"] for group in groups)
-    assert all("dossier_compilation_audit.json" in group["text"] and "assembly.dossier_compilation.gap_reasons" in group["text"] for group in groups)
+    assert sum("2条陈述" in group["text"] for group in groups) == 2
+    assert all("SEG-UNTRANSLATED-OTHER" not in group["text"] and "SEG-K-OTHER" not in group["text"] for group in groups)
+    details = [claim for claim in report["claims"] if claim["id"] == "ASSEMBLY:dossier:gap-details"]
+    assert len(details) == 1
+    assert "dossier_compilation_audit.json" in details[0]["text"] and "assembly.dossier_compilation.gap_reasons" in details[0]["text"]
+    assert all("dossier_compilation_audit.json" not in group["text"] for group in groups)
     audit = result["dossier_compilation_audit"]
     assert report["assembly"]["dossier_compilation"]["gap_reasons"] == audit["gap_reasons"]
     assert set(audit["gap_reasons"]) == {claim["id"] for claim in dossier["claims"]}
-    assert len(audit["gap_reasons"]) == 58
+    assert len(audit["gap_reasons"]) == 60
+    assert "SEG-UNTRANSLATED-OTHER" in "；".join(audit["gap_reasons"]["U2"])
+    assert "SEG-K-OTHER" in "；".join(audit["gap_reasons"]["K2"])
     assert report["assembly"]["dossier_acquisition"]["M1"]["scope"] == "mixed"
     assert "METHOD=metadata" in result["markdown"]
     assert all(next(claim for claim in report["claims"] if claim["id"] == original["id"])["status"] == "evidence_gap"
@@ -378,6 +399,21 @@ def test_duplicate_pending_notices_group_exact_reasons_without_hiding_special_ga
         assert json.loads(archive.read("reviewed_evidence_dossier.json")) == before
         assert json.loads(archive.read("dossier_compilation_audit.json"))["gap_reasons"] == audit["gap_reasons"]
         assert json.loads(archive.read("report.json"))["assembly"]["dossier_compilation"]["gap_reasons"] == audit["gap_reasons"]
+
+
+def test_only_four_known_id_suffixes_are_normalized_and_unknown_reasons_keep_exact_text():
+    types = []
+    for prefix in bridge.ID_REASON_PREFIXES:
+        first = ["输入状态:candidate", "所引文字/正文审阅未关闭", prefix + "SEG-A"]
+        second = ["输入状态:candidate", "所引文字/正文审阅未关闭", prefix + "SEG-B,SEG-C"]
+        assert bridge.gap_reason_types(first) == bridge.gap_reason_types(second)
+        assert bridge.gap_reason_types(first)[0] == "输入状态:candidate"
+        assert bridge.gap_reason_types(first)[-1] == prefix[:-1]
+        types.append(bridge.gap_reason_types(first))
+    assert len(set(types)) == 4
+    assert bridge.gap_reason_types(["其他未关闭原因:SEG-A"]) == ("其他未关闭原因:SEG-A",)
+    assert bridge.gap_reason_types(["其他未关闭原因:SEG-A"]) != bridge.gap_reason_types(["其他未关闭原因:SEG-B"])
+    assert bridge.gap_reason_types(["输入状态:unknown"]) != bridge.gap_reason_types(["输入状态:candidate"])
 
 
 @pytest.mark.parametrize("source_access,segment_state", [("metadata", None), ("webpage", "abstract_only"), ("webpage", "extracted_text_snippet")])

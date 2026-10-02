@@ -466,7 +466,10 @@ def render(data: dict, output: Path) -> dict:
         r.append(prop); t = OxmlElement('w:t'); t.text = text; r.append(t); h.append(r); p._p.append(h)
     def field(p, instruction, cached='待更新'):
         # Preserve the user's blue field result when Word replaces its cached page number.
-        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), instruction + ' \\* MERGEFORMAT')
+        # Native Word rejects the reversed switch order in a simple PAGEREF field.
+        formatted = (instruction[:-3] + ' \\* MERGEFORMAT \\h' if instruction.endswith(' \\h')
+                     else instruction + ' \\* MERGEFORMAT')
+        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), formatted)
         r = OxmlElement('w:r'); prop = OxmlElement('w:rPr'); c = OxmlElement('w:color'); c.set(qn('w:val'), style['link_color']); prop.append(c)
         f = OxmlElement('w:rFonts'); f.set(qn('w:ascii'), style['latin_font']); f.set(qn('w:hAnsi'), style['latin_font']); f.set(qn('w:eastAsia'), style['east_asia_font']); prop.append(f)
         r.append(prop); t = OxmlElement('w:t'); t.text = str(cached); r.append(t); el.append(r); p._p.append(el)
