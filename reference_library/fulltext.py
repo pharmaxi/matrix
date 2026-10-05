@@ -104,7 +104,10 @@ def read_word_sidecar(library: ReferenceLibrary, row: dict) -> dict | None:
     return data
 
 
-def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> dict:
+def build_index(library: ReferenceLibrary, destination: Path, progress=None, *, extraction_bundle: Path | None = None) -> dict:
+    if extraction_bundle is not None:
+        from .extraction_candidates import build_candidate_index
+        return build_candidate_index(library, destination, extraction_bundle)
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(prefix=destination.name + ".", suffix=".building.sqlite",
@@ -168,14 +171,21 @@ def build_index(library: ReferenceLibrary, destination: Path, progress=None) -> 
     return counts
 
 
-def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit=20, offset=0) -> dict:
-    if not query.strip() or len(query) > 200 or not 1 <= limit <= 100 or offset < 0:
+def search_pages(library: ReferenceLibrary, database: Path, query: str, *, limit=20, offset=0, extraction_bundle: Path | None = None) -> dict:
+    if not query.strip() or not fold(query) or len(query) > 200 or not 1 <= limit <= 100 or offset < 0:
         raise ValueError("Full text search needs a query and valid bounds")
     path = Path(database).resolve()
     if not path.is_file():
         return {"status": "not_indexed", "scope": "extracted_text", "items": [],
                 "note": "请先运行 python -m reference_library index。未建立索引不是未检出。"}
+    if extraction_bundle is not None:
+        from .extraction_candidates import search_candidate_pages
+        return search_candidate_pages(library, path, query, extraction_bundle, limit=limit, offset=offset)
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        kind = db.execute("SELECT value FROM meta WHERE key='index_kind'").fetchone()
+        if kind:
+            return {"status": "explicit_candidate_bundle_required", "scope": "explicit_candidate_extracted_text", "items": [],
+                    "note": "候选提取索引仅在显式选择对应候选包时可查阅；未自动用于原正文检索。"}
         stored = db.execute("SELECT value FROM meta WHERE key='corpus_sha256'").fetchone()
         derived = db.execute("SELECT value FROM meta WHERE key='extraction_sha256'").fetchone()
         if not stored or stored[0] != library.text_fingerprint or not derived or derived[0] != extraction_fingerprint(library):
