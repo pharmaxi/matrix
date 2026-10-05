@@ -26,6 +26,7 @@ description: Matrix 药品调研的总入口：按药名组织本地参考资料
 6. `references/MATRIX-INTEGRATION.md`：本地候选包、状态映射、应用与独立导出边界。
 7. `references/EVIDENCE-ASSEMBLY.md`：需要机械组装已有证据时读取；输入契约、显式章节归位和不晋级规则。
 8. `references/PUBMED-CORPUS.md`：需要完整执行指定PubMed基础式与九主题、超过10,000命中、恢复中断或复核分页集合时读取；使用仓库共用采集器，不将有限返回的适配器当查全。
+9. `references/REVIEWED-DOSSIER.md`：已有来源、完整所选原文、中译和报告陈述台账时读取；经原应用入口机械交接到十四章草稿，保留待审状态和变化绑定，不由哈希或机器记录代替专业审签。
 
 ## 工作流
 ### 1. 识别药物及锁定范围

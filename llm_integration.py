@@ -214,13 +214,16 @@ def _ich_product_assessment_notice(data):
 
 async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False,
                           *, evidence_bundle: dict | None = None,
+                          reviewed_evidence_dossier: dict | None = None,
                           evidence_translation_review: dict | None = None, allow_llm: bool = True) -> str:
     """Generate the Chinese report with full aligned translation evidence."""
     from evidence_report_bridge import assemble_application_evidence, attach_application_reference_library
-    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review)
+    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review,
+                                         reviewed_evidence_dossier=reviewed_evidence_dossier)
     raw_data = _with_reference_preflight(drug_name, raw_data)
     attach_application_reference_library(bridge, raw_data["reference_library"])
-    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data, allow_llm=allow_llm)
+    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data,
+        allow_llm=allow_llm and bridge["report"] is None)
     if bridge["report"] is not None:
         return bridge["markdown"] + _evidence_appendix(raw_data, audit)
     if allow_llm:
@@ -234,13 +237,16 @@ async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_
 async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict,
                                is_combination: bool = False, *, allow_llm: bool = True,
                                evidence_bundle: dict | None = None,
+                               reviewed_evidence_dossier: dict | None = None,
                                evidence_translation_review: dict | None = None) -> dict:
     """Shared web/CLI report path. Originals remain unchanged in the caller."""
     from evidence_report_bridge import assemble_application_evidence, attach_application_reference_library
-    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review)
+    bridge = assemble_application_evidence(drug_name, evidence_bundle, evidence_translation_review,
+                                         reviewed_evidence_dossier=reviewed_evidence_dossier)
     raw_data = _with_reference_preflight(drug_name, raw_data)
     attach_application_reference_library(bridge, raw_data["reference_library"])
-    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data, allow_llm=allow_llm)
+    raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data,
+        allow_llm=allow_llm and bridge["report"] is None)
     if bridge["report"] is not None:
         result = {"template_report": bridge["markdown"], "llm_report": None,
                   "llm_status": "controlled_evidence", "llm_error": None, "is_combination": is_combination}

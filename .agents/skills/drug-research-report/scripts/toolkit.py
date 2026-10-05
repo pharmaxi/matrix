@@ -350,6 +350,17 @@ def collect_pubmed(query: str, out: Path, limit: int, client: EUtils | None = No
     finally:
         save(out / 'search_log.json', log)
 
+def reference_attribution(source: dict) -> str:
+    """Display only supplied author/institution metadata, without inventing it."""
+    authors = source.get('authors')
+    if isinstance(authors, list) and authors and all(isinstance(x, str) and x.strip() for x in authors):
+        text = ', '.join(authors[:3]) + (' et al.' if len(authors) > 3 else '')
+    else:
+        publisher = source.get('publisher')
+        text = publisher.strip() if isinstance(publisher, str) else ''
+    return ('作者/机构：' + text + '。') if text else ''
+
+
 def render_markdown(data: dict) -> str:
     """The same mechanical claim mapping used by render; no model or synthesis."""
     errors, _ = validate(data)
@@ -381,7 +392,7 @@ def render_markdown(data: dict) -> str:
     for n,sid in enumerate(order,1):
         s=sources[sid]
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))
-        lines.append(f'<a id="ref-{n}"></a>[{n}] [{s["title"]}]({s["url"]})，版本/日期：{s.get("version", "未标明")}；访问：{s["accessed_at"]}。'
+        lines.append(f'<a id="ref-{n}"></a>[{n}] ' + reference_attribution(s) + f'[{s["title"]}]({s["url"]})，版本/日期：{s.get("version", "未标明")}；访问：{s["accessed_at"]}。'
                      + ('定位：'+'；'.join(x for x in loc if x)+'。' if any(loc) else ''))
     return '\n\n'.join(lines)
 
@@ -416,6 +427,11 @@ def render(data: dict, output: Path) -> dict:
     normal.paragraph_format.line_spacing = style['line_spacing']
     normal.paragraph_format.space_after = Pt(6)
     d.styles['Title'].font.size = Pt(23); d.styles['Title'].font.bold = True
+    # Some installed python-docx templates carry an inherited decorative title rule.
+    title_ppr = d.styles['Title']._element.find(qn('w:pPr'))
+    if title_ppr is not None:
+        for border in list(title_ppr.findall(qn('w:pBdr'))): title_ppr.remove(border)
+    d.styles['Title'].font.underline = False
     d.styles['Heading 1'].font.size = Pt(15); d.styles['Heading 1'].font.bold = True
     d.styles['Heading 2'].font.size = Pt(12); d.styles['Heading 2'].font.bold = True
     d.settings.element.append(OxmlElement('w:updateFields'))
@@ -448,8 +464,12 @@ def render(data: dict, output: Path) -> dict:
         c = OxmlElement('w:color'); c.set(qn('w:val'), style['link_color']); prop.append(c)
         u = OxmlElement('w:u'); u.set(qn('w:val'), 'single' if underline else 'none'); prop.append(u)
         r.append(prop); t = OxmlElement('w:t'); t.text = text; r.append(t); h.append(r); p._p.append(h)
-    def field(p, instruction, cached=''):
-        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), instruction)
+    def field(p, instruction, cached='待更新'):
+        # Preserve the user's blue field result when Word replaces its cached page number.
+        # Native Word rejects the reversed switch order in a simple PAGEREF field.
+        formatted = (instruction[:-3] + ' \\* MERGEFORMAT \\h' if instruction.endswith(' \\h')
+                     else instruction + ' \\* MERGEFORMAT')
+        el = OxmlElement('w:fldSimple'); el.set(qn('w:instr'), formatted)
         r = OxmlElement('w:r'); prop = OxmlElement('w:rPr'); c = OxmlElement('w:color'); c.set(qn('w:val'), style['link_color']); prop.append(c)
         f = OxmlElement('w:rFonts'); f.set(qn('w:ascii'), style['latin_font']); f.set(qn('w:hAnsi'), style['latin_font']); f.set(qn('w:eastAsia'), style['east_asia_font']); prop.append(f)
         r.append(prop); t = OxmlElement('w:t'); t.text = str(cached); r.append(t); el.append(r); p._p.append(el)
@@ -503,6 +523,7 @@ def render(data: dict, output: Path) -> dict:
     for n, sid in enumerate(order, 1):
         s = sources[sid]; p=d.add_paragraph(); bookmark(p, 'REF_'+str(n))
         r=p.add_run(f'[{n}] '); font(r, True)
+        inline(p, reference_attribution(s))
         link(p, s['title'], url=s['url'], underline=True)
         inline(p, '。版本/日期：' + s.get('version','未标明') + '；访问：' + s['accessed_at'] + '。')
         loc = list(dict.fromkeys(c.get('locators', {}).get(sid, '') for c in data['claims'] if sid in c.get('source_ids', [])))

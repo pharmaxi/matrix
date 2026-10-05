@@ -161,7 +161,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertFalse(any(c["id"].startswith("local:") for c in report["claims"]))
         self.assertEqual(report["assembly"]["local_context"]["fulltext"]["items"][0]["pdf_page"], 2)
         rendered_notes = " ".join(c["text"] for c in report["claims"] if c["id"].startswith(a.RESERVED))
-        for token in ('"truncated": true', '"has_more": true', '"failed": 1', "中文正文未取得"):
+        for token in ("是否截断：是", "是否还有结果：是", "失败数：1", "未关闭：1项"):
             self.assertIn(token, rendered_notes)
         self.assertNotIn("SYNTHETIC RAW EXCERPT", rendered_notes)
         report["assembly"]["local_context"]["fulltext"]["items"].clear()
@@ -177,7 +177,53 @@ class AssemblyTests(unittest.TestCase):
                 report = a.assemble(bundle)
                 self.assertEqual(report["assembly"]["local_context"], bundle["local_context"])
                 self.assertEqual(report["coverage"], bundle["coverage"])
-                self.assertTrue(any('"status": "' + state + '"' in c["text"] for c in report["claims"]))
+                self.assertTrue(any("状态：" + a.metadata_value(state) in c["text"] for c in report["claims"]))
+
+    def test_metadata_notes_keep_zero_missing_flags_errors_and_independent_subtasks(self):
+        bundle = fixture()
+        bundle["coverage"]["PubMed"].update(total_hits=0, truncated=False, search_complete=False)
+        bundle["coverage"]["PubMed"].pop("retrieved")
+        bundle["coverage"]["NMPA_CDE"].update(state="partial", query="synthetic", checked_at="2026-09-28",
+            subtasks={"NMPA": {"state": "searched_no_hits"},
+                      "CDE": {"state": "access_failed", "error_message": "合成访问失败，不能解释为未获批"}})
+        bundle["local_context"] = local_context("stale_index")
+        bundle["local_context"]["reference_library"].update(status="error", error_type="SyntheticError")
+        report = a.assemble(bundle)
+        notes = "\n".join(c["text"] for c in report["claims"] if c["id"].startswith(a.RESERVED))
+        for token in ("总命中：0", "已取记录：未提供（不按0计）", "是否截断：否", "查询是否完成：否",
+                      "NMPA=本次检索无命中（searched_no_hits）", "CDE=访问失败（access_failed）",
+                      "合成访问失败，不能解释为未获批", "错误类型：SyntheticError", "索引已过期（stale_index）"):
+            self.assertIn(token, notes)
+        coverage_note = next(c["text"] for c in report["claims"] if c["id"] == "ASSEMBLY:coverage")
+        self.assertEqual(coverage_note.count("未列示的计数或事项状态均未提供，不按0计"), 1)
+        pubmed_line = next(line for line in coverage_note.splitlines() if line.startswith("PubMed；"))
+        self.assertIn("总命中：0", pubmed_line)
+        self.assertNotIn("已取记录：0", pubmed_line)
+        self.assertEqual(report["coverage"], bundle["coverage"])
+        self.assertEqual(report["assembly"]["local_context"], bundle["local_context"])
+
+    def test_large_technical_and_issue_records_stay_complete_outside_body(self):
+        bundle = fixture()
+        local = local_context()
+        issues = [{"id": "SYNTHETIC-ISSUE-" + str(i), "title": "合成未闭明细" * 40, "closed": False}
+                  for i in range(300)] + [{"id": "CLOSED", "closed": True}, {"id": "UNKNOWN"}]
+        local["reference_library"].update(unclosed_items=issues, local_path="C:/NEVER-READ/private-library",
+            catalog_sha256="a" * 64, additional_technical_record={"tail": "END-TECHNICAL" * 300})
+        bundle["local_context"] = local
+        report = a.assemble(bundle)
+        notes = "\n".join(c["text"] for c in report["claims"] if c["id"].startswith(a.RESERVED))
+        for token in ("事项台账：302项", "未关闭：300项", "已关闭：1项", "关闭状态未明：1项",
+                      "全部标题、原因和明细见完整附件", "local_context.json"):
+            self.assertIn(token, notes)
+        for token in ("SYNTHETIC-ISSUE-299", "C:/NEVER-READ", "a" * 64, "END-TECHNICAL"):
+            self.assertNotIn(token, notes)
+        self.assertLess(len(notes), 4500)
+        self.assertEqual(report["assembly"]["local_context"], local)
+        empty = a.metadata_summary({"status": "error", "unclosed_items": []}, "合成", "附件")
+        missing = a.metadata_summary({"status": "error"}, "合成", "附件")
+        self.assertIn("事项台账：0项", empty)
+        self.assertIn("未关闭：0项", empty)
+        self.assertIn("未关闭事项：未登记（不按0计）", missing)
 
     def test_duplicate_source_and_claim_ids_rejected_without_deduplication(self):
         for field, message in (("sources", "source_id缺失或重复:S1"), ("evidence", "claim_id缺失或重复:C1")):
@@ -294,7 +340,7 @@ class AssemblyTests(unittest.TestCase):
             self.assertFalse(result["medical_approval"])
             markdown = output.with_suffix(".md").read_text(encoding="utf-8")
             self.assertIn("【证据缺口】合成候选原文，尚未核对。", markdown)
-            for token in ("not_indexed", "中文正文未取得", '"truncated": true'):
+            for token in ("not_indexed", "未关闭：1项", "是否截断：是"):
                 self.assertIn(token, markdown)
             with zipfile.ZipFile(output) as archive:
                 xml = archive.read("word/document.xml").decode()

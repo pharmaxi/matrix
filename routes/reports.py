@@ -38,6 +38,8 @@ from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
@@ -50,7 +52,25 @@ sys.path.insert(0, str(BASE_DIR))
 
 import config
 
-router = APIRouter()
+class ReportInputRoute(APIRoute):
+    """Keep invalid report declarations at 400 without echoing private evidence."""
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def checked_handler(request: Request):
+            try:
+                return await handler(request)
+            except RequestValidationError as exc:
+                if request.method != "POST" or request.url.path != "/api/reports/generate":
+                    raise
+                fields = [".".join(str(part) for part in error["loc"]) for error in exc.errors()]
+                raise HTTPException(status_code=400, detail=make_error_response(
+                    "validation_error", "报告请求字段类型或格式无效", "请核对字段：" + ", ".join(fields))) from exc
+
+        return checked_handler
+
+
+router = APIRouter(route_class=ReportInputRoute)
 
 
 # ============================================================================
@@ -108,6 +128,7 @@ class ReportGenerateRequest(BaseModel):
     include_mapping_report: bool = Field(True, description="是否包含字段映射报告")
     include_llm_report: bool = Field(True, description="是否包含 LLM 分析报告")
     evidence_bundle: Optional[Dict[str, Any]] = Field(None, description="已有受控证据，显式来源/定位/审阅/适用性及section；不接收自由报告文本")
+    reviewed_evidence_dossier: Optional[Dict[str, Any]] = Field(None, description="已整理来源/完整所选段/中译/陈述及未认证审阅声明；与evidence_bundle互斥，不调用模型")
     evidence_translation_review: Optional[Dict[str, Any]] = Field(None, description="本次受控正文的现有中译审阅记录；程序仅转存，不审签")
     raw_data: Optional[Dict[str, Any]] = Field(None, description="受控交接时本次原始应用输入；不按其中路径读取文件")
     parsed_data: Optional[Dict[str, Any]] = Field(None, description="受控交接时本次解析输入；不得自动提升为证据")
@@ -166,6 +187,7 @@ class ReportTask:
     client_ip: Optional[str] = None
     user_agent: Optional[str] = None
     evidence_bundle: Optional[Dict[str, Any]] = None
+    reviewed_evidence_dossier: Optional[Dict[str, Any]] = None
     evidence_translation_review: Optional[Dict[str, Any]] = None
     raw_data: Optional[Dict[str, Any]] = None
     parsed_data: Optional[Dict[str, Any]] = None
@@ -473,7 +495,9 @@ def _run_report_generation(task_id: str):
 
         import asyncio
         controlled_bundle = getattr(task, "evidence_bundle", None)
-        if controlled_bundle is not None:
+        controlled_dossier = getattr(task, "reviewed_evidence_dossier", None)
+        controlled = controlled_bundle is not None or controlled_dossier is not None
+        if controlled:
             _update_task(task_id, phase="controlled_handoff", progress=40,
                          message="正在交接已有受控证据；原始输入不自动成为医学支持...")
             raw_data = getattr(task, "raw_data", None) or {}
@@ -496,8 +520,9 @@ def _run_report_generation(task_id: str):
         asyncio.set_event_loop(loop)
         try:
             handoff = ({"evidence_bundle": controlled_bundle,
+                        "reviewed_evidence_dossier": controlled_dossier,
                         "evidence_translation_review": getattr(task, "evidence_translation_review", None)}
-                       if controlled_bundle is not None else {})
+                       if controlled else {})
             reports = loop.run_until_complete(generate_dual_report(
                 task.drug_name, raw_data, parsed_data, allow_llm=task.include_llm_report,
                 **handoff,
@@ -515,7 +540,7 @@ def _run_report_generation(task_id: str):
         random_suffix = secrets.token_hex(4)
 
         evidence_package_path = None
-        if controlled_bundle is not None:
+        if controlled:
             if task.fmt == "pdf":
                 raise ValueError("受控十四章草稿尚无已验收PDF导出；不能调用旧摘要报告器冒充")
             from evidence_report_bridge import export_application_evidence
@@ -674,6 +699,7 @@ def _run_report_generation(task_id: str):
 - include_mapping_report: 是否包含字段映射报告（默认 true）
 - include_llm_report: 是否包含 LLM 分析报告（默认 true）
 - evidence_bundle: 可选已有受控证据；显式提供时不重新查询，不由自由文本产生证据
+- reviewed_evidence_dossier: 可选已整理来源/完整所选段/中译/陈述台账，与evidence_bundle互斥；审阅声明未认证
 - evidence_translation_review: 可选本次受控正文中译审阅记录；与raw/parsed机器审计分开
 - raw_data / parsed_data: 可选本次受控交接原始输入；仅保留，不按其中路径读取原件
 
@@ -692,13 +718,14 @@ async def generate_report(req: ReportGenerateRequest, request: Request):
             detail=make_error_response("validation_error", f"不支持的格式: {req.format}，可选值: {', '.join(sorted(VALID_FORMATS))}", "请使用 docx、pdf、markdown 或 zip 格式"),
         )
 
-    if req.evidence_bundle is not None:
+    if req.evidence_bundle is not None or req.reviewed_evidence_dossier is not None:
         if req.format == "pdf":
             raise HTTPException(status_code=400, detail=make_error_response(
                 "validation_error", "受控十四章草稿尚未支持验收后的PDF导出", "请使用docx、markdown或zip；完整附件交付请选择zip"))
         from evidence_report_bridge import assemble_application_evidence
         try:
-            assemble_application_evidence(req.drug_name.strip(), req.evidence_bundle, req.evidence_translation_review)
+            assemble_application_evidence(req.drug_name.strip(), req.evidence_bundle, req.evidence_translation_review,
+                                         reviewed_evidence_dossier=req.reviewed_evidence_dossier)
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=400, detail=make_error_response(
                 "validation_error", "受控证据输入不满足交接契约", str(exc))) from exc
@@ -725,6 +752,7 @@ async def generate_report(req: ReportGenerateRequest, request: Request):
         client_ip=client_ip,
         user_agent=user_agent,
         evidence_bundle=req.evidence_bundle,
+        reviewed_evidence_dossier=req.reviewed_evidence_dossier,
         evidence_translation_review=req.evidence_translation_review,
         raw_data=req.raw_data,
         parsed_data=req.parsed_data,

@@ -125,7 +125,8 @@ async def test_application_catalog_snapshot_is_independent_of_missing_controlled
     result = await llm.generate_dual_report("SYNTHETIC", {}, {}, evidence_bundle=controlled, allow_llm=False)
     assert "local_context" not in result["controlled_evidence_bridge"]["report"]["assembly"]
     assert "未提供受控证据包local_context" in result["template_report"]
-    assert "AUTO-GAP" in result["template_report"]
+    assert "未关闭：1项" in result["template_report"]
+    assert "全部标题、原因和明细见完整附件" in result["template_report"]
     generated = bridge.export_application_evidence(result["controlled_evidence_bridge"], tmp_path / "no-local-context",
         raw_data=None, parsed_data=None, translation_audit=result["translation_audit"],
         reference_library_snapshot=result["reference_library"])
@@ -136,9 +137,41 @@ async def test_application_catalog_snapshot_is_independent_of_missing_controlled
         assert json.loads(archive.read("parsed_data.json")) is None
         assert json.loads(archive.read("report.json"))["sources"] == controlled["sources"]
         assert json.loads(archive.read("report.json"))["assembly"]["application_reference_library"] == snapshot
-        assert "AUTO-GAP" in archive.read("report.md").decode("utf-8")
+        assert "未关闭：1项" in archive.read("report.md").decode("utf-8")
     from docx import Document
-    assert "AUTO-GAP" in "\n".join(p.text for p in Document(generated["docx_path"]).paragraphs)
+    assert "未关闭：1项" in "\n".join(p.text for p in Document(generated["docx_path"]).paragraphs)
+
+
+def test_application_snapshot_large_issue_ledger_is_readable_and_complete_in_zip(controlled, tmp_path):
+    snapshot = {"status": "error", "catalog_version": "synthetic-v1", "catalog_sha256": "b" * 64,
+                "snapshot_reused": True, "new_query_performed": False,
+                "query_context": {"drug_name": "SYNTHETIC", "unsupported_filters": ["产品身份未核"]},
+                "coverage": {"total_hits": 0, "retrieved": 0, "truncated": False, "search_complete": False},
+                "error_type": "SyntheticIndexError", "note": "合成索引失败，不能作为无相关全文的结论。",
+                "unclosed_items": [{"id": "AUTO-GAP-" + str(i), "title": "合成待关事项" * 50, "closed": False}
+                                   for i in range(250)],
+                "local_path": "C:/NEVER-READ/private-reference", "keyword_matches": [], "general_references": []}
+    before = deepcopy(snapshot)
+    result = bridge.assemble_application_evidence("SYNTHETIC", controlled)
+    bridge.attach_application_reference_library(result, snapshot)
+    note = next(c["text"] for c in result["report"]["claims"] if c["id"] == "ASSEMBLY:application-reference-library")
+    for value in ("目录版本：synthetic-v1", "总命中：0", "已取记录：0", "是否截断：否", "查询是否完成：否",
+                  "未关闭：250项", "错误类型：SyntheticIndexError", "不能作为无相关全文的结论",
+                  "沿用已有快照：是", "本次新查询：否", "产品身份未核", "application_reference_library.json"):
+        assert value in note
+    assert len(note) < 1200
+    for value in ("AUTO-GAP-249", "b" * 64, "C:/NEVER-READ"):
+        assert value not in note
+    assert snapshot == before
+    generated = bridge.export_application_evidence(result, tmp_path / "readable-snapshot", raw_data=None,
+        parsed_data=None, translation_audit={"status": "not_performed"})
+    with zipfile.ZipFile(generated["zip_path"]) as archive:
+        assert json.loads(archive.read("application_reference_library.json")) == before
+        report = json.loads(archive.read("report.json"))
+        assert report["assembly"]["application_reference_library"] == before
+        assert report["assembly"]["local_context"] == controlled["local_context"]
+        assert "未关闭：250项" in archive.read("report.md").decode("utf-8")
+        assert next(c["status"] for c in report["claims"] if c["id"] == "C2") == "evidence_gap"
 
 
 @pytest.mark.asyncio

@@ -288,7 +288,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
 async def query_drug(req: QueryRequest):
     tasks, _ = _get_globals()
 
-    drug = sanitize_input(req.drug_name, getattr(config, 'MAX_QUERY_LENGTH', 200)).lower()
+    drug = sanitize_input(req.drug_name, getattr(config, 'MAX_QUERY_LENGTH', 200))
     if not drug:
         return JSONResponse(
             status_code=422,
@@ -501,7 +501,7 @@ async def get_recent_tasks(limit: int = Query(20, ge=1, le=100)):
 async def query_advanced(req: QueryRequest):
     tasks, _ = _get_globals()
     
-    drug = sanitize_input(req.drug_name, getattr(config, 'MAX_QUERY_LENGTH', 200)).lower()
+    drug = sanitize_input(req.drug_name, getattr(config, 'MAX_QUERY_LENGTH', 200))
     dosage_form = req.dosage_form or ""
     specification = req.specification or ""
     
@@ -573,7 +573,7 @@ async def validate_query_params(
         "errors": errors,
         "warnings": warnings,
         "normalized": {
-            "drug_name": drug_name.strip().lower() if drug_name else "",
+            "drug_name": drug_name.strip() if drug_name else "",
             "dosage_form": dosage_form.strip(),
             "specification": specification.strip(),
         }

@@ -478,9 +478,15 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
         查询结果或错误信息字典
     """
     cache_manager = get_cache_manager()
-    cache_key = "query:v2:" + json.dumps([source_name, drug_name.strip().lower(), drug_name_cn, dosage_form, specification], ensure_ascii=False)
     from main import prepare_source_query
-    query_fn = prepare_source_query(query_fn, dosage_form, specification)
+    query_fn = prepare_source_query(query_fn, dosage_form, specification, source_name=source_name)
+    query_context = query_fn.context_for(drug_name, drug_name_cn=drug_name_cn)
+    if query_context["route_status"] == "identity_conflict":
+        return {"status": "error", "error_type": "identity_conflict", "note": query_context["note"],
+                "source": source_name, "drug_name": drug_name, "query_context": query_context}
+    # Exact original names avoid returning another caller's request trace. The
+    # version separates entries made before official-name routing was enabled.
+    cache_key = "query:v3:" + json.dumps([query_context["routing_version"], source_name, drug_name, drug_name_cn, dosage_form, specification], ensure_ascii=False)
 
     if cache_manager:
         cached_result, found = await cache_manager.get_async(cache_key)
@@ -506,7 +512,8 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
             "status": "error",
             "error": f"服务暂时不可用（熔断器打开），请 {retry_after:.0f} 秒后重试",
             "source": source_name,
-            "circuit_breaker": "open"
+            "circuit_breaker": "open",
+            "query_context": query_context,
         }
 
     _sem = semaphore or asyncio.Semaphore(SERVER_MAX_CONCURRENT)
@@ -524,7 +531,7 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                 )
             if not isinstance(result, dict) or result.get("status") not in ("success", "not_found", "partial"):
                 circuit_breaker._record_failure(RuntimeError("来源返回失败或未识别状态"))
-                return result if isinstance(result, dict) else {"status": "error", "error": "来源返回格式错误"}
+                return result if isinstance(result, dict) else {"status": "error", "error": "来源返回格式错误", "query_context": query_context}
             circuit_breaker._record_success()
             logger.debug(
                 f"数据源查询完成",
@@ -546,7 +553,7 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                 f"数据源查询超时",
                 extra={"source": source_name, "drug_name": drug_name, "timeout": SERVER_QUERY_TIMEOUT}
             )
-            return {"status": "error", "error": f"查询超时（{SERVER_QUERY_TIMEOUT}秒）", "source": source_name}
+            return {"status": "error", "error": f"查询超时（{SERVER_QUERY_TIMEOUT}秒）", "source": source_name, "query_context": query_context}
         except Exception as e:
             circuit_breaker._record_failure(e)
             logger.error(
@@ -554,7 +561,7 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                 extra={"source": source_name, "drug_name": drug_name, "error": str(e)},
                 exc_info=True
             )
-            return {"status": "error", "error": f"{type(e).__name__}: {e}", "source": source_name}
+            return {"status": "error", "error": f"{type(e).__name__}: {e}", "source": source_name, "query_context": query_context}
 
 
 async def _check_llm_rate_limit(client_id: str) -> bool:
@@ -2179,7 +2186,7 @@ Kubernetes 存活探针端点。
         }
     )
     async def query_drug(req: QueryRequest):
-        drug = sanitize_input(req.drug_name, security_config.MAX_QUERY_LENGTH).lower()
+        drug = sanitize_input(req.drug_name, security_config.MAX_QUERY_LENGTH)
         drug_cn = req.drug_name_cn or ""
         if not drug:
             raise HTTPException(
@@ -2824,7 +2831,7 @@ Kubernetes 存活探针端点。
                 detail={"code": "VALIDATION_ERROR", "message": "参数验证失败", "errors": errors}
             )
         
-        drug = normalized.get("drug_name", sanitized_drug).lower()
+        drug = normalized.get("drug_name", sanitized_drug)
         dosage_form = normalized.get("dosage_form", "")
         specification = normalized.get("specification", "")
         
