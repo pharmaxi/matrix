@@ -1,5 +1,7 @@
 # Matrix 首批只读查阅候选状态
 
+2026-10-08补充：S5业务2f4e0ae/[Draft PR15](https://github.com/pharmaxi/matrix/pull/15)已加入显式候选中文查阅、补证报告及独立使用验收准备，见[S5 QA](MATRIX_STAGE5_VALIDATION_20261008.md)和[候选查阅说明](MATRIX_CANDIDATE_USE.md)。技术成功、原生候选中文提供完整与真实专业/员工/Office用途批准分别记录，当前仍未合并或部署；以下历史记录保留。
+
 2026-10-01后续状态：PR #6—8已在独立候选分支增加安全增量、逐项意见和一致性交接包；本轮`agent/matrix-quality-audit-20261001`继续修复报告证据、检索、复核状态及Windows兼容性。最新范围见[优化审查](MATRIX_QUALITY_AUDIT_20261001.md)、[QA记录](MATRIX_QUALITY_VALIDATION_20261001.md)与[持续工作记忆](MATRIX_WORKING_MEMORY.md)。下面保留PR #5的历史范围，不能据此将全部后续改进仅解释为员工导航，也不能把候选状态当正式运行库。
 
 日期：2026-10-01。范围：WP0候选基线整合、WP1员工查阅与导航、只读WP7试点准备。
