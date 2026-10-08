@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "kind": "reviewed_evidence_dossier",
+  "title": "SYNTHETIC公开合成操作示例（无临床证据）",
+  "drug": "SYNTHETIC",
+  "as_of": "2026-10-08",
+  "identity": {
+    "drug": "SYNTHETIC",
+    "salt_form": "synthetic-salt",
+    "identity_status": "unconfirmed"
+  },
+  "coverage": {
+    "FDA": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    },
+    "EMA": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    },
+    "PMDA": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    },
+    "NMPA_CDE": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    },
+    "HealthCanada": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    },
+    "PubMed": {
+      "state": "not_searched",
+      "note": "仅离线虚构示例；未执行真实检索。"
+    }
+  },
+  "sources": [
+    {
+      "id": "DEMO-S1",
+      "title": "SYNTHETIC公开虚构文字，仅演示程序流程",
+      "url": "https://example.invalid/matrix-synthetic",
+      "accessed_at": "2026-10-08",
+      "access_level": "fulltext",
+      "language": "en",
+      "identity": {
+        "drug": "SYNTHETIC",
+        "salt_form": "synthetic-salt",
+        "identity_status": "unconfirmed"
+      },
+      "notes": "专为软件演示编写的内嵌虚构文字，不是网络取得原件。日期为示例编写日期；链接是无效占位地址。"
+    }
+  ],
+  "segments": [
+    {
+      "id": "DEMO-SEG1",
+      "source_id": "DEMO-S1",
+      "locator": "内嵌虚构文字 / 完整演示段1",
+      "language": "en",
+      "selected_scope": "selected_passage",
+      "original_text": "SYNTHETIC demonstration only. A fictitious nominal dose of 10 mg is shown to test preservation of units. No efficacy or safety endpoint was measured. These values do not describe a medicine or a person.",
+      "original_sha256": "511df6ca24faf82f6624a1a1ae91294b6f7c9f46588ab19eb89969a1c35bf56e",
+      "original_review": {
+        "state": "pending",
+        "note": "公开合成演示；未开展人类专业审阅或批准。"
+      },
+      "translation": {
+        "status": "provided",
+        "text": "仅供SYNTHETIC合成演示。展示虚构名义剂量10 mg，以检查单位是否保留。未测定任何疗效或安全性指标。这些数值不描述真实药品或人员。",
+        "sha256": "30d968c8519f3bf83116b9c7ff83e675d27f469261251b6a4cdd3a67ccfa2325",
+        "scope": "complete_selected_segment",
+        "review": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        }
+      }
+    },
+    {
+      "id": "DEMO-SEG2",
+      "source_id": "DEMO-S1",
+      "locator": "内嵌虚构文字 / 完整演示段2",
+      "language": "en",
+      "selected_scope": "selected_passage",
+      "original_text": "SYNTHETIC demonstration only. The fictitious field has no result (not measured). A missing result must not be reported as normal or zero. No study was conducted.",
+      "original_sha256": "9239419a0e102f6a5c604c8a22ab37924937196a00f4b434b6dc9d9f3c3c7c7d",
+      "original_review": {
+        "state": "pending",
+        "note": "公开合成演示；未开展人类专业审阅或批准。"
+      },
+      "translation": {
+        "status": "provided",
+        "text": "仅供SYNTHETIC合成演示。该虚构字段没有结果（未测定）。缺失结果不得报告为正常或零值。未开展任何研究。",
+        "sha256": "1ef8cca095ca68cac49cec4efac1278e83d19448b61a4ff091366a2ccf39fc74",
+        "scope": "complete_selected_segment",
+        "review": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "DEMO-C1",
+      "section": 6,
+      "segment_ids": [
+        "DEMO-SEG1"
+      ],
+      "status": "candidate",
+      "critical": false,
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "conditions": {
+        "population": "纯虚构，无参与者",
+        "study_status": "未开展研究",
+        "food": "不适用；纯程序演示",
+        "dose": "虚构名义剂量10 mg"
+      },
+      "review_records": {
+        "support": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        },
+        "applicability": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        }
+      },
+      "report_statement": {
+        "text": "合成示例字段包含虚构名义剂量10 mg，仅演示数值与单位保留；未测定疗效或安全性指标，不能作为药品临床证据。",
+        "sha256": "582eed7609b8fa302a2cc7c5a50233098d333116eb51067806978dac05264380",
+        "review": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        },
+        "basis": [
+          {
+            "segment_id": "DEMO-SEG1",
+            "text_kind": "translation",
+            "text_sha256": "30d968c8519f3bf83116b9c7ff83e675d27f469261251b6a4cdd3a67ccfa2325"
+          }
+        ]
+      },
+      "notes": "公开合成示例；不构成真实证据或医学建议。",
+      "numeric_units": [
+        {
+          "original_value": "10",
+          "original_unit": "mg",
+          "translation_value": "10",
+          "translation_unit": "mg"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-C2",
+      "section": 13,
+      "segment_ids": [
+        "DEMO-SEG2"
+      ],
+      "status": "candidate",
+      "critical": false,
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "conditions": {
+        "population": "纯虚构，无参与者",
+        "study_status": "未开展研究",
+        "food": "不适用；纯程序演示"
+      },
+      "review_records": {
+        "support": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        },
+        "applicability": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        }
+      },
+      "report_statement": {
+        "text": "合成示例中结果缺失且未测定，不得转写为正常或零值；该示例未开展研究，不能用于项目决策。",
+        "sha256": "19c87bad96eb1dec8626be1f350d5ee2be5a7d8d13f847ab355bee7bab8ee992",
+        "review": {
+          "state": "pending",
+          "note": "公开合成演示；未开展人类专业审阅或批准。"
+        },
+        "basis": [
+          {
+            "segment_id": "DEMO-SEG2",
+            "text_kind": "translation",
+            "text_sha256": "1ef8cca095ca68cac49cec4efac1278e83d19448b61a4ff091366a2ccf39fc74"
+          }
+        ]
+      },
+      "notes": "公开合成示例；不构成真实证据或医学建议。"
+    }
+  ],
+  "machine_checks": {
+    "state": "synthetic_demo_only",
+    "human_approval": false
+  },
+  "notes": "全部内容虚构、全部审阅pending、全部陈述candidate。创建日期不代表来源检索日期。无真实药品、人类研究、临床结论、私有路径、账号或密钥。"
+}

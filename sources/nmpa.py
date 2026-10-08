@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from browser_runtime import browser_launch_options
 import random
 import re
 import time
@@ -210,7 +211,7 @@ async def _create_browser_context(playwright_instance=None) -> tuple:
         pw_manager = None
         pw = playwright_instance
 
-    browser = await pw.chromium.launch(
+    browser = await pw.chromium.launch(**browser_launch_options(
         headless=True,
         channel="msedge",
         args=[
@@ -225,7 +226,7 @@ async def _create_browser_context(playwright_instance=None) -> tuple:
             "--disable-gpu",
             f"--window-size={viewport['width']},{viewport['height']}",
         ],
-    )
+    ))
 
     context = await browser.new_context(
         user_agent=ua,

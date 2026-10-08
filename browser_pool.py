@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from browser_runtime import browser_launch_options
 import time
 from typing import Optional
 from dataclasses import dataclass, field
@@ -220,7 +221,7 @@ class BrowserPool:
         pw = await pw_manager.__aenter__()
 
         # 启动浏览器（带反检测配置）
-        browser = await pw.chromium.launch(
+        browser = await pw.chromium.launch(**browser_launch_options(
             headless=self._headless,
             channel="msedge",
             args=[
@@ -235,7 +236,7 @@ class BrowserPool:
                 "--disable-gpu",
                 "--window-size=1600,1200",
             ],
-        )
+        ))
 
         # 创建上下文（模拟真实浏览器指纹）
         context = await browser.new_context(

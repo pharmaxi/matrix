@@ -24,6 +24,8 @@ const SkeletonLoader = lazy(() => import("./components/SkeletonLoader"));
 
 type Stage = "submit" | "progress" | "result";
 type ResultTab = "all" | "success" | "issues";
+const APP_VERSION = (import.meta.env.VITE_APP_VERSION || "").trim() || "0.5.0";
+const BUILD_LABEL = (import.meta.env.VITE_BUILD_LABEL || "").trim();
 
 interface FormErrors {
   drugName?: string;
@@ -1106,7 +1108,7 @@ function AppContent() {
       {/* ===== Footer ===== */}
       <footer className="border-t border-border py-4 mt-auto flex-shrink-0">
         <div className="max-w-content mx-auto px-4 sm:px-6 text-center text-xs text-muted-foreground">
-          PharmaIntel v0.1 · 智能医药情报平台 · 仅供信息汇总，不构成医疗建议
+          PharmaIntel v{APP_VERSION}{BUILD_LABEL ? ` · ${BUILD_LABEL}` : ""} · 智能医药情报平台 · 仅供信息汇总，不构成医疗建议
         </div>
       </footer>
 

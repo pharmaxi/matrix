@@ -26,6 +26,7 @@ import os
 import time as _time
 import random as _random
 import logging
+from browser_runtime import browser_launch_options
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
@@ -1261,7 +1262,7 @@ async def _launch_browser():
     pw_manager = async_playwright()
     pw = await pw_manager.__aenter__()
     
-    browser = await pw.chromium.launch(
+    browser = await pw.chromium.launch(**browser_launch_options(
         headless=True,
         channel="msedge",
         args=[
@@ -1276,7 +1277,7 @@ async def _launch_browser():
             "--disable-gpu",
             "--window-size=1600,1200",
         ],
-    )
+    ))
     context = await browser.new_context(
         user_agent=(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "

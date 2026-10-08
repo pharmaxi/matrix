@@ -1,0 +1,26 @@
+name: Matrix portable Windows contracts
+on:
+  push:
+    branches: ['agent/matrix-portable-windows-20261008']
+  pull_request:
+    branches: ['agent/matrix-workflow-closeout-20261008']
+permissions:
+  contents: read
+jobs:
+  windows-contracts:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: '1'
+      ENABLE_LLM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install isolated contract test dependencies
+        run: python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt
+      - name: Windows launcher, package and browser positive and negative contracts
+        run: python -m pytest tests/unit/test_portable_launcher.py tests/unit/test_portable_distribution.py tests/unit/test_portable_browser_runtime.py tests/unit/test_portable_builder.py -q -o addopts=''
