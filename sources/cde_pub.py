@@ -29,6 +29,7 @@ import json
 import random
 import asyncio
 import logging
+from browser_runtime import browser_launch_options
 from pathlib import Path
 from datetime import datetime
 from typing import Any
@@ -272,7 +273,7 @@ class CDEDataSource:
         from playwright.async_api import async_playwright
 
         async with async_playwright() as p:
-            browser = await p.chromium.launch(
+            browser = await p.chromium.launch(**browser_launch_options(
                 headless=True,
                 channel="msedge",
                 args=[
@@ -287,7 +288,7 @@ class CDEDataSource:
                     "--disable-gpu",
                     "--window-size=1600,1200",
                 ],
-            )
+            ))
 
             context = await browser.new_context(
                 viewport={"width": 1920, "height": 1080},

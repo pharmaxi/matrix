@@ -2,9 +2,9 @@ name: Matrix stage 5 candidate use checks
 
 on:
   push:
-    branches: ['agent/matrix-stage5-evidence-acceptance-20261005', 'agent/matrix-workflow-closeout-20261008']
+    branches: ['agent/matrix-stage5-evidence-acceptance-20261005', 'agent/matrix-workflow-closeout-20261008', 'agent/matrix-portable-windows-20261008']
   pull_request:
-    branches: ['agent/matrix-stage4-extraction-20261005', 'agent/matrix-stage5-evidence-acceptance-20261005']
+    branches: ['agent/matrix-stage4-extraction-20261005', 'agent/matrix-stage5-evidence-acceptance-20261005', 'agent/matrix-workflow-closeout-20261008']
 
 permissions:
   contents: read
@@ -44,6 +44,8 @@ jobs:
           tests/unit/test_runtime_candidate_ledger.py tests/unit/test_runtime_candidate_application.py
           tests/unit/test_pending_workflow.py tests/unit/test_pending_workflow_cli.py
           tests/unit/test_report_generator.py tests/unit/test_ordinary_word_quality.py
+          tests/unit/test_portable_launcher.py tests/unit/test_portable_distribution.py
+          tests/unit/test_portable_browser_runtime.py tests/unit/test_portable_builder.py
           tests/unit/test_reviewed_evidence_compiler.py -q -o addopts='' --junitxml=stage5-tests.xml
       - name: Library browser logic with synthetic responses
         run: node tests/unit/library_candidate_ui.test.cjs

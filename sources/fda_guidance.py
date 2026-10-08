@@ -19,6 +19,7 @@ import time
 import asyncio
 import httpx
 import logging
+from browser_runtime import browser_launch_options
 from pathlib import Path
 from typing import Optional, Tuple, List
 from concurrent.futures import ThreadPoolExecutor
@@ -207,7 +208,7 @@ def _fetch_page_via_browser(url: str, wait_secs: float = 3.0) -> str:
         with sync_playwright() as p:
             # 优先使用系统已安装的 Edge 浏览器
             try:
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     channel="msedge",
                     args=[
@@ -217,17 +218,17 @@ def _fetch_page_via_browser(url: str, wait_secs: float = 3.0) -> str:
                         "--disable-web-security",
                         "--disable-features=IsolateOrigins,site-per-process"
                     ]
-                )
+                ))
             except Exception as edge_error:
                 print(f"  Edge 启动失败，尝试 Chromium: {edge_error}")
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     args=[
                         "--no-sandbox",
                         "--disable-dev-shm-usage",
                         "--disable-blink-features=AutomationControlled"
                     ]
-                )
+                ))
             
             ctx = browser.new_context(
                 user_agent=(
@@ -283,7 +284,7 @@ def _fetch_page_interactive_search(drug_name: str, search_name: str) -> str:
         
         with sync_playwright() as p:
             try:
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     channel="msedge",
                     args=[
@@ -291,12 +292,12 @@ def _fetch_page_interactive_search(drug_name: str, search_name: str) -> str:
                         "--disable-dev-shm-usage",
                         "--disable-blink-features=AutomationControlled",
                     ],
-                )
+                ))
             except Exception:
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     args=["--no-sandbox", "--disable-dev-shm-usage"],
-                )
+                ))
             
             ctx = browser.new_context(
                 user_agent=(
@@ -850,7 +851,7 @@ def _download_psg_via_browser_sync(pdf_url: str, save_path: Path) -> dict:
         
         with sync_playwright() as p:
             try:
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     channel="msedge",
                     args=[
@@ -858,12 +859,12 @@ def _download_psg_via_browser_sync(pdf_url: str, save_path: Path) -> dict:
                         "--disable-dev-shm-usage",
                         "--disable-blink-features=AutomationControlled",
                     ],
-                )
+                ))
             except Exception:
-                browser = p.chromium.launch(
+                browser = p.chromium.launch(**browser_launch_options(
                     headless=True,
                     args=["--no-sandbox", "--disable-dev-shm-usage"],
-                )
+                ))
             
             ctx = browser.new_context(
                 user_agent=FDA_DOWNLOAD_HEADERS["User-Agent"],
