@@ -151,6 +151,7 @@ class ReportStatusResponse(BaseModel):
     error: Optional[str] = None
     report_bridge: Optional[Dict[str, Any]] = None
     evidence_download_url: Optional[str] = None
+    candidate_download_url: Optional[str] = None
 
 
 class ErrorResponse(BaseModel):
@@ -193,6 +194,7 @@ class ReportTask:
     parsed_data: Optional[Dict[str, Any]] = None
     report_bridge: Optional[Dict[str, Any]] = None
     evidence_package_path: Optional[str] = None
+    candidate_package_path: Optional[str] = None
     artifact_dir: Optional[str] = None
 
 
@@ -612,6 +614,32 @@ def _run_report_generation(task_id: str):
 
         if not final_path or not os.path.isfile(final_path):
             raise RuntimeError("报告文件未生成")
+
+        candidate_package_path = None
+        if not controlled:
+            from runtime_candidate_ledger import (export_runtime_candidate_package, runtime_candidate_members,
+                                                  read_generated_report_member)
+            artifact_dir = REPORTS_DIR / task_id
+            _update_task(task_id, artifact_dir=str(artifact_dir))
+            # Use this call's in-memory snapshots, never metadata file paths.
+            # The common report entry point may have added a local preflight.
+            candidate_raw = dict(raw_data)
+            candidate_raw["reference_library"] = reports.get("reference_library")
+            candidate = reports["runtime_candidate_ledger"]
+            if task.fmt == "zip":
+                with zipfile.ZipFile(final_path, "a", zipfile.ZIP_DEFLATED) as bundle:
+                    for name, body in runtime_candidate_members(task.drug_name, candidate_raw, parsed_data,
+                                                              reports["translation_audit"], candidate).items():
+                        bundle.writestr(name, body)
+            # One signed download delivers both this generated report and its
+            # review ledger. Never read a path declared inside caller payloads.
+            generated_report = read_generated_report_member(
+                Path(final_path), BASE_DIR / "output", task.fmt, max_bytes=MAX_FILE_SIZE_BYTES)
+            generated = export_runtime_candidate_package(
+                artifact_dir / "runtime_candidates", task.drug_name,
+                candidate_raw, parsed_data, reports["translation_audit"], candidate,
+                generated_report=generated_report)
+            candidate_package_path = generated["zip_path"]
         file_size = os.path.getsize(final_path)
         file_name = os.path.basename(final_path)
 
@@ -631,6 +659,7 @@ def _run_report_generation(task_id: str):
             exp=exp,
             report_bridge=reports.get("report_bridge"),
             evidence_package_path=evidence_package_path,
+            candidate_package_path=candidate_package_path,
         )
 
         _add_audit_log(AuditEntry(
@@ -844,6 +873,8 @@ async def get_report_status(task_id: str):
             response.download_url = task.download_url
         if task.evidence_package_path:
             response.evidence_download_url = response.download_url + "&package=evidence"
+        if task.candidate_package_path:
+            response.candidate_download_url = response.download_url + "&package=candidates"
 
     return response
 
@@ -883,7 +914,7 @@ async def download_report(
     sig: str = Query(..., description="HMAC-SHA256 签名"),
     exp: str = Query(..., description="过期时间戳"),
     request: Request = None,
-    package: Optional[str] = Query(None, description="evidence下载本任务完整证据交接ZIP；与单报告共用一次下载限制"),
+    package: Optional[str] = Query(None, description="evidence为受控证据ZIP，candidates为普通查询待审台账ZIP；与单报告共用一次下载限制"),
 ):
     task = _get_task(file_uuid)
     if not task:
@@ -898,9 +929,10 @@ async def download_report(
             detail=make_error_response("not_found", f"报告尚未生成完成（当前状态: {task.status}）", "请等待报告生成完成后再下载"),
         )
 
-    if package not in (None, "evidence"):
-        raise HTTPException(status_code=400, detail=make_error_response("validation_error", "未知报告包类型", "使用evidence或省略"))
-    selected_path = task.evidence_package_path if package == "evidence" else task.file_path
+    if package not in (None, "evidence", "candidates"):
+        raise HTTPException(status_code=400, detail=make_error_response("validation_error", "未知报告包类型", "使用evidence、candidates或省略"))
+    selected_path = (task.evidence_package_path if package == "evidence" else
+                     task.candidate_package_path if package == "candidates" else task.file_path)
     if not selected_path or not os.path.isfile(selected_path):
         raise HTTPException(
             status_code=404,
@@ -932,8 +964,8 @@ async def download_report(
 
     file_path = selected_path
     file_size = os.path.getsize(file_path)
-    file_name = os.path.basename(file_path) if package == "evidence" else (task.file_name or os.path.basename(file_path))
-    media_type = FORMAT_MIME_TYPES["zip"] if package == "evidence" else FORMAT_MIME_TYPES.get(task.fmt, "application/octet-stream")
+    file_name = os.path.basename(file_path) if package is not None else (task.file_name or os.path.basename(file_path))
+    media_type = FORMAT_MIME_TYPES["zip"] if package is not None else FORMAT_MIME_TYPES.get(task.fmt, "application/octet-stream")
 
     client_ip = request.client.host if request and request.client else "unknown"
 

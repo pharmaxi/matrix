@@ -70,7 +70,7 @@ const DOWNLOAD_OPTIONS = [
     label: "完整数据包",
     format: ".zip",
     icon: Archive,
-    description: "所有数据源原始数据",
+    description: "新版任务一次下载报告、待审台账与翻译审计",
   },
 ];
 
@@ -376,7 +376,7 @@ export default function DownloadPanel({
           <div className="px-3 py-2 bg-muted/30 border-t border-border">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Clock className="w-3 h-3" />
-              <span>查询完成后可下载全部格式</span>
+              <span>资料包含完整返回字段；待审台账不代表原文件全文或专业批准</span>
             </div>
           </div>
 

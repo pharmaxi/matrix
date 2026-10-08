@@ -107,6 +107,11 @@ export interface QueryResult {
   report_path: string;
   llm_report_path: string;
   report_text: string;
+  /** 本次payload字段的待审整理起点，不是已审阅证据或医学批准。 */
+  runtime_candidate_ledger?: Record<string, unknown> | null;
+  translation_audit?: Record<string, unknown>;
+  parsed_data?: Record<string, unknown>;
+  runtime_report_binding?: { path: string; sha256: string; member: string };
   completed_at: number;
   data: {
     fda?: Record<string, unknown>;

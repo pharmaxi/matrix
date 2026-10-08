@@ -9,6 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 import json
+import unicodedata
 
 
 def text_sha256(text: str) -> str:
@@ -103,8 +104,16 @@ def _salt_identity(owner: dict) -> object:
         if value is None:
             return None
         _require(isinstance(value, str), "identity盐型必须为字符串或明确空值")
-        if value.strip().casefold() in ("", "unknown", "unconfirmed", "not_checked", "not_provided", "none", "n/a", "未知", "未确认", "待核"):
+        label = unicodedata.normalize("NFKC", value).strip().casefold()
+        if label in ("", "unknown", "unconfirmed", "not_checked", "not_provided", "none", "n/a", "未知", "未确认", "待核"):
             return None
+        # Compare only explicitly declared, exact salt labels. Do not infer a
+        # salt from a drug name, formula, hydrate, clathrate or mixed salt.
+        # Raw identity remains part of the review fingerprint and output.
+        if label in ("sodium", "sodium salt", "钠盐", "钠", "鈉鹽", "鈉"):
+            return "sodium"
+        if label in ("potassium", "potassium salt", "钾盐", "钾", "鉀鹽", "鉀"):
+            return "potassium"
         return value
     salt, salt_form = known(identity.get("salt")), known(identity.get("salt_form"))
     _require(salt is None or salt_form is None or salt == salt_form,

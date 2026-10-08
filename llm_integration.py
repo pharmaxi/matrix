@@ -265,6 +265,12 @@ async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict
     result["reference_library"] = raw_data["reference_library"]
     result["report_bridge"] = bridge["status"]
     result["controlled_evidence_bridge"] = bridge
+    if bridge["report"] is None:
+        # This is a review starting point for the actual payload, never a
+        # reviewed dossier or an automatically supported medical statement.
+        from runtime_candidate_ledger import build_runtime_candidate_ledger
+        result["runtime_candidate_ledger"] = build_runtime_candidate_ledger(
+            drug_name, raw_data, parsed_data, audit)
     return result
 
 SOURCE_KEY_MAP = {

@@ -193,6 +193,37 @@ def test_separately_declared_clathrate_form_does_not_change_sodium_salt(dossier)
     assert compile_reviewed_dossier("SYNTHETIC", dossier)["evidence_bundle"]["identity"]["form"] == "clathrate"
 
 
+@pytest.mark.parametrize("label", ["钠盐", "鈉鹽", " SODIUM ", "ｓｏｄｉｕｍ", "sodium salt"])
+def test_declared_salt_alias_comparison_preserves_raw_identity_and_binding(dossier, label):
+    dossier["identity"] = {"salt": "sodium", "identity_status": "confirmed"}
+    dossier["sources"][0]["identity"] = {"salt": label, "salt_form": "钠"}
+    bind_synthetic_review_records(dossier)
+    before = deepcopy(dossier)
+    result = compile_reviewed_dossier("SYNTHETIC", dossier)
+    assert dossier == before
+    assert result["evidence_bundle"]["sources"][0]["identity"]["salt"] == label
+    dossier["sources"][0]["identity"]["salt"] = "sodium"
+    with pytest.raises(ValueError, match="审阅|绑定|context"):
+        compile_reviewed_dossier("SYNTHETIC", dossier)
+
+
+@pytest.mark.parametrize("label", ["potassium", "钾盐", "鉀鹽", "warfarin sodium", "sodium hydrate", "sodium potassium", "NaCl"])
+def test_salt_aliases_never_infer_identity_or_hide_real_difference(dossier, label):
+    dossier["identity"] = {"salt": "sodium"}
+    dossier["sources"][0]["identity"] = {"salt": label}
+    bind_synthetic_review_records(dossier)
+    with pytest.raises(ValueError, match="盐型与目标冲突"):
+        compile_reviewed_dossier("SYNTHETIC", dossier)
+
+
+def test_alias_does_not_resolve_unconfirmed_identity(dossier):
+    dossier["identity"] = {"salt": "sodium"}
+    dossier["sources"][0]["identity"] = {"salt_form": "钠盐", "identity_status": "unconfirmed"}
+    bind_synthetic_review_records(dossier)
+    with pytest.raises(ValueError, match="不得声明|不得成为"):
+        compile_reviewed_dossier("SYNTHETIC", dossier)
+
+
 def test_synthetic_review_declarations_cannot_support_a_real_drug(dossier):
     dossier["drug"] = "华法林钠"
     dossier["identity"]["drug"] = "华法林钠"
