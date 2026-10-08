@@ -20,13 +20,28 @@ from pathlib import Path
 from typing import Any, Optional
 
 from docx import Document
-from docx.shared import Pt, RGBColor, Inches
+from docx.shared import Pt, RGBColor, Inches, Cm
+from docx.oxml import OxmlElement
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 
 import config
 
 logger = logging.getLogger(__name__)
+
+
+def _source_state(data):
+    # The application and report use the same coverage-aware authority.
+    from llm_integration import _retrieval_state
+    return _retrieval_state(data)
+
+
+def _source_state_note(data):
+    return {"success": "已取得接口返回；原文、内容及查全待核",
+            "partial": "部分获取；不得视为查全",
+            "not_found": "本次未检出；不等于不存在",
+            "not_searched": "未提供执行记录", "error": "查询失败"}.get(_source_state(data), "状态未确认，待核对")
 
 SOURCE_KEY_REVERSE = {
     "ema": "05_EMA",
@@ -127,9 +142,9 @@ def save_report(
 
     doc.add_paragraph()
 
-    successful = sum(isinstance(v, dict) and v.get("status") == "success" for v in raw_data.values())
+    successful = sum(_source_state(v) == "success" for v in raw_data.values())
     doc.add_paragraph(
-        f"来源获取状态：{successful}/{len(raw_data)} 个返回 success。"
+        f"来源获取状态：传入来源中 {successful}/{len(raw_data)} 个按已记录获取范围判为 success。"
         "该状态仅说明接口返回结果；资料完整性、现行适用性、翻译和结论仍须核对。"
     )
 
@@ -137,7 +152,6 @@ def save_report(
 
     _add_sources_page(doc, raw_data, output_subdir)
 
-    doc.add_paragraph("─" * 50)
 
     _markdown_to_doc(doc, markdown_content)
 
@@ -182,18 +196,12 @@ def save_report(
     for source_id, data in raw_data.items():
         row = provenance_table.add_row().cells
         name = source_names.get(source_id, source_id)
-        status = data.get("status", "unknown") if isinstance(data, dict) else "error"
+        status = _source_state(data)
 
         checksum_short = _source_checksum(data)
         fetch_time = _source_fetch_time(data)
 
-        note = ""
-        if status == "success":
-            note = "✅ 已获取（待核对）"
-        elif status == "not_found":
-            note = "⚠️ 未找到"
-        else:
-            note = f"❌ {str(data.get('error', '')) if isinstance(data, dict) else ''}"
+        note = _source_state_note(data)
 
         row[0].text = name
         row[1].text = status
@@ -204,6 +212,7 @@ def save_report(
     _add_raw_data_appendix(doc, raw_data, parsed_data)
 
     try:
+        _finish_document(doc)
         doc.save(str(docx_path))
     except PermissionError:
         logger.error(f"[save_report] 无权限写入Word文件: {docx_path}")
@@ -289,7 +298,6 @@ def save_dual_report(
         doc.add_paragraph()
 
         _add_sources_page(doc, raw_data, output_subdir)
-        doc.add_paragraph("─" * 50)
         _markdown_to_doc(doc, md_content)
 
         doc.add_heading("数据溯源", level=1)
@@ -320,9 +328,9 @@ def save_dual_report(
         for source_id, data in raw_data.items():
             row = provenance_table.add_row().cells
             name = source_names.get(source_id, source_id)
-            status = data.get("status", "unknown") if isinstance(data, dict) else "error"
+            status = _source_state(data)
             checksum_short = _source_checksum(data)
-            note = "✅ 已获取（待核对）" if status == "success" else ("⚠️ 未找到" if status == "not_found" else f"❌ {str(data.get('error', '')) if isinstance(data, dict) else ''}")
+            note = _source_state_note(data)
             row[0].text = name
             row[1].text = status
             row[2].text = checksum_short
@@ -332,6 +340,7 @@ def save_dual_report(
         _add_raw_data_appendix(doc, raw_data, parsed_data)
 
         try:
+            _finish_document(doc)
             doc.save(str(docx_path))
         except (PermissionError, OSError) as e:
             logger.error(f"[save_dual_report] 保存Word文件失败: {docx_path} - {e}")
@@ -594,6 +603,9 @@ def _add_sources_page(doc: Document, raw_data: dict, output_dir: Path) -> None:
     另附一行提示：完整原始资料在 sources.zip。
     """
     doc.add_heading("数据来源总览", level=1)
+    if not raw_data:
+        doc.add_paragraph("本次未提供来源数据；不能据此作证据支持。")
+        return
 
     # ZIP 文件说明
     p_note = doc.add_paragraph()
@@ -627,7 +639,8 @@ def _fill_sources_table(table, raw_data: dict) -> None:
 
         row = table.add_row().cells
         row[0].text = source_name
-        row[1].text = _status_emoji(data.get("status", "")) + " " + (data.get("status", "") or "未知")[:25]
+        state = _source_state(source_value)
+        row[1].text = _status_emoji(state) + " " + str(state)[:25] + "\n" + _source_state_note(source_value)
 
         # PDF 列
         pdf_info = _get_pdf_status(data)
@@ -635,16 +648,16 @@ def _fill_sources_table(table, raw_data: dict) -> None:
 
         # 原始资料列（JSON URL 或文件名）
         url = _extract_first_url(data)
-        row[3].text = f"raw_data.json → {source_name}\n{url or str(data.get('note', ''))}"
+        _inline(row[3].paragraphs[0], f"raw_data.json → {source_name}\n" + (f"[{url}]({url})" if url else str(data.get('note', ''))))
 
 
 def _status_emoji(status: str) -> str:
     s = status.lower()
-    if "success" in s or "完成" in s or "✅" in s:
+    if s == "success":
         return "✅"
-    if "not_found" in s or "未找到" in s or "⚠️" in s:
+    if s in ("not_found", "partial"):
         return "⚠️"
-    if "error" in s or "失败" in s or "❌" in s:
+    if s == "error":
         return "❌"
     return "ℹ️"
 
@@ -676,16 +689,135 @@ def _get_pdf_status(data: dict) -> str:
 # ════════════════════════════════════════════════════════════
 
 def _set_document_styles(doc: Document):
-    style = doc.styles["Normal"]
-    style.font.name = "Microsoft YaHei"
-    style.font.size = Pt(11)
-    run = style.element.rPr
-    if run is None:
-        run = style.element.get_or_add_rPr()
-    rFonts = run.get_or_add_rFonts()
-    if rFonts is None:
-        rFonts = run.make_rFonts()
-    rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
+    values = _report_style()
+    for name in ("Normal", "Title", "Subtitle", "Heading 1", "Heading 2", "Heading 3", "List Bullet", "List Number", "Header", "Footer"):
+        style = doc.styles[name]
+        style.font.name = values["latin_font"]
+        fonts = style.element.get_or_add_rPr().get_or_add_rFonts()
+        for attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme", "csTheme"):
+            fonts.attrib.pop(qn("w:" + attr), None)
+        for attr in ("ascii", "hAnsi", "cs"):
+            fonts.set(qn("w:" + attr), values["latin_font"])
+        fonts.set(qn("w:eastAsia"), values["east_asia_font"])
+        style.font.color.rgb = RGBColor(0, 0, 0)
+    normal = doc.styles["Normal"]
+    normal.font.size = Pt(values["body_pt"])
+    normal.paragraph_format.line_spacing = values["line_spacing"]
+    normal.paragraph_format.space_after = Pt(6)
+    title_ppr = doc.styles["Title"].element.find(qn("w:pPr"))
+    if title_ppr is not None:
+        for border in list(title_ppr.findall(qn("w:pBdr"))):
+            title_ppr.remove(border)
+    doc.styles["Title"].font.underline = False
+    for section in doc.sections:
+        section.page_width, section.page_height = Cm(21), Cm(29.7)
+        section.top_margin = section.bottom_margin = section.left_margin = section.right_margin = Cm(values["margin_cm"])
+        header = section.header.paragraphs[0]
+        run = header.add_run("药品调研 | 候选草稿，待独立复核")
+        run.font.color.rgb = RGBColor.from_string(values["header_footer_color"])
+        run.font.size = Pt(9)
+        footer = section.footer.paragraphs[0]
+        footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        run = footer.add_run("第 ")
+        run.font.color.rgb = RGBColor.from_string(values["header_footer_color"])
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), "PAGE \\* MERGEFORMAT")
+        field_run = OxmlElement("w:r")
+        prop = OxmlElement("w:rPr")
+        color = OxmlElement("w:color"); color.set(qn("w:val"), values["header_footer_color"])
+        prop.append(color); field_run.append(prop)
+        cached = OxmlElement("w:t"); cached.text = "1"; field_run.append(cached)
+        field.append(field_run); footer._p.append(field)
+        run = footer.add_run(" 页")
+        run.font.color.rgb = RGBColor.from_string(values["header_footer_color"])
+
+
+def _report_style():
+    # Same style authority as the controlled report renderer; candidate geometry
+    # remains candidate and does not establish an approved project template.
+    return json.loads((Path(__file__).resolve().parent / ".agents/skills/drug-research-report/config/report_style.json").read_text(encoding="utf-8"))
+
+
+def _finish_document(doc):
+    """Keep source/provenance columns within the shared A4 text area."""
+    for table in doc.tables:
+        table.autofit = False
+        labels = [c.text for c in table.rows[0].cells]
+        widths = ([2.5, 4.0, 3.0, 6.5] if labels == ["数据源", "状态", "PDF", "原始资料"]
+                  else [2.6, 1.8, 5.0, 2.1, 4.5] if "校验和(MD5)" in labels
+                  else [16.0 / len(labels)] * len(labels))
+        for column, width in zip(table.columns, widths):
+            column.width = Cm(width)
+        header = table.rows[0]._tr.get_or_add_trPr()
+        repeat = OxmlElement("w:tblHeader"); header.append(repeat)
+        for ri, row in enumerate(table.rows):
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+            for cell, width in zip(row.cells, widths):
+                cell.width = Cm(width)
+                prop = cell._tc.get_or_add_tcPr()
+                borders = OxmlElement("w:tcBorders")
+                for edge in ("top", "left", "bottom", "right"):
+                    border = OxmlElement("w:" + edge)
+                    for name, value in (("val", "single"), ("sz", "4"), ("color", "D9D9D9")):
+                        border.set(qn("w:" + name), value)
+                    borders.append(border)
+                prop.append(borders)
+                if ri == 0:
+                    shading = OxmlElement("w:shd"); shading.set(qn("w:fill"), "EAF1F8"); prop.append(shading)
+                for paragraph in cell.paragraphs:
+                    paragraph.paragraph_format.line_spacing = 1.15
+                    paragraph.paragraph_format.space_after = Pt(3)
+                    for run in paragraph.runs:
+                        run.font.size = Pt(9.5)
+
+
+def _inline(doc_paragraph, text):
+    """Preserve text; render explicit scientific markup and safe Markdown links."""
+    from urllib.parse import urlsplit
+    values = _report_style()
+    flags = set()
+    tokens = re.split(r"(</?(?:i|sub|sup)>|\*\*|\[[^\]\n]+\]\(https?://[^\s()]+\)|\[\d+(?:[,–-]\d+)*\])", text)
+    for token in tokens:
+        if not token:
+            continue
+        if token == "**":
+            flags.symmetric_difference_update({"bold"}); continue
+        if re.fullmatch(r"<(i|sub|sup)>", token):
+            flags.add(token[1:-1]); continue
+        if re.fullmatch(r"</(i|sub|sup)>", token):
+            flags.discard(token[2:-1]); continue
+        match = re.fullmatch(r"\[([^\]\n]+)\]\((https?://[^\s()]+)\)", token)
+        if match:
+            label, url = match.groups()
+            try:
+                parsed = urlsplit(url)
+                safe = parsed.hostname and not parsed.username and not parsed.password and not any(ord(c) < 32 for c in url)
+            except ValueError:
+                safe = False
+            if safe:
+                link = OxmlElement("w:hyperlink")
+                link.set(qn("r:id"), doc_paragraph.part.relate_to(url, RT.HYPERLINK, is_external=True))
+                r = OxmlElement("w:r"); prop = OxmlElement("w:rPr")
+                fonts = OxmlElement("w:rFonts")
+                for key in ("ascii", "hAnsi"):
+                    fonts.set(qn("w:" + key), values["latin_font"])
+                fonts.set(qn("w:eastAsia"), values["east_asia_font"]); prop.append(fonts)
+                color = OxmlElement("w:color"); color.set(qn("w:val"), values["link_color"]); prop.append(color)
+                underline = OxmlElement("w:u"); underline.set(qn("w:val"), "single" if values["external_link_underline"] else "none"); prop.append(underline)
+                r.append(prop); node = OxmlElement("w:t"); node.text = label; r.append(node); link.append(r); doc_paragraph._p.append(link)
+                continue
+        # Exact typography tokens only. No dose conversion or inferred PK labels.
+        pieces = re.split(r"(?<![\w/])((?:ng|[µμu]g|mg|pg|g|kg)(?:[·*]h)?/(?:mL|L|kg)|ng|[µμu]g|mg|pg|kg|mL)(?![\w/])", token)
+        for index, part in enumerate(pieces):
+            if not part:
+                continue
+            run = doc_paragraph.add_run(part)
+            run.bold = "bold" in flags
+            run.italic = "i" in flags or bool(index % 2 and values["unit_italic"])
+            if "sub" in flags: run.font.subscript = True
+            elif "sup" in flags: run.font.superscript = True
+            if re.fullmatch(r"\[\d+(?:[,–-]\d+)*\]", token):
+                run.font.color.rgb = RGBColor.from_string(values["citation_color"])
 
 
 def _markdown_to_doc(doc: Document, markdown_text: str):
@@ -731,20 +863,19 @@ def _markdown_to_doc(doc: Document, markdown_text: str):
             doc.add_heading(line[5:], level=4)
         elif line.startswith("- ") or line.startswith("* "):
             p = doc.add_paragraph(style="List Bullet")
-            p.add_run(line[2:])
+            _inline(p, line[2:])
         elif re.match(r"^\d+\. ", line):
             p = doc.add_paragraph(style="List Number")
-            p.add_run(re.sub(r"^\d+\. ", "", line))
+            _inline(p, re.sub(r"^\d+\. ", "", line))
         elif line.startswith(">"):
             p = doc.add_paragraph()
-            run = p.add_run(line[1:].lstrip())
-            run.italic = True
+            _inline(p, "<i>" + line[1:].lstrip() + "</i>")
         elif "**" in line:
             _add_bold_paragraph(doc, line)
         elif not line.strip():
             doc.add_paragraph()
         else:
-            doc.add_paragraph(line)
+            _inline(doc.add_paragraph(), line)
 
     if table_rows:
         _parse_and_add_table(doc, table_rows)
@@ -782,31 +913,26 @@ def _parse_and_add_table(doc: Document, table_rows: list):
     table.style = "Table Grid"
     for i, h in enumerate(header):
         cell = table.rows[0].cells[i]
-        cell.text = h
+        _inline(cell.paragraphs[0], h)
         for paragraph in cell.paragraphs:
             for run in paragraph.runs:
                 run.font.bold = True
     for ri, row_data in enumerate(data_rows):
         for ci, cell_text in enumerate(row_data):
             if ci < len(header):
-                table.rows[ri + 1].cells[ci].text = cell_text
+                _inline(table.rows[ri + 1].cells[ci].paragraphs[0], cell_text)
     doc.add_paragraph()
 
 
 def _add_bold_paragraph(doc: Document, text: str):
-    p = doc.add_paragraph()
-    parts = re.split(r"(\*\*[^*]+\*\*)", text)
-    for part in parts:
-        if part.startswith("**") and part.endswith("**"):
-            run = p.add_run(part[2:-2])
-            run.bold = True
-        else:
-            p.add_run(part)
+    _inline(doc.add_paragraph(), text)
 
 
 def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict):
-    doc.add_page_break()
-    doc.add_heading("附录：原始数据结构化摘要", level=1)
+    if not raw_data:
+        return
+    heading = doc.add_heading("附录：原始数据结构化摘要", level=1)
+    heading.paragraph_format.page_break_before = True
     doc.add_paragraph(
         "以下为本次查询各数据源返回的原始数据结构化摘要。"
         "详细原始内容请查阅 sources.zip。"
@@ -815,7 +941,7 @@ def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict):
         if isinstance(data, dict) and data.get("status"):
             doc.add_heading(f"【{source_name}】{data.get('drug_name', '')}", level=2)
             p = doc.add_paragraph()
-            p.add_run(f"状态：{data.get('status')}\n").bold = True
+            p.add_run(f"获取状态：{_source_state(data)}；原始status：{data.get('status')}\n").bold = True
             for k, v in data.items():
                 if k not in ("status", "drug_name", "raw_html", "raw_text"):
                     value = str(v)

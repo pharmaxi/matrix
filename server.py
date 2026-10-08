@@ -785,6 +785,13 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         if not report_path or not Path(report_path).is_file():
             raise RuntimeError("报告导出失败，任务未完成")
 
+        from runtime_candidate_ledger import read_generated_report_member
+        import hashlib
+        generated_report_member = read_generated_report_member(Path(report_path), config.OUTPUT_DIR, "docx")
+        runtime_report_binding = {"path": str(Path(report_path).resolve()),
+                                  "sha256": hashlib.sha256(generated_report_member[1]).hexdigest(),
+                                  "member": generated_report_member[0]}
+
         final_result = {
             "task_id":       task_id,
             "drug_name":     drug_name,
@@ -796,6 +803,9 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             "llm_report_path": llm_report_path,
             "report_text":   report_text if report_text else "",
             "translation_audit": translation_audit,
+            "runtime_candidate_ledger": dual_result.get("runtime_candidate_ledger"),
+            "parsed_data": parsed_data,
+            "runtime_report_binding": runtime_report_binding,
             "report_bridge": dual_result.get("report_bridge", {
                 "state": "not_provided", "medical_approval": False,
                 "message": "未提供受控证据包；证据到十四章中文报告尚未贯通。",
@@ -2521,6 +2531,38 @@ Kubernetes 存活探针端点。
                 "version": "1.0"
             }
             zipf.writestr("metadata.json", json.dumps(metadata, indent=2, ensure_ascii=False))
+
+            candidate = result.get("runtime_candidate_ledger")
+            if candidate is not None:
+                from runtime_candidate_ledger import runtime_candidate_members, read_generated_report_member
+                # Only this task's supplied objects; no paths inside JSON are
+                # opened. Stale/mismatched snapshots fail instead of exporting.
+                try:
+                    report_binding = result.get("runtime_report_binding")
+                    generated_report = None
+                    if report_binding is not None:
+                        if (not isinstance(report_binding, dict) or report_binding.get("member") != "report.docx"
+                                or report_binding.get("path") != str(Path(result.get("report_path", "")).resolve())
+                                or not isinstance(report_binding.get("sha256"), str)):
+                            raise ValueError("当前任务生成报告绑定不一致")
+                        generated_report = read_generated_report_member(
+                            Path(result["report_path"]), config.OUTPUT_DIR, "docx", expected_sha256=report_binding["sha256"])
+                    members = runtime_candidate_members(drug_name, data, result.get("parsed_data"),
+                                                        result.get("translation_audit"), candidate,
+                                                        generated_report=generated_report)
+                except (ValueError, TypeError, KeyError, OSError) as exc:
+                    raise HTTPException(status_code=409, detail={
+                        "code": "CANDIDATE_SNAPSHOT_MISMATCH",
+                        "message": "本任务待审台账与原始输入或翻译审计不一致，未导出；请重新核对本次任务。"}) from exc
+                for member, body in members.items():
+                    zipf.writestr(member, body)
+            else:
+                # Historical task snapshots predate this feature. Do not
+                # create a candidate ledger using today's rules/data silently.
+                zipf.writestr("runtime_candidates_not_available.json", json.dumps({
+                    "status": "not_available", "medical_approval": False,
+                    "reason": "本历史任务未保存运行待审台账；原始返回保留，不推定完整中译或受控报告贯通。"
+                }, ensure_ascii=False, indent=2))
 
             for idx, (source_id, source_data) in enumerate(data.items(), 1):
                 folder_name = f"{idx:02d}_{source_id}"

@@ -2,9 +2,9 @@ name: Matrix stage 5 candidate use checks
 
 on:
   push:
-    branches: ['agent/matrix-stage5-evidence-acceptance-20261005']
+    branches: ['agent/matrix-stage5-evidence-acceptance-20261005', 'agent/matrix-workflow-closeout-20261008']
   pull_request:
-    branches: ['agent/matrix-stage4-extraction-20261005']
+    branches: ['agent/matrix-stage4-extraction-20261005', 'agent/matrix-stage5-evidence-acceptance-20261005']
 
 permissions:
   contents: read
@@ -41,6 +41,9 @@ jobs:
           tests/unit/test_extraction_candidates.py tests/unit/test_reference_library.py
           tests/unit/test_fulltext_failure_regressions.py tests/unit/test_translation_quality.py
           tests/unit/test_chinese_report_integration.py tests/unit/test_evidence_report_bridge.py
+          tests/unit/test_runtime_candidate_ledger.py tests/unit/test_runtime_candidate_application.py
+          tests/unit/test_pending_workflow.py tests/unit/test_pending_workflow_cli.py
+          tests/unit/test_report_generator.py tests/unit/test_ordinary_word_quality.py
           tests/unit/test_reviewed_evidence_compiler.py -q -o addopts='' --junitxml=stage5-tests.xml
       - name: Library browser logic with synthetic responses
         run: node tests/unit/library_candidate_ui.test.cjs
@@ -52,3 +55,28 @@ jobs:
           name: matrix-stage5-candidate-use-tests
           path: stage5-tests.xml
           retention-days: 14
+
+  candidate-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharmaintel-ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Frozen frontend dependencies
+        run: pnpm install --frozen-lockfile --store-dir "${{ runner.temp }}/matrix-stage6-store" --cache-dir "${{ runner.temp }}/matrix-stage6-cache"
+      - name: Lint, actual UI contracts and production build
+        run: |
+          pnpm lint
+          pnpm test:run
+          pnpm build:prod
