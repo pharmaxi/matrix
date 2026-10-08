@@ -22,17 +22,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f4f7f9;
 <main>
 <p class="notice"><strong>当前为只读查阅候选，尚未部署为正式共享服务。</strong>目录登记、文件完整性、正文提取、现行性与项目适用性分别判断。此页不生成医学结论，也不代表专业审签。</p>
 <section class="panel" aria-labelledby="help-title"><h2 id="help-title">第一次使用</h2>
-<ol class="steps"><li>先用题名、原文件名或文件编号查“目录与原名”，也可选择业务主题。</li><li>点击文献题名打开原件；查看版次、主文/问答/附件角色及来源核查范围。</li><li>要找具体条款，切换“已提取正文”。PDF显示物理页码，Word显示正文块或表格位置。</li></ol>
+<ol class="steps"><li>先用题名、原文件名或文件编号查“目录与原名”，也可选择业务主题。</li><li>点击文献题名打开原件；查看版次、主文/问答/附件角色及来源核查范围。</li><li>要找具体条款，切换“已提取正文”；要查OCR校正或候选中译，显式选择“候选原文与中文”。PDF显示物理页码，Word显示正文块或表格位置。</li></ol>
 <p class="muted">原件用校验值存储，但原文件名并未丢失。正文查不到时，先检查索引和提取覆盖，不要据此认定没有相关要求。</p>
 <p id="inventory" class="meta"></p></section>
 <form id="search">
 <div class="controls"><label for="q">关键词<input id="q" type="search" placeholder="例如 M10、M10_EMA_MAIN.pdf、ICH046-F007"></label>
-<label for="scope">检索范围<select id="scope"><option value="metadata">目录与原名（含原分类路径）</option><option value="fulltext">已提取正文（有范围限制）</option></select></label></div>
+<label for="scope">检索范围<select id="scope"><option value="metadata">目录与原名（含原分类路径）</option><option value="fulltext">已提取正文（有范围限制）</option><option id="candidate-option" value="candidate" disabled>候选原文与中文（待专业复核）</option></select></label></div>
 <div class="controls"><label for="topic">业务主题<select id="topic"><option value="">全部主题</option></select></label>
 <label for="language">语言<select id="language"><option value="">全部语言</option></select></label>
 <label for="jurisdiction">发布地区<select id="jurisdiction"><option value="">全部地区</option></select></label>
 <label for="kind">文件类别<select id="kind"><option value="">全部类别</option></select></label></div>
 <p id="filter-note" class="meta">当前按目录字段查找，不读取全文，也不核准文献现行性。</p>
+<p id="candidate-state" class="meta" role="status">候选视图状态正在核对。</p>
 <div class="actions"><button type="submit">查找资料</button><button type="button" id="clear" class="secondary">显示全部目录</button><button type="button" id="example" class="secondary">试查 M10</button></div>
 </form>
 <p id="status" role="status" aria-live="polite"></p><p id="error" role="alert"></p>
@@ -40,15 +41,94 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f4f7f9;
 <details class="panel"><summary>获取、版本与提取待核事项</summary><ul id="gaps"></ul></details>
 </main>
 <script>
-const el=id=>document.getElementById(id);let offset=0,serial=0;const limit=20;
+const el=id=>document.getElementById(id);let offset=0,serial=0,lastQuerySignature=null;const limit=20;
 const shown=value=>value===undefined||value===null||value===''?'未登记':String(value);
 function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
 function link(label,url){try{const u=new URL(url,location.href);if(!url||!['http:','https:'].includes(u.protocol)||u.username||u.password)return node('span',label+'（链接待核）');const a=node('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}catch{return node('span',label+'（链接待核）');}}
 function option(id,value,label){const o=node('option',label);o.value=value;el(id).append(o);}
-function updateScope(){const full=el('scope').value==='fulltext';for(const id of ['topic','language','jurisdiction','kind'])el(id).disabled=full;el('filter-note').textContent=full?'正文模式当前不执行主题、语言、地区和类别过滤；禁用的筛选不参与本次检索。':'当前按目录字段查找，不读取全文，也不核准文献现行性。';}
+function updateScope(){
+  const scope=el('scope').value;const text=scope!=='metadata';
+  for(const id of ['topic','language','jurisdiction','kind'])el(id).disabled=text;
+  el('filter-note').textContent=scope==='candidate'?'本次仅查显式候选包的原文或候选中文；不覆盖全库或整份原件，译文待审。目录筛选不参与本次检索。':text?'正文模式当前不执行主题、语言、地区和类别过滤；禁用的筛选不参与本次检索。':'当前按目录字段查找，不读取全文，也不核准文献现行性。';
+}
+async function loadCandidates(){
+  try{
+    const r=await fetch('/api/library/candidates/status');
+    if(!r.ok)throw Error('候选视图状态核对失败：'+r.status+'；默认目录仍可查阅，候选不可按无命中处理。');
+    const data=await r.json();el('candidate-option').disabled=!data.ready;
+    const c=data.coverage;
+    el('candidate-state').textContent=data.ready?'候选视图可查：'+c.documents+' 个登记文件，'+c.candidate_units+' 个候选单位。位置有候选不等于完整识别、现行适用或人工批准。候选包指纹：'+shown(data.manifest_sha256):'候选视图未就绪：'+shown(data.note);
+  }catch(e){el('candidate-option').disabled=true;el('candidate-state').textContent=e.message;}
+}
+function candidateLocation(loc){
+  if(loc.kind==='physical_pdf_page')return '原PDF物理第'+loc.page+'页';
+  if(loc.kind==='legacy_word_sidecar')return shown(loc.location)+(loc.derived_pdf_page?'；转换副本PDF第'+loc.derived_pdf_page+'页（不是原DOC固定分页）':'');
+  if(loc.kind==='excel_cell')return '工作表 '+shown(loc.sheet)+'，单元格 '+shown(loc.cell);
+  if(loc.kind==='excel_structure')return '工作表 '+shown(loc.sheet)+'，结构定位见提取记录';
+  if(loc.kind==='zip_member')return '压缩包成员 '+shown(loc.member)+(loc.inner_location?'；'+candidateLocation(loc.inner_location):'');
+  if(loc.kind==='word_block')return 'Word原生段落或表格'+(loc.table?'；表'+loc.table+' 行'+shown(loc.row)+' 格'+shown(loc.cell):'')+'；具体位置见提取记录';
+  return '所选原文位置见提取记录';
+}
+function candidateCard(article,row){
+  const matched={original:'原文命中',candidate_translation:'候选中文命中',original_and_candidate_translation:'原文与候选中文均命中'};
+  article.append(node('p',matched[row.matched_text_kind]||'命中范围待核','badge'));
+  article.append(node('p','原件登记版次：'+shown(row.file_version)+'；登记状态：'+shown(row.file_status),'meta'));
+  article.append(node('p','来源位置：'+candidateLocation(row.location),'meta'));
+  article.append(node('p','文字是候选；译审、项目适用性和人类批准均未完成。','notice'));
+  article.append(node('h3','已提取或AI校正所选原文'));
+  article.append(node('pre',shown(row.original_excerpt)));
+  article.append(node('h3','候选中文 待审'));
+  article.append(node('pre',row.candidate_translation_excerpt===null?'本单位未提供候选中译。':shown(row.candidate_translation_excerpt)));
+  if(row.original_excerpt_truncated||row.candidate_translation_excerpt_truncated)article.append(node('p','当前展示部分摘录；请回看原件和完整候选材料。','meta'));
+  const d=node('details','');d.append(node('summary','提取方法 来源绑定与未关闭项'));
+  d.append(node('p','完整位置记录：'+JSON.stringify(row.location),'meta'));
+  d.append(node('p','方法：'+shown(row.extraction_method)+'；原文关联由调用方声明，定位和校验值不认证医学语义。','meta'));
+  const process=row.process||{};
+  d.append(node('p',process.ocr_performed?'实际OCR引擎语言：'+shown(process.ocr_language)+'；源语言匹配：'+(process.language_model_match===true?'是':process.language_model_match===false?'否':'未登记'):'未进行OCR；请按本单位实际方法核对。','meta'));
+  d.append(node('p','原件SHA256：'+shown(row.source_sha256),'meta'));
+  d.append(link('原始发布来源',row.source_url));
+  for(const issue of row.issues||[])d.append(node('p','待核：'+issue,'meta'));
+  article.append(d);
+}
 async function load(){try{const r=await fetch('/api/library');if(!r.ok)throw Error('资料库加载失败：'+r.status+'；请联系维护人员核对权限和配置。');const s=await r.json();el('inventory').textContent='目录版本 '+shown(s.catalog_version)+' · '+s.sources+' 个资料条目 / '+s.files+' 个文件记录 / '+s.unique_contents+' 份去重原件（不是现行指南全集）';s.topics.forEach(t=>option('topic',t.key,t.name));for(const [id,key] of [['language','languages'],['jurisdiction','jurisdictions'],['kind','kinds']])s[key].forEach(v=>option(id,v,v));for(const g of s.unclosed_items)el('gaps').append(node('li',shown(g.id)+' '+shown(g.title)+'：'+shown(g.state)+'；下一步：'+shown(g.next_action)));await search();}catch(e){el('error').textContent=e.message;}}
 function metadataCard(article,row){article.append(node('p','原文件名：'+shown(row.original_filename),'meta'));article.append(node('p','原分类路径：'+shown(row.library_relative_path),'meta'));const tags=node('p','');for(const v of [row.language,row.publishing_jurisdiction,row.role])tags.append(node('span',shown(v),'badge'));article.append(tags);article.append(node('p','文件版次：'+shown(row.file_version)));article.append(node('p','目录登记状态（非本次确认）：'+shown(row.file_status),'meta'));article.append(node('p','获取状态：'+shown(row.acquisition_state),'meta'));article.append(node('p','目录命中不代表全文已读；公式、图表和未提取附件须回看原件。','meta'));const d=node('details','');d.append(node('summary','来源、核验范围与引用信息'));d.append(node('p','题名依据：'+shown(row.title_basis)));d.append(node('p','文件清点核验：'+shown(row.inventory_checked_on)+'；来源核查登记：'+shown(row.source_check_recorded_on)+'；范围：'+shown(row.source_check_scope)));d.append(node('p','中国采用登记：'+shown(row.china_adoption)+'；中文身份：'+shown(row.chinese_status)));d.append(node('p','文件SHA256：'+shown(row.sha256),'meta'));d.append(link('原始发布来源',row.source_url));article.append(d);}
-async function search(){const token=++serial;el('error').textContent='';el('status').textContent='正在查询…';el('results').replaceChildren();el('previous').disabled=true;el('next').disabled=true;const scope=el('scope').value;if(scope==='fulltext'&&!el('q').value.trim()){el('status').textContent='请输入正文检索关键词。';return;}const p=new URLSearchParams({q:el('q').value,limit,offset});if(scope==='metadata')for(const id of ['topic','language','jurisdiction','kind'])p.set(id,el(id).value);try{const r=await fetch('/api/library/'+(scope==='fulltext'?'fulltext':'search')+'?'+p);if(!r.ok)throw Error('查询失败：'+r.status+'；不是“没有相关资料”。');const data=await r.json();if(token!==serial)return;el('status').textContent=data.total_hits===undefined?shown(data.note):'命中 '+data.total_hits+' 条；当前显示 '+data.items.length+' 条。 '+(data.note||data.scope_note||'');if(data.coverage){const c=data.coverage;el('status').textContent+=' PDF文字覆盖 '+c.pdf_pages_with_text+'/'+c.pdf_pages+' 页；网页快照 '+c.web_snapshots+' 份；其他格式未提取 '+c.unsupported_formats+' 份。';}for(const row of data.items||[]){const article=node('article','');const h=node('h2','');h.append(link(row.file_id+' · '+row.title,row.download_href));article.append(h);if(scope==='metadata')metadataCard(article,row);else{article.append(node('p',shown(row.file_status),'meta'));article.append(node('p',shown(row.location)+' / '+shown(row.acquisition_state),'meta'));if(row.extraction_status==='text_partial_image_formula_unextracted')article.append(node('p','部分提取：公式图片未提取，须查看原件。','notice'));article.append(node('pre',shown(row.excerpt)));if(row.excerpt_truncated)article.append(node('p','展示的是部分摘录，请打开原文查看完整上下文。','meta'));}el('results').append(article);}if(data.status==='not_found')el('results').append(node('p',scope==='metadata'?'本次目录字段未命中；可缩短关键词、清除筛选或查看原分类。':'已提取文字中未命中；不覆盖未提取的页面、公式或附件。'));el('previous').disabled=offset===0;el('next').disabled=!data.has_more;}catch(e){if(token!==serial)return;el('status').textContent='';el('error').textContent=e.message;}}
-el('search').addEventListener('submit',e=>{e.preventDefault();offset=0;search();});el('previous').onclick=()=>{offset=Math.max(0,offset-limit);search();};el('next').onclick=()=>{offset+=limit;search();};el('scope').onchange=()=>{updateScope();offset=0;search();};el('clear').onclick=()=>{el('q').value='';el('scope').value='metadata';for(const id of ['topic','language','jurisdiction','kind'])el(id).value='';updateScope();offset=0;search();};el('example').onclick=()=>{el('clear').click();el('q').value='M10';search();};updateScope();load();
+async function search(){
+  const token=++serial;el('error').textContent='';el('status').textContent='正在查询…';
+  el('results').replaceChildren();el('previous').disabled=true;el('next').disabled=true;
+  const scope=el('scope').value;
+  if(scope!=='metadata'&&!el('q').value.trim()){el('status').textContent='请输入正文或候选文字检索关键词。';return;}
+  const filters=scope==='metadata'?['topic','language','jurisdiction','kind'].map(id=>el(id).value):[];
+  const signature=JSON.stringify([scope,el('q').value.trim(),filters]);
+  if(signature!==lastQuerySignature){offset=0;lastQuerySignature=signature;}
+  const p=new URLSearchParams({q:el('q').value,limit,offset});
+  if(scope==='metadata')for(const id of ['topic','language','jurisdiction','kind'])p.set(id,el(id).value);
+  const route=scope==='candidate'?'candidates/search':scope==='fulltext'?'fulltext':'search';
+  try{
+    const r=await fetch('/api/library/'+route+'?'+p);
+    if(!r.ok)throw Error('查询失败：'+r.status+'；不是“没有相关资料”。');
+    const data=await r.json();if(token!==serial)return;
+    const statuses=['success','not_found'];
+    if(!statuses.includes(data.status)){el('status').textContent=shown(data.note);el('error').textContent='本视图未能完成有效检索（'+shown(data.status)+'），不可视作未检出。';return;}
+    el('status').textContent='命中 '+data.total_hits+' 条；当前显示 '+(data.items||[]).length+' 条。 '+(data.note||data.scope_note||'');
+    if(data.coverage){const c=data.coverage;
+      el('status').textContent+=scope==='candidate'?' 本包 '+c.documents+' 个登记文件 / '+c.candidate_units+' 个候选单位；候选存在位置 '+c.extracted_locations+'/'+c.requested_locations+'（不是全文识别完成率）。':' PDF文字覆盖 '+c.pdf_pages_with_text+'/'+c.pdf_pages+' 页；网页快照 '+c.web_snapshots+' 份；其他格式未提取 '+c.unsupported_formats+' 份。';
+    }
+    for(const row of data.items||[]){
+      const article=node('article','');const h=node('h2','');h.append(link(row.file_id+' · '+row.title,row.download_href));article.append(h);
+      if(scope==='metadata')metadataCard(article,row);
+      else if(scope==='candidate')candidateCard(article,row);
+      else{
+        article.append(node('p',shown(row.file_status),'meta'));article.append(node('p',shown(row.location)+' / '+shown(row.acquisition_state),'meta'));
+        if(row.extraction_status==='text_partial_image_formula_unextracted')article.append(node('p','部分提取：公式图片未提取，须查看原件。','notice'));
+        article.append(node('pre',shown(row.excerpt)));
+        if(row.excerpt_truncated)article.append(node('p','展示的是部分摘录，请打开原文查看完整上下文。','meta'));
+      }
+      el('results').append(article);
+    }
+    if(data.status==='not_found')el('results').append(node('p',scope==='metadata'?'本次目录字段未命中；可缩短关键词、清除筛选或查看原分类。':scope==='candidate'?'本次候选包精确查询未命中；没有检索同义词、全库或未提取文字。':'已提取文字中未命中；不覆盖未提取的页面、公式或附件。'));
+    el('previous').disabled=offset===0;el('next').disabled=!data.has_more;
+  }catch(e){if(token!==serial)return;el('status').textContent='';el('error').textContent=e.message;}
+}
+el('search').addEventListener('submit',e=>{e.preventDefault();offset=0;search();});el('previous').onclick=()=>{offset=Math.max(0,offset-limit);search();};el('next').onclick=()=>{offset+=limit;search();};el('scope').onchange=()=>{updateScope();offset=0;search();};el('clear').onclick=()=>{el('q').value='';el('scope').value='metadata';for(const id of ['topic','language','jurisdiction','kind'])el(id).value='';updateScope();offset=0;search();};el('example').onclick=()=>{el('clear').click();el('q').value='M10';search();};updateScope();load();loadCandidates();
 </script>
 </body></html>
