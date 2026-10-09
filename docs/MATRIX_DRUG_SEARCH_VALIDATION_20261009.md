@@ -36,4 +36,12 @@ NCBI当次基础名式Count1,232，旧BE式0；表明BE零不能推出该药无�
 
 远端提交、PR与实际CI日志在完成后记录；未运行的检查不能预填为成功。
 
+## 最终远端核定
+
+独立[Draft PR18](https://github.com/pharmaxi/matrix/pull/18)。业务首次原生commit/push为`f96f8465513e510e8dbc258d959590c4c61684a1`；夹具修正本地提交`3055e7e9251fa17e5658328a3eea332cb709cfda`推送停滞后保留引用，以已授权GitHub接口归档`d83916297605283c75e110490fd9757a4db9c42a`，两者同文件树`b3191916bc9ffb61c8a73ff72d1377f1b4bccb50`。没有强推或覆盖他人变动。
+
+已直接读取最终PR run37950607483的真实job日志：Linux113888083794原工具77 OK/后端651通过排除3；Windows113888084250后端651通过排除3；前端113888084200为18文件172通过、lint0错14警告、TypeScript及生产构建成功。push run37950600297相应三job也completed/success；focused37950607464 success。同套件重复或跨平台不累计为医学完成率。
+
+本段及后续连续记忆仅文档归档，不改已验证业务/夹具。最新PR仍open/draft，未合并/部署，原本地便携ZIP SHA256实际仍`1457938207fb284856a978faff81376a541a00d06f4a83ce6d12dad409bee2c0`。
+
 首轮远端push run37949377947的前端成功；后端翻译模拟用例未显式开启`ENABLE_TRANSLATION`，而新CI明确关闭真实翻译，Windows出现1失败/650通过。保留原失败记录，修夹具同时显式开启两个功能开关（使用注入fake translator），没有删除或放宽“原文保留且中译应用”的断言。修后须重新核Windows/Linux日志，不以本机默认配置通过代替CI。
