@@ -224,6 +224,8 @@ def prepare_source_query(query_fn, dosage_form: str = "", specification: str = "
     A source's broad ingredient search must never be presented as confirmation
     that its records match the requested dosage form or strength.
     """
+    import asyncio
+    from copy import deepcopy
     from drug_identity import route_source_query
 
     # Resolve configured display/module/result names through the existing source
@@ -261,20 +263,123 @@ def prepare_source_query(query_fn, dosage_form: str = "", specification: str = "
             "unsupported_filters": [key for key in requested if key not in supported] +
                                    (["dosage_form_from_name"] if context.get("dosage_form_from_name") else []),
             "product_match_verified": False,
-            "caller_alias_forwarded": bool(kwargs.get("drug_name_cn")) and context["route_status"] != "identity_conflict",
+            "caller_alias_forwarded": False,
+            "primary_routed_query": context["routed_query"],
+            "query_attempts": [],
         })
         return context
 
     async def query(drug_name: str, **kwargs):
         context = context_for(drug_name, **kwargs)
+        query.last_context = context
         if context["route_status"] == "identity_conflict":
             return {"status": "error", "error_type": "identity_conflict", "note": context["note"],
                     "drug_name": drug_name, "query_context": context}
-        result = await query_fn(context["routed_query"], **kwargs, **supported)
+        candidates = context.get("additional_query_candidates", [])
+        terms = [{"query": context["routed_query"], "query_scope": context["query_scope"]}, *candidates]
+        primary_result = None
+        primary_exception = None
+        result = None
+        selected_candidate = None
+        for index, term in enumerate(terms):
+            call_kwargs = {**kwargs, **supported}
+            caller_alias = call_kwargs.pop("drug_name_cn", "")
+            alias_parameter = parameters.get("drug_name_cn")
+            alias_supported = alias_parameter is not None and alias_parameter.kind in (
+                inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY,
+            )
+            if alias_supported and context["source_language"] == "zh":
+                # Existing CN adapters may otherwise silently translate their
+                # input. Make every attempt use the term recorded below.
+                call_kwargs["drug_name_cn"] = term["query"]
+            elif alias_supported and caller_alias and context.get("name_relation_verified"):
+                call_kwargs["drug_name_cn"] = caller_alias
+            context["caller_alias_forwarded"] = bool(caller_alias) and call_kwargs.get("drug_name_cn") == caller_alias
+            attempt = {
+                "attempt": index + 1, "query": term["query"],
+                "query_stage": "adapter_input", "query_scope": term["query_scope"],
+                "candidate": index > 0, "source_id": source_id,
+                "adapter_kwargs": deepcopy(call_kwargs), "status": "in_progress",
+            }
+            if index:
+                attempt["candidate_basis"] = deepcopy(term["basis"])
+            context["query_attempts"].append(attempt)
+            try:
+                current = await query_fn(term["query"], **call_kwargs)
+            except asyncio.CancelledError:
+                attempt.update(status="error", error_type="cancelled", error="查询在此实际尝试中被取消或达到外层时限")
+                raise
+            except Exception as exc:
+                attempt.update(status="error", error_type=type(exc).__name__, error=str(exc))
+                current = {"status": "error", "error_type": type(exc).__name__, "error": str(exc)}
+                if index == 0:
+                    primary_exception = exc
+                attempt["source_result"] = deepcopy(current)
+            else:
+                if isinstance(current, dict):
+                    attempt["status"] = current.get("status", "unrecognized_status")
+                    attempt["source_reported_drug_name"] = current.get("drug_name")
+                    if "query_context" in current:
+                        attempt["source_query_context"] = deepcopy(current["query_context"])
+                    if "source_query_context" in current:
+                        attempt["source_native_query_context"] = deepcopy(current["source_query_context"])
+                    if current.get("status") not in ("success", "partial"):
+                        # Failure and no-hit notes stay exactly as the provider
+                        # returned them, including all source-specific details.
+                        attempt["source_result"] = deepcopy(current)
+                else:
+                    attempt.update(status="error", error_type="non_object_result")
+                    attempt["source_result"] = deepcopy(current)
+            if index == 0:
+                primary_result = current
+            if isinstance(current, dict) and current.get("status") in ("success", "partial"):
+                result = current
+                if index:
+                    selected_candidate = term
+                attempt["selected"] = True
+                break
+            # Only explicit no-hit/failure responses or a raised exception can
+            # trigger a supplemental lookup. Unrecognized statuses never widen.
+            if isinstance(current, dict) and current.get("status") not in ("not_found", "error"):
+                break
+
+        if result is None:
+            if primary_exception is not None:
+                # Retain the established caller exception handling and retry
+                # policy when no supplemental term supplied usable material.
+                raise primary_exception
+            result = primary_result
+            incomplete_attempts = [attempt for attempt in context["query_attempts"][1:]
+                                   if attempt["status"] != "not_found"]
+            if isinstance(primary_result, dict) and primary_result.get("status") == "not_found" and incomplete_attempts:
+                # A literal no-hit cannot hide an error in a supplemental query.
+                # Consumers must see incompleteness without walking the audit.
+                result = dict(primary_result)
+                result.update(
+                    status="error", error_type="supplemental_query_incomplete",
+                    error="名称候选补查失败或返回未识别状态；本次来源检索未完成，不能判定全部查询无结果。",
+                    primary_query_result=deepcopy(primary_result),
+                    note=(str(primary_result.get("note", "")) + " 名称候选补查失败或未完成；原始查询无结果不等于全部检索无结果。").strip(),
+                )
+                context["retrieval_status"] = "incomplete_supplemental_queries"
         if isinstance(result, dict):
             result = dict(result)
             if "query_context" in result:
                 result["source_query_context"] = result["query_context"]
+            if selected_candidate is not None:
+                context.update(
+                    routed_query=selected_candidate["query"],
+                    query_language=selected_candidate["query_language"],
+                    route_status="unverified_name_candidate", query_scope="unverified_alias_search",
+                    name_relation_verified=False, selected_query_candidate=deepcopy(selected_candidate),
+                    candidate_source_status=result["status"],
+                    note="仅补查完整名称精确词表/显式别名取得资料；名称关系、实际产品、盐型、剂型和规格仍待核，未确认原请求精准匹配。",
+                )
+                result["primary_query_result"] = deepcopy(primary_result)
+                result["status"] = "partial"
+                result["candidate_identity_status"] = "pending_verification"
+                result["drug_name"] = drug_name
+                result["note"] = (str(result.get("note", "")) + " " + context["note"]).strip()
             result["query_context"] = context
         return result
 
@@ -384,7 +489,7 @@ async def safe_query(source_name: str, query_fn, drug_name: str, diagnostic_mode
                 "suggestion": "检查网络连接或稍后重试",
                 "source": source_name,
                 "elapsed_seconds": round(elapsed, 2),
-                "query_context": query_context,
+                "query_context": getattr(query_fn, "last_context", query_context),
             }
 
         except Exception as e:
@@ -417,7 +522,7 @@ async def safe_query(source_name: str, query_fn, drug_name: str, diagnostic_mode
                 "suggestion": suggestion,
                 "source": source_name,
                 "elapsed_seconds": round(elapsed, 2),
-                "query_context": query_context,
+                "query_context": getattr(query_fn, "last_context", query_context),
             }
 
 

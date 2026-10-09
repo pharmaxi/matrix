@@ -17,6 +17,7 @@ export interface ExtendedDrugResult {
 
 export class DrugSearchService {
   private abortController: AbortController | null = null;
+  private searchVersion = 0;
   private apiBase: string;
 
   constructor(apiBase: string) {
@@ -24,12 +25,12 @@ export class DrugSearchService {
   }
 
   async searchAPI(query: string): Promise<ExtendedDrugResult[]> {
+    const controller = new AbortController();
     try {
       if (this.abortController) {
         this.abortController.abort();
       }
 
-      const controller = new AbortController();
       this.abortController = controller;
 
       const response = await fetch(
@@ -47,9 +48,10 @@ export class DrugSearchService {
       }
 
       const data = await response.json();
+      if (controller.signal.aborted) return [];
 
-      return (data.results || []).map((item: any) => ({
-        id: item.id || `api_${item.inn}`,
+      return (data.results || []).map((item: any, index: number) => ({
+        id: item.id || `api_${item.nameEn || item.nameZh || item.inn || query}_${index}`,
         nameZh: item.nameZh || '',
         nameEn: item.nameEn || '',
         inn: item.inn || item.nameEn,
@@ -58,7 +60,7 @@ export class DrugSearchService {
         aliasesZh: item.aliasesZh || [],
         aliasesEn: item.aliasesEn || [],
         source: item.source || 'inn',
-        confidence: item.confidence || 0.8
+        confidence: item.confidence ?? 0.8
       }));
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
@@ -66,6 +68,8 @@ export class DrugSearchService {
       }
       console.warn('[DrugSearch] API search failed:', error);
       return [];
+    } finally {
+      if (this.abortController === controller) this.abortController = null;
     }
   }
 
@@ -89,17 +93,25 @@ export class DrugSearchService {
   ): ExtendedDrugResult[] {
     const merged: ExtendedDrugResult[] = [];
     const seenIds = new Set<string>();
+    // INN is an ingredient hint. It cannot identify salts, formulations, brands
+    // or Chinese-only candidates; keep their complete displayed names distinct.
+    const identityKey = (drug: ExtendedDrugResult) => {
+      const normalize = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+      const names = [normalize(drug.nameEn), normalize(drug.nameZh)];
+      return names.some(Boolean) ? JSON.stringify(names) : `id:${drug.id}`;
+    };
 
     localResults.forEach(drug => {
       const converted = this.convertToLocalFormat(drug);
-      if (!seenIds.has(converted.nameEn.toLowerCase())) {
-        seenIds.add(converted.nameEn.toLowerCase());
+      const key = identityKey(converted);
+      if (!seenIds.has(key)) {
+        seenIds.add(key);
         merged.push(converted);
       }
     });
 
     apiResults.forEach(result => {
-      const key = (result.inn || result.nameEn).toLowerCase();
+      const key = identityKey(result);
       if (!seenIds.has(key)) {
         seenIds.add(key);
         merged.push(result);
@@ -119,8 +131,10 @@ export class DrugSearchService {
     results: ExtendedDrugResult[];
     sources: string[];
   }> {
+    const version = ++this.searchVersion;
     const localResults = searchDrugs(query, 8);
     const apiResults = await this.searchAPI(query);
+    if (version !== this.searchVersion) return { results: [], sources: [] };
     const sources = [...new Set(apiResults.map(r => r.source))];
     const merged = this.mergeAndDeduplicateResults(localResults, apiResults);
 
@@ -131,6 +145,7 @@ export class DrugSearchService {
   }
 
   cancel() {
+    this.searchVersion += 1;
     if (this.abortController) {
       this.abortController.abort();
       this.abortController = null;

@@ -28,6 +28,7 @@ async def test_disabled_retains_full_english_and_marks_unverified():
 @pytest.mark.asyncio
 async def test_translation_is_applied_to_report_and_original_retained(monkeypatch):
     monkeypatch.setattr(llm.config, "ENABLE_LLM", True)
+    monkeypatch.setattr(llm.config, "ENABLE_TRANSLATION", True)
     monkeypatch.setattr(llm, "_provider_has_key", lambda: True)
     async def translate(request):
         return {"segments": [{"id": s["id"], "translation": "给药剂量为10 mg。"} for s in request["segments"]]}

@@ -486,6 +486,25 @@ async def _get_ema_db() -> dict:
 # 药品记录匹配
 # ════════════════════════════════════════════════════════════════════
 
+async def search_medicine(drug_name: str, limit: int = 5) -> list[dict]:
+    """Official metadata suggestions; no SmPC download or model invocation."""
+    if not drug_name.strip() or limit < 1:
+        return []
+    database = await _get_ema_db()
+    records = database.get("data", [])
+    if not isinstance(records, list):
+        raise ValueError("EMA medicine metadata is not a list")
+    results = []
+    for record in _match_records(records, drug_name)[:limit]:
+        name = record.get("active_substance") or record.get("inn") or record.get("name_of_medicine")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        results.append({"name": name, "name_cn": "", "id": record.get("ema_product_number", ""),
+            "brand_name": record.get("name_of_medicine", ""), "source_url": EMA_MEDICINES_JSON_URL,
+            "identity_match_status": "candidate", "identity_match": record.get("identity_match", {})})
+    return results
+
+
 def _normalize_name(name: str) -> str:
     """Case/spacing only: retain complete multiword and stereochemical names."""
     return " ".join(unicodedata.normalize("NFKC", name).casefold().split())

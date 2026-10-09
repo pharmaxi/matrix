@@ -48,10 +48,10 @@ def test_pubmed_malformed_xml_is_not_empty_evidence():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("total, ids, expected", [(27, ["1", "2"], "success"), (0, [], "not_found"), (27, [], "error")])
+@pytest.mark.parametrize("total, ids, expected", [(27, ["1", "2"], "partial"), (0, [], "not_found"), (27, [], "error")])
 async def test_pubmed_reports_search_coverage_and_does_not_hide_missing_hits(monkeypatch, total, ids, expected):
     client = Mock(get=AsyncMock(return_value=httpx.Response(
-        200, json={"esearchresult": {"count": str(total), "idlist": ids}},
+        200, json={"esearchresult": {"count": str(total), "idlist": ids, "querytranslation": '"metformin"[Title/Abstract]'}},
         request=httpx.Request("GET", pubmed.PUBMED_SEARCH_URL),
     )))
     monkeypatch.setattr(pubmed, "HTTP_POOL_AVAILABLE", True)
@@ -60,7 +60,7 @@ async def test_pubmed_reports_search_coverage_and_does_not_hide_missing_hits(mon
     result = await pubmed.PubMedSource()._do_query("metformin", max_results=2)
     assert result["status"] == expected
     coverage = result["coverage"]
-    assert coverage["query"] == "metformin bioequivalence[Title/Abstract]"
+    assert coverage["query"] == pubmed.get_toolkit().make_plan("metformin", [])["pubmed_base_query"]
     assert coverage["total_hits"] == total
     assert coverage["retmax"] == 2
     assert coverage["retrieved"] == len(ids)
@@ -70,7 +70,7 @@ async def test_pubmed_reports_search_coverage_and_does_not_hide_missing_hits(mon
 
 @pytest.mark.asyncio
 async def test_pubmed_missing_fetch_records_are_disclosed(monkeypatch):
-    response = httpx.Response(200, json={"esearchresult": {"count": "2", "idlist": ["1", "2"]}},
+    response = httpx.Response(200, json={"esearchresult": {"count": "2", "idlist": ["1", "2"], "querytranslation": '"metformin"[Title/Abstract]'}},
                               request=httpx.Request("GET", pubmed.PUBMED_SEARCH_URL))
     monkeypatch.setattr(pubmed, "HTTP_POOL_AVAILABLE", True)
     monkeypatch.setattr(pubmed, "get_http_client", AsyncMock(return_value=Mock(get=AsyncMock(return_value=response))))

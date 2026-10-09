@@ -6,6 +6,7 @@ import { extractDosageFormFromInput, DosageFormMatchResult } from '../services/d
 import { useDebouncedCallback } from '../hooks/useDebounce';
 import DrugSuggestionsDropdown from './DrugSuggestionsDropdown';
 import { API_BASE } from '../lib/api';
+import { suggestionInputName } from '../lib/drugInput';
 
 interface DrugInputWithSuggestionsProps {
   value: string;
@@ -36,6 +37,27 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
 
   const inputRef = useRef<HTMLInputElement>(null);
   const searchServiceRef = useRef<DrugSearchService>(new DrugSearchService(API_BASE));
+  const requestVersionRef = useRef(0);
+  const currentInputRef = useRef(value);
+  const composingRef = useRef(false);
+
+  const invalidateSuggestions = useCallback(() => {
+    requestVersionRef.current += 1;
+    searchServiceRef.current.cancel();
+    setSuggestions([]);
+    setSearchSources([]);
+    setShowSuggestions(false);
+    setSelectedIndex(-1);
+    setIsLoading(false);
+    return requestVersionRef.current;
+  }, []);
+
+  useEffect(() => {
+    if (currentInputRef.current !== value) {
+      currentInputRef.current = value;
+      invalidateSuggestions();
+    }
+  }, [value, invalidateSuggestions]);
 
   const updatePosition = useCallback(() => {
     if (inputRef.current) {
@@ -62,7 +84,9 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
     }
   }, [showSuggestions, updatePosition]);
 
-  const performSearch = useCallback(async (query: string) => {
+  const performSearch = useCallback(async (query: string, version: number) => {
+    const isCurrent = () => version === requestVersionRef.current && !composingRef.current;
+    if (!isCurrent()) return;
     if (!query.trim()) {
       setSuggestions([]);
       setShowSuggestions(false);
@@ -81,30 +105,40 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
     setIsLoading(true);
     try {
       const { results, sources } = await searchServiceRef.current.search(searchQuery);
+      if (!isCurrent()) return;
       setSuggestions(results);
       setSearchSources(sources);
       setShowSuggestions(results.length > 0);
     } catch (error) {
+      if (!isCurrent()) return;
       console.error('[DrugSearch] Search error:', error);
       setSuggestions([]);
       setShowSuggestions(false);
     } finally {
-      setIsLoading(false);
-      setSelectedIndex(-1);
+      if (isCurrent()) {
+        setIsLoading(false);
+        setSelectedIndex(-1);
+      }
     }
   }, []);
 
   const debouncedSearch = useDebouncedCallback(performSearch, 200);
 
   useEffect(() => {
+    const service = searchServiceRef.current;
     return () => {
-      searchServiceRef.current.cancel();
+      requestVersionRef.current += 1;
+      service.cancel();
     };
   }, []);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
+    currentInputRef.current = newValue;
+    const version = invalidateSuggestions();
     onChange(newValue, null);
+
+    if (composingRef.current || (e.nativeEvent as InputEvent).isComposing) return;
 
     if (onDosageFormDetected) {
       const dosageMatch = extractDosageFormFromInput(newValue);
@@ -113,24 +147,30 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
       }
     }
 
-    debouncedSearch(newValue);
+    debouncedSearch(newValue, version);
   };
 
   const handleSuggestionClick = (drug: ExtendedDrugResult) => {
-    const displayText = `${drug.nameZh} (${drug.nameEn})`;
+    const displayText = suggestionInputName(currentInputRef.current, drug);
+    currentInputRef.current = displayText;
+    invalidateSuggestions();
     onChange(displayText, drug);
-    setSuggestions([]);
-    setShowSuggestions(false);
-    setSelectedIndex(-1);
     onDrugSelect?.(drug);
   };
 
   const handleCloseSuggestions = useCallback(() => {
-    setShowSuggestions(false);
-    setSelectedIndex(-1);
-  }, []);
+    invalidateSuggestions();
+  }, [invalidateSuggestions]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (composingRef.current || e.nativeEvent.isComposing || e.keyCode === 229) {
+      e.stopPropagation();
+      return;
+    }
+    if (e.key === 'Escape') {
+      handleCloseSuggestions();
+      return;
+    }
     if (!showSuggestions || suggestions.length === 0) {
       return;
     }
@@ -149,13 +189,10 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
         );
         break;
       case 'Enter':
-        e.preventDefault();
         if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
+          e.preventDefault();
           handleSuggestionClick(suggestions[selectedIndex]);
         }
-        break;
-      case 'Escape':
-        handleCloseSuggestions();
         break;
     }
   };
@@ -163,7 +200,7 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
   const handleFocus = () => {
     setIsFocused(true);
     if (value.trim()) {
-      debouncedSearch(value);
+      debouncedSearch(value, requestVersionRef.current);
     }
   };
 
@@ -182,6 +219,20 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
           onKeyDown={handleKeyDown}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          onCompositionStart={() => {
+            composingRef.current = true;
+            invalidateSuggestions();
+          }}
+          onCompositionEnd={(e) => {
+            composingRef.current = false;
+            const newValue = e.currentTarget.value;
+            currentInputRef.current = newValue;
+            const version = invalidateSuggestions();
+            onChange(newValue, null);
+            const dosageMatch = extractDosageFormFromInput(newValue);
+            if (dosageMatch) onDosageFormDetected?.(dosageMatch);
+            debouncedSearch(newValue, version);
+          }}
           placeholder={placeholder}
           disabled={disabled}
           className="w-full px-4 py-3 pr-10 text-lg border border-gray-300 rounded-lg 

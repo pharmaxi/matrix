@@ -224,6 +224,26 @@ async def fetch_fda_label_by_brand_async(brand_name: str, limit: int = 3) -> dic
     return raw
 
 
+async def search_drug_by_name(drug_name: str, limit: int = 5) -> list[dict]:
+    """Bounded label identity metadata for suggestions, without PK or LLM work."""
+    if not drug_name.strip() or limit < 1:
+        return []
+    raw = await fetch_fda_label_async(drug_name, limit=min(limit, 10))
+    context = raw.get("_matrix_native_query_context", {})
+    results, seen = [], set()
+    for label in raw.get("results", []):
+        fields = label.get("openfda") or {}
+        for name in fields.get("generic_name") or fields.get("brand_name") or []:
+            if not isinstance(name, str) or not name.strip() or name.casefold() in seen:
+                continue
+            seen.add(name.casefold())
+            results.append({"name": name, "name_cn": "",
+                "application_number": (fields.get("application_number") or [""])[0],
+                "source_url": context.get("final_url", context.get("endpoint", "")),
+                "native_query_context": context, "identity_match_status": "candidate"})
+    return results[:limit]
+
+
 def _parse_single_label(label: dict, drug_name: str = "") -> dict:
     openfda = label.get("openfda") or {}
 

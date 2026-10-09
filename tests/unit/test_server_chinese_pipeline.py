@@ -26,6 +26,45 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+CANDIDATE_MEMBERS = {
+    "raw_data.json", "parsed_data.json", "translation_audit.json", "runtime_candidate_ledger.json",
+    "runtime_candidate_bilingual.md", "runtime_candidate_manifest.json",
+}
+
+
+async def candidate_reports(drug_name, raw, parsed, reports):
+    """Use the real S6 audit/ledger contract; only provider/report text is fake."""
+    from runtime_candidate_ledger import build_runtime_candidate_ledger
+    from translation_quality import translate_payloads
+    _, _, audit = await translate_payloads({k: v for k, v in raw.items() if k != "reference_library"}, parsed)
+    candidate_raw = dict(raw)
+    candidate_raw["reference_library"] = raw.get("reference_library")
+    reports.update(translation_audit=audit, reference_library=candidate_raw["reference_library"],
+                   runtime_candidate_ledger=build_runtime_candidate_ledger(drug_name, candidate_raw, parsed, audit))
+    return reports
+
+
+def assert_candidate_package(path, raw, parsed, reports, report_member, report_bytes):
+    """Read every fixed member and verify this run's report and evidence bytes."""
+    with zipfile.ZipFile(path) as archive:
+        assert set(archive.namelist()) == CANDIDATE_MEMBERS | {report_member}
+        assert archive.read(report_member) == report_bytes
+        expected_raw = dict(raw)
+        expected_raw["reference_library"] = reports.get("reference_library")
+        assert json.loads(archive.read("raw_data.json")) == expected_raw
+        assert json.loads(archive.read("parsed_data.json")) == parsed
+        assert json.loads(archive.read("translation_audit.json")) == reports["translation_audit"]
+        ledger = json.loads(archive.read("runtime_candidate_ledger.json"))
+        assert ledger == reports["runtime_candidate_ledger"]
+        assert ledger["coverage"]["clinical_claims_created"] == 0
+        assert ledger["medical_approval"] is False and ledger["human_approved"] is False
+        assert all(unit["status"] == "candidate" and unit["human_approved"] is False for unit in ledger["units"])
+        manifest = json.loads(archive.read("runtime_candidate_manifest.json"))
+        assert manifest["generated_report_included"] is True
+        assert manifest["medical_approval"] is False and manifest["human_approved"] is False
+        assert {item["path"] for item in manifest["members"]} == set(archive.namelist()) - {"runtime_candidate_manifest.json"}
+        for member in manifest["members"]:
+            assert member["sha256"] == hashlib.sha256(archive.read(member["path"])).hexdigest()
 
 
 def load_actual_functions(filename, names, namespace, constants=()):
@@ -123,7 +162,7 @@ def web_pipeline(monkeypatch, tmp_path):
     tasks = FakeTaskStore()
     configs = {"fda": {"name": "FDA (openFDA)", "result_key": "fda",
                        "enabled": True, "source_module": "sources.fda_drugs"}}
-    config = SimpleNamespace(DATASOURCES_CONFIG=configs, ENABLE_LLM=False,
+    config = SimpleNamespace(DATASOURCES_CONFIG=configs, ENABLE_LLM=False, OUTPUT_DIR=tmp_path,
                              get_enabled_datasources=lambda: list(configs.values()),
                              get_datasource_query_fn=Mock(return_value=AsyncMock()))
     parsed = {"fda_label": {"translated_test_marker": "解析数据已定义"}}
@@ -133,7 +172,10 @@ def web_pipeline(monkeypatch, tmp_path):
     long_report = "# 完整中文调研\n\n" + "完整译文与追溯信息。" * 6000 + "\nEND-完整尾段"
     reports = {"template_report": long_report, "llm_report": None, "llm_status": "disabled",
                "translation_audit": {"status": "unverified", "source": "current task"}}
-    dual = AsyncMock(return_value=reports)
+    async def prepare_reports(drug_name, raw, current_parsed, **kwargs):
+        return await candidate_reports(drug_name, raw, current_parsed, reports)
+
+    dual = AsyncMock(side_effect=prepare_reports)
     docx_path = tmp_path / "report.docx"
     docx_path.write_bytes(b"offline export fixture")
     exporter = Mock(return_value={"template_docx": docx_path, "llm_docx": None})
@@ -182,6 +224,15 @@ def test_main_web_uses_current_parsed_data_and_shared_chinese_pipeline_without_t
     query_kwargs = fx.ns["safe_server_query"].await_args.kwargs
     assert query_kwargs == {"dosage_form": "tablet", "specification": "10 mg"}
     assert fx.tasks["task-1"]["result"]["report_text"] == fx.long_report
+    assert result["runtime_candidate_ledger"] == fx.reports["runtime_candidate_ledger"]
+    ledger = result["runtime_candidate_ledger"]
+    assert ledger["coverage"]["clinical_claims_created"] == 0
+    assert ledger["human_approved"] is False and ledger["medical_approval"] is False
+    assert any(unit["original_text"] == result["data"]["fda"]["body"] for unit in ledger["units"])
+    binding = result["runtime_report_binding"]
+    assert binding["path"] == str(Path(result["report_path"]).resolve())
+    assert binding["member"] == "report.docx"
+    assert binding["sha256"] == hashlib.sha256(Path(result["report_path"]).read_bytes()).hexdigest()
 
 
 def test_web_export_failure_marks_error_and_cannot_report_done(web_pipeline):
@@ -231,15 +282,16 @@ def report_route(monkeypatch, tmp_path):
         sources_ns, constants={"SOURCE_ALIASES"},
     )
     source_zip = Mock(wraps=sources_ns["_create_sources_zip"])
-    generated_dir = tmp_path / "generated"
-    generated_dir.mkdir()
+    generated_dir = tmp_path / "output" / "generated"
+    generated_dir.mkdir(parents=True)
     docx_path = generated_dir / "report.docx"
     docx_path.write_bytes(b"offline docx content")
     zip_path = generated_dir / "sources.zip"
     sources_ns["_create_sources_zip"]("drug", raw, zip_path)
     generated = SimpleNamespace(output_dir=generated_dir, docx_path=docx_path, zip_path=zip_path, pdf_path=None)
     exporter = Mock(return_value=generated)
-    dual = AsyncMock(return_value={"template_report": markdown, "llm_report": None})
+    reports = asyncio.run(candidate_reports("drug", raw, parsed, {"template_report": markdown, "llm_report": None}))
+    dual = AsyncMock(return_value=reports)
     query = AsyncMock(return_value=raw)
     parse = Mock(return_value=parsed)
     monkeypatch.setitem(sys.modules, "main", SimpleNamespace(run_query_pipeline=query, parse_and_summarize=parse))
@@ -247,7 +299,8 @@ def report_route(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "report_generator", SimpleNamespace(generate_report=exporter, _create_sources_zip=source_zip))
     ns = {
         "Path": Path, "os": os, "json": json, "secrets": secrets, "datetime": datetime,
-        "time": time, "BASE_DIR": tmp_path, "logger": logging.getLogger(__name__),
+        "time": time, "BASE_DIR": tmp_path, "REPORTS_DIR": tmp_path / "tmp" / "reports",
+        "MAX_FILE_SIZE_BYTES": 50 * 1024 * 1024, "logger": logging.getLogger(__name__),
         "_get_task": lambda _: task, "_update_task": update_task,
         "_generate_download_url": Mock(return_value=("offline://download", "signature", 123)),
         "_add_audit_log": Mock(), "AuditEntry": SimpleNamespace,
@@ -255,7 +308,7 @@ def report_route(monkeypatch, tmp_path):
     load_actual_functions("routes/reports.py", {"_run_report_generation"}, ns)
     return SimpleNamespace(ns=ns, task=task, updates=updates, raw=raw, parsed=parsed,
                            markdown=markdown, dual=dual, parse=parse, query=query,
-                           exporter=exporter, source_zip=source_zip, generated=generated)
+                           exporter=exporter, source_zip=source_zip, generated=generated, reports=reports)
 
 
 def test_markdown_route_exports_chinese_content_and_complete_evidence_snapshots(report_route):
@@ -275,6 +328,8 @@ def test_markdown_route_exports_chinese_content_and_complete_evidence_snapshots(
     fx.dual.assert_awaited_once_with("drug", fx.raw, fx.parsed, allow_llm=False)
     fx.source_zip.assert_called_once()
     fx.exporter.assert_not_called()
+    assert_candidate_package(fx.task.candidate_package_path, fx.raw, fx.parsed, fx.reports,
+                             "report.md", path.read_bytes())
 
 
 def test_zip_route_bundles_the_chinese_report_not_only_raw_sources(report_route):
@@ -283,12 +338,27 @@ def test_zip_route_bundles_the_chinese_report_not_only_raw_sources(report_route)
     fx.ns["_run_report_generation"]("zip-task")
     assert fx.task.status == "completed"
     with zipfile.ZipFile(fx.task.file_path) as archive:
-        assert set(archive.namelist()) == {"report.docx", "report.md", "sources.zip"}
+        # S6 appends the complete candidate handoff; all three original report
+        # members and their exact bytes remain required.
+        assert set(archive.namelist()) == {"report.docx", "report.md", "sources.zip"} | CANDIDATE_MEMBERS
         assert archive.read("report.md").decode("utf-8") == fx.markdown
         assert archive.read("report.docx") == fx.generated.docx_path.read_bytes()
         assert archive.read("sources.zip") == fx.generated.zip_path.read_bytes()
     assert fx.exporter.call_args.kwargs["markdown_content"] == fx.markdown
     assert fx.exporter.call_args.kwargs["parsed_data"] == fx.parsed
+    assert_candidate_package(fx.task.candidate_package_path, fx.raw, fx.parsed, fx.reports,
+                             "report.zip", Path(fx.task.file_path).read_bytes())
+
+
+def test_candidate_ledger_drift_cannot_mark_the_report_download_completed(report_route):
+    fx = report_route
+    fx.reports["runtime_candidate_ledger"]["units"][0]["original_text"] = "different task evidence"
+    fx.ns["_run_report_generation"]("candidate-drift")
+    assert fx.task.status == "failed"
+    assert fx.task.phase == "error"
+    assert fx.task.file_path is None
+    assert not any(update.get("status") == "completed" for update in fx.updates)
+    fx.ns["_generate_download_url"].assert_not_called()
 
 
 def test_pdf_export_failure_does_not_offer_a_docx_as_a_completed_pdf(report_route):

@@ -1,5 +1,7 @@
 # PharmaIntel - 仿制药情报平台
 
+> 2026-10-09 自由药名检索修复：有效的中文/英文原名可直接提交，下拉为可选建议；地区名称补检、普通PubMed基础式/九主题和每次实际失败均保留。见 [修复原因、真实观察与旧问题续核](docs/MATRIX_DRUG_SEARCH_AUDIT_20261009.md)。GitHub候选代码与2026.10.08便携发行文件分别管理。
+
 > Repository initialization snapshot. See [import status](docs/IMPORT_STATUS.md) for validation scope and known limitations.
 
 ## 临床参考资料库

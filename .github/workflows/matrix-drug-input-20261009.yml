@@ -1,0 +1,76 @@
+name: Matrix literal drug input and source contracts
+on:
+  push:
+    branches: ['agent/matrix-free-drug-search-20261009']
+  pull_request:
+    branches: ['agent/matrix-portable-windows-20261008']
+permissions:
+  contents: read
+jobs:
+  application:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      ENABLE_LLM: 'false'
+      ENABLE_TRANSLATION: 'false'
+      REPORT_HMAC_SECRET: 'synthetic-ci-not-production'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Isolated application dependencies
+        run: python -m pip install -r portable/requirements.in pytest pytest-asyncio pytest-httpx pytest-timeout
+      - name: Original report toolkit
+        # Negative symlink cases require privileges unavailable on the local
+        # Windows account; execute the full unchanged suite on Linux.
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Name, metadata, source, original application and report regressions
+        run: >-
+          python -m pytest tests/unit/test_custom_name_routing.py tests/unit/test_drug_identity_routing.py
+          tests/unit/test_drug_suggestion_sources.py tests/unit/test_cde_query_failure_contract.py
+          tests/unit/test_ordinary_pubmed_topics.py tests/unit/test_free_drug_name_application.py
+          tests/unit/test_http_pool_loop_ownership.py tests/unit/test_pmda_client_ownership.py
+          tests/unit/test_source_evidence_regressions.py tests/sources/test_pubmed.py
+          tests/unit/test_server_chinese_pipeline.py tests/unit/test_chinese_report_integration.py
+          tests/unit/test_ema_identity.py tests/unit/test_translation_quality.py
+          tests/unit/test_report_generator.py tests/unit/test_ordinary_word_quality.py
+          tests/unit/test_runtime_candidate_ledger.py tests/unit/test_runtime_candidate_application.py
+          tests/unit/test_reviewed_evidence_compiler.py tests/unit/test_evidence_report_bridge.py
+          tests/unit/test_portable_launcher.py tests/unit/test_portable_distribution.py
+          -q -m "not integration" -o addopts='' --timeout=60 --junitxml=drug-input-tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drug-input-${{ matrix.os }}
+          path: drug-input-tests.xml
+          retention-days: 14
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharmaintel-ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:run
+      - run: pnpm lint
+      - run: pnpm build:prod

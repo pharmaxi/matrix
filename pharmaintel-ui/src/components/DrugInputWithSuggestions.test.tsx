@@ -326,7 +326,7 @@ describe('DrugInputWithSuggestions', () => {
       fireEvent.click(screen.getByText('阿司匹林'))
     })
 
-    expect(mockOnChange).toHaveBeenCalledWith('阿司匹林 (Aspirin)', expect.objectContaining({
+    expect(mockOnChange).toHaveBeenCalledWith('阿司匹林', expect.objectContaining({
       id: 'drug_001',
       nameZh: '阿司匹林'
     }))
@@ -488,7 +488,7 @@ describe('DrugInputWithSuggestions', () => {
     })
 
     expect(mockOnChange).toHaveBeenCalledWith(
-      '阿司匹林 (Aspirin)',
+      '阿司匹林',
       expect.objectContaining({ nameZh: '阿司匹林' })
     )
   })
@@ -591,7 +591,8 @@ describe('DrugInputWithSuggestions', () => {
     vi.useRealTimers()
 
     await waitFor(() => {
-      expect(screen.getByText(/提示：支持中文、英文、拼音、品牌名搜索/)).toBeInTheDocument()
+      expect(screen.getByText(/建议仅供选择；可直接输入药名查询/)).toBeInTheDocument()
+      expect(screen.queryByText(/所有药品均经过INN标准化/)).not.toBeInTheDocument()
     }, { timeout: 3000 })
   })
 

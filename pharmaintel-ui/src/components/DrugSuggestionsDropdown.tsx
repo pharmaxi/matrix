@@ -162,7 +162,7 @@ const DrugSuggestionsDropdown: React.FC<DrugSuggestionsDropdownProps> = ({
       ))}
 
       <div className="px-4 py-2 text-xs text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-gray-900/50">
-        💡 提示：支持中文、英文、拼音、品牌名搜索 · 所有药品均经过INN标准化
+        💡 提示：支持中文、英文、拼音、品牌名搜索 · 建议仅供选择；可直接输入药名查询
       </div>
     </div>
   );
