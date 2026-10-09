@@ -224,6 +224,18 @@ async def query(drug_name: str, use_drugfuture: bool = True) -> DataSourceResult
     return await _source.query(drug_name, use_drugfuture=use_drugfuture)
 
 
+async def search_drug(drug_name: str, limit: int = 5) -> list[dict]:
+    """Bounded official-link suggestions; link labels are not confirmed drug IDs."""
+    if not drug_name.strip() or limit < 1:
+        return []
+    rows, url, error = await _try_pmda_search_urls(_get_pmda_search_urls(drug_name), drug_name)
+    if error and not rows:
+        raise RuntimeError("PMDA suggestion retrieval failed")
+    return [{"name": row["title"], "name_jp": row["title"], "name_cn": "",
+             "id": row.get("url", ""), "source_url": row.get("url") or url,
+             "identity_match_status": "candidate"} for row in rows[:limit]]
+
+
 # ─────────────────────────────────────────────────────────
 # PMDA IF PDF 解析辅助
 # ─────────────────────────────────────────────────────────

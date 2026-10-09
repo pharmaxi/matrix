@@ -12,6 +12,7 @@ Test coverage:
 import pytest
 from unittest.mock import MagicMock, patch, AsyncMock
 import httpx
+from sources import pubmed
 
 from sources.pubmed import (
     query,
@@ -19,6 +20,14 @@ from sources.pubmed import (
     _fetch_article_details,
     _parse_pubmed_xml,
 )
+
+
+@pytest.fixture(autouse=True)
+def offline_pubmed(monkeypatch):
+    monkeypatch.setattr(pubmed, "HTTP_POOL_AVAILABLE", True)
+    monkeypatch.setattr(pubmed, "get_http_client", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(pubmed.get_toolkit(), "rate_limit_ncbi", lambda: None)
+    monkeypatch.setattr("sources.force_persist.force_persist", MagicMock())
 
 
 class TestLiteratureSearch:
@@ -31,6 +40,7 @@ class TestLiteratureSearch:
                 "count": "10",
                 "retmax": 10,
                 "idlist": ["12345678", "23456789", "34567890"],
+                "querytranslation": '"atorvastatin"[Title/Abstract]',
             }
         }
     
@@ -88,15 +98,17 @@ class TestLiteratureSearch:
     @pytest.mark.asyncio
     async def test_search_success(self, mock_search_response, mock_fetch_response):
         with patch("sources.pubmed.retry_http_request", new_callable=AsyncMock) as mock_retry:
-            mock_retry.side_effect = [mock_search_response, mock_fetch_response]
+            mock_retry.side_effect = [mock_search_response] * 10 + [mock_fetch_response]
             
             result = await query("atorvastatin")
             
-            assert result["status"] == "success"
+            assert result["status"] == "partial"
             assert result["drug_name"] == "atorvastatin"
             assert result["source"] == "PubMed"
             assert "articles" in result
             assert result["count"] >= 1
+            assert result["coverage"]["queries_executed"] == 10
+            assert result["coverage"]["missing_pmids"] == ["34567890"]
             
     @pytest.mark.asyncio
     async def test_search_no_results(self):
@@ -105,6 +117,7 @@ class TestLiteratureSearch:
                 "esearchresult": {
                     "count": "0",
                     "idlist": [],
+                    "querytranslation": '"nonexistent_drug_xyz"[Title/Abstract]',
                 }
             }
             
@@ -225,6 +238,8 @@ class TestPaginationHandling:
             result = await query("test_drug", max_results=5)
             
             assert mock_retry.called
+            assert result["coverage"]["retmax"] == 5
+            assert all(entry["retmax"] == 5 for entry in result["coverage"]["queries"].values())
             
     @pytest.mark.asyncio
     async def test_positive_total_without_returned_ids_is_error(self):

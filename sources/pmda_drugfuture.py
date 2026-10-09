@@ -17,6 +17,7 @@ import json
 import httpx
 import asyncio
 import time
+import threading
 from typing import Optional, Dict, Any, List
 from pathlib import Path
 from datetime import datetime
@@ -24,7 +25,7 @@ from datetime import datetime
 from .workflow_engine import WorkflowStep, track_workflow_step, WorkflowMetrics, BaseWorkflowEngine
 from sources_data.storage_manager import IndexManager
 
-# 导入HTTP连接池（用于连接复用，提升40%+网络性能）
+# 导入HTTP连接池（同一事件循环内复用）
 try:
     from http_client_pool import get_http_client
     HTTP_POOL_AVAILABLE = True
@@ -60,18 +61,62 @@ class PMDADrugFutureClient:
     """
 
     def __init__(self):
-        self.client: Optional[httpx.AsyncClient] = None
-        self._client_needs_close = False  # 标记是否需要手动关闭（非连接池模式）
+        self._clients_by_loop: dict[asyncio.AbstractEventLoop, tuple[httpx.AsyncClient, bool]] = {}
+        self._client_registry_lock = threading.RLock()
         self._current_step: Optional[WorkflowStep] = None
         self._metrics_history: List[WorkflowMetrics] = []
 
-    async def _initialize_client(self):
-        """初始化HTTP客户端（支持连接池）"""
+    def _record_metric(self, metric: WorkflowMetrics) -> None:
+        """Store the decorator's actual operation metric, without inventing one."""
+        with self._client_registry_lock:
+            self._metrics_history.append(metric)
+
+    @property
+    def client(self) -> Optional[httpx.AsyncClient]:
+        """Compatibility view of this loop's client; never another loop's I/O."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return None
+        with self._client_registry_lock:
+            state = self._clients_by_loop.get(loop)
+            return state[0] if state is not None else None
+
+    @property
+    def _client_needs_close(self) -> bool:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return False
+        with self._client_registry_lock:
+            state = self._clients_by_loop.get(loop)
+            return state[1] if state is not None else False
+
+    def _discard_closed_client_records(self):
+        """Drop stale registrations without closing I/O from a foreign loop."""
+        for loop in tuple(self._clients_by_loop):
+            if loop.is_closed():
+                self._clients_by_loop.pop(loop)
+
+    async def _initialize_client(self) -> httpx.AsyncClient:
+        """Return a local client owned by this operation's current loop.
+
+        Borrowed pool clients are reacquired every operation, and are never
+        closed by this source. Fallback clients are tracked per owner loop.
+        """
+        loop = asyncio.get_running_loop()
         if HTTP_POOL_AVAILABLE:
-            self.client = await get_http_client()
-            self._client_needs_close = False
-        else:
-            self.client = httpx.AsyncClient(
+            client = await get_http_client()
+            with self._client_registry_lock:
+                self._discard_closed_client_records()
+                self._clients_by_loop[loop] = (client, False)
+            return client
+        with self._client_registry_lock:
+            self._discard_closed_client_records()
+            state = self._clients_by_loop.get(loop)
+            if state is not None and state[1] and not state[0].is_closed:
+                return state[0]
+            client = httpx.AsyncClient(
                 timeout=httpx.Timeout(30.0),
                 follow_redirects=True,
                 headers={
@@ -80,14 +125,17 @@ class PMDADrugFutureClient:
                     "Accept-Language": "ja,en-US;q=0.7,en;q=0.3",
                 }
             )
-            self._client_needs_close = True
+            self._clients_by_loop[loop] = (client, True)
+            return client
 
     async def _close_client(self):
-        """关闭HTTP客户端（仅非连接池模式）"""
-        if self._client_needs_close and isinstance(self.client, httpx.AsyncClient):
-            await self.client.aclose()
-            self.client = None
-            self._client_needs_close = False
+        """Close only a fallback created by this instance in the owner loop."""
+        loop = asyncio.get_running_loop()
+        with self._client_registry_lock:
+            self._discard_closed_client_records()
+            state = self._clients_by_loop.pop(loop, None)
+        if state is not None and state[1] and not state[0].is_closed:
+            await state[0].aclose()
 
     @track_workflow_step(WorkflowStep.QUERY)
     async def search_drug(self, drug_name: str) -> List[Dict[str, Any]]:
@@ -109,12 +157,10 @@ class PMDADrugFutureClient:
         """
         logger.info(f"[PMDA-DF] 搜索药品: {drug_name}")
 
-        # 确保客户端已初始化
-        if self.client is None:
-            await self._initialize_client()
+        client = await self._initialize_client()
 
         try:
-            response = await self.client.post(
+            response = await client.post(
                 DRUGFUTURE_PMDA_SEARCH_URL,
                 data={"keyword": drug_name},
                 headers={
@@ -128,7 +174,7 @@ class PMDADrugFutureClient:
             if response.status_code == 404:
                 logger.warning(f"[PMDA-DF] ⚠️ DrugFuture search.jsp 返回404，尝试备选接口 result.asp...")
                 
-                alt_response = await self.client.get(
+                alt_response = await client.get(
                     DRUGFUTURE_PMDA_SEARCH_URL_ALT,
                     params={"query": drug_name},
                     headers={
@@ -187,12 +233,10 @@ class PMDADrugFutureClient:
         
         logger.info(f"[PMDA-DF] 🏠 启用主页解析策略，搜索: {drug_name}")
 
-        # 确保客户端已初始化
-        if self.client is None:
-            await self._initialize_client()
+        client = await self._initialize_client()
 
         try:
-            response = await self.client.get(
+            response = await client.get(
                 DRUGFUTURE_PMDA_BASE_URL,
                 headers={
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -322,12 +366,11 @@ class PMDADrugFutureClient:
         logger.info(f"[PMDA-DF] 下载IF PDF: {drug_name}")
         
         try:
-            response = await self.client.get(pdf_url)
+            client = await self._initialize_client()
+            response = await client.get(pdf_url)
             
             if response.status_code == 200 and len(response.content) > 1000:
                 # 保存到本地
-                from .data_persistence import get_source_output_dir
-                
                 output_dir = Path("sources_data") / "06_pmda" / "if_pdfs"
                 output_dir.mkdir(parents=True, exist_ok=True)
                 
@@ -620,9 +663,8 @@ class PMDADrugFutureClient:
             return None
 
     async def close(self):
-        """关闭HTTP客户端"""
-        if self.client:
-            await self.client.aclose()
+        """Release this loop's registration; borrowed pool clients stay open."""
+        await self._close_client()
 
 
 @track_workflow_step(WorkflowStep.FETCH)

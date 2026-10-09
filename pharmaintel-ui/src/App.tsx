@@ -16,8 +16,8 @@ import UserFriendlyError, { categorizeError } from "./components/UserFriendlyErr
 import { type DrugMapping, drugMappings } from "./data/drugMappings";
 import { type SpecificationOption } from "./data/drugSpecRecommendations";
 import DrugChip from "./components/DrugChip";
-import QualityScoreRing from "./components/QualityScoreRing";
 import { taskSourceProgress, sourceStats, historyStatus } from "./lib/sourceProgress";
+import { customInputMapping, drugQueryNames, suggestionAsMapping, type DrugSuggestion } from "./lib/drugInput";
 const DatasourcePanel = lazy(() => import("./components/DatasourcePanel"));
 const ResultRenderer = lazy(() => import("./components/ResultRenderer"));
 const SkeletonLoader = lazy(() => import("./components/SkeletonLoader"));
@@ -26,6 +26,13 @@ type Stage = "submit" | "progress" | "result";
 type ResultTab = "all" | "success" | "issues";
 const APP_VERSION = (import.meta.env.VITE_APP_VERSION || "").trim() || "0.5.0";
 const BUILD_LABEL = (import.meta.env.VITE_BUILD_LABEL || "").trim();
+
+// Configuration and older task progress use these equivalent source IDs. Keep
+// the backend progress object intact; use aliases only to bind it to the request.
+const SOURCE_SELECTION_IDS: Record<string, string> = {
+  fda_drugs: 'fda', fda_guidance: 'fda_guid', cde: 'cde_trials', cde_consistency: 'cde_yzxpj',
+};
+const selectionSourceId = (id: string) => SOURCE_SELECTION_IDS[id] || id;
 
 interface FormErrors {
   drugName?: string;
@@ -84,7 +91,9 @@ function AppContent() {
   const [dsRetrying, setDsRetrying] = useState(false);
   const [usingFallback, setUsingFallback] = useState(false);
   const [selectedDatasources, setSelectedDatasources] = useState<string[]>([]);
+  const [submittedDatasources, setSubmittedDatasources] = useState<string[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [pendingHistoryQuery, setPendingHistoryQuery] = useState(false);
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [resultTab, setResultTab] = useState<ResultTab>("all");
   const [expandedResultPanels, setExpandedResultPanels] = useState<Set<string>>(new Set());
@@ -124,9 +133,9 @@ function AppContent() {
     document.title = stage === "submit"
       ? "PharmaIntel - 智能药品查询"
       : stage === "progress"
-        ? `PharmaIntel - 查询中... (${selectedDrug?.nameZh || ""})`
+        ? `PharmaIntel - 查询中... (${drugInput.trim()})`
         : `PharmaIntel - ${task?.result?.drug_name || "查询结果"}`;
-  }, [stage, selectedDrug?.nameZh, task?.result?.drug_name]);
+  }, [stage, drugInput, task?.result?.drug_name]);
 
   useEffect(() => {
     if (stage !== "progress" || !queryStartTime) return;
@@ -203,7 +212,7 @@ function AppContent() {
 
   const validateForm = useCallback((): boolean => {
     const errors: FormErrors = {};
-    if (!selectedDrug || !selectedDrug.nameEn.trim()) {
+    if (drugInput.trim().length < 2) {
       errors.drugName = "请输入或选择一个有效的药品名称（至少2个字符）";
     }
     if (!selectedDosageForm) {
@@ -214,10 +223,14 @@ function AppContent() {
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
-  }, [selectedDrug, selectedDosageForm, selectedDatasources.length]);
+  }, [drugInput, selectedDosageForm, selectedDatasources.length]);
 
   const handleSubmit = useCallback(async () => {
+    if (loading) return;
     if (!validateForm()) return;
+    const { drugName, drugNameCn } = drugQueryNames(drugInput, selectedDrug);
+    const sourceIds = [...new Set(selectedDatasources)];
+    setSubmittedDatasources(sourceIds);
     setError(null);
     setStructuredError(null);
     setLoading(true);
@@ -232,30 +245,26 @@ function AppContent() {
     setElapsedTime(0);
 
     console.log("[Query] 提交查询:", {
-      drug_name: selectedDrug?.nameEn,
+      drug_name: drugName,
       dosage_form: selectedDosageForm?.name,
       specification: selectedSpec?.specZh || specificationInput || undefined,
       selected_datasources: selectedDatasources,
       source_count: selectedDatasources?.length,
     });
 
-    if (availableDatasources.length > 0) {
-      const initialStatuses = availableDatasources.map(ds => ({
-        id: ds.id,
-        name: ds.name,
-        icon: ds.icon,
-        status: "pending" as const,
-        message: "初始化中...",
-      }));
-      setDataSourceStatuses(initialStatuses);
-    } else {
-      setDataSourceStatuses([]);
-    }
+    const initialStatuses = sourceIds.map(id => ({
+      id,
+      name: availableDatasources.find(ds => ds.id === id)?.name || id,
+      icon: availableDatasources.find(ds => ds.id === id)?.icon,
+      status: "pending" as const,
+      message: "初始化中...",
+    }));
+    setDataSourceStatuses(initialStatuses);
 
     if (pollRef.current) clearInterval(pollRef.current);
 
     try {
-      const { task_id } = await submitQuery(selectedDrug!.nameEn, selectedDatasources, selectedDrug!.nameZh, {
+      const { task_id } = await submitQuery(drugName, sourceIds, drugNameCn, {
         dosage_form: selectedDosageForm?.name,
         specification: selectedSpec?.specZh || specificationInput || undefined,
       });
@@ -269,7 +278,14 @@ function AppContent() {
       setLoading(false);
       setShowGlobalLoading(false);  // 隐藏Loading
     }
-  }, [selectedDrug, selectedDosageForm, selectedSpec, specificationInput, selectedDatasources, availableDatasources, validateForm]);
+  }, [drugInput, selectedDrug, selectedDosageForm, selectedSpec, specificationInput, selectedDatasources, availableDatasources, validateForm, loading]);
+
+  useEffect(() => {
+    if (pendingHistoryQuery && !showHistory && stage === 'submit' && !loading) {
+      setPendingHistoryQuery(false);
+      void handleSubmit();
+    }
+  }, [pendingHistoryQuery, showHistory, stage, loading, handleSubmit]);
 
   const handleCancel = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -289,6 +305,7 @@ function AppContent() {
     setLoading(false);
     setError(null);
     setDataSourceStatuses([]);
+    setSubmittedDatasources([]);
     setQueryStartTime(null);
     setElapsedTime(0);
     setFormErrors({});
@@ -314,7 +331,7 @@ function AppContent() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter" && stage === "submit" && !showHistory) {
         // A focused button already performs its own native Enter action.
         if (e.target instanceof HTMLElement && e.target.closest('button')) return;
@@ -335,8 +352,8 @@ function AppContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [stage, showHistory, handleSubmit, handleCancel, handleReset, handleQuickDownload]);
 
-  const handleDrugSelect = (drug: DrugMapping) => {
-    setSelectedDrug(drug);
+  const handleDrugSelect = (drug: DrugSuggestion) => {
+    setSelectedDrug(suggestionAsMapping(drug));
     setSelectedSpec(null);
     setSpecificationInput("");
     if (formErrors.drugName) {
@@ -345,21 +362,33 @@ function AppContent() {
   };
 
   const handleDosageFormDetected = useCallback((result: DosageFormMatchResult) => {
+    // Text detection may suggest a form, but an explicit current choice wins.
+    if (selectedDosageForm) return;
     setSelectedDosageForm(result.dosageForm);
     setSelectedSpec(null);
     setSpecificationInput("");
     if (formErrors.dosageForm) {
       setFormErrors(prev => ({ ...prev, dosageForm: undefined }));
     }
-  }, [formErrors.dosageForm]);
+  }, [formErrors.dosageForm, selectedDosageForm]);
 
   useEffect(() => {
     if (!taskId) return;
+    let cancelled = false;
     pollRef.current = setInterval(async () => {
       try {
         const t = await pollTask(taskId);
+        if (cancelled || t.task_id !== taskId) return;
         setTask(t);
-        const resolvedSources = taskSourceProgress(t);
+        const backendSources = taskSourceProgress(t);
+        const resolvedSources: DSProgressType[] = submittedDatasources.map(id => {
+          const reported = backendSources.find(source => selectionSourceId(source.id) === selectionSourceId(id));
+          return reported ?? {
+            id,
+            name: availableDatasources.find(ds => ds.id === id)?.name || id,
+            status: 'pending', message: '等待本任务数据源状态',
+          };
+        });
         if (resolvedSources.length > 0) {
           setDataSourceStatuses(resolvedSources.map((src: DSProgressType) => ({
             id: src.id,
@@ -374,9 +403,9 @@ function AppContent() {
           if (pollRef.current) clearInterval(pollRef.current);
           setLoading(false);
           setShowGlobalLoading(false);  // 隐藏全局Loading
-          if (t.done && t.result && selectedDrug && selectedDosageForm) {
+          if (t.done && t.result && selectedDosageForm) {
             addHistory({
-              drug_name: t.result.drug_name || selectedDrug.nameEn,
+              drug_name: t.result.drug_name || drugInput.trim(),
               dosage_form: selectedDosageForm.name,
               task_id: taskId,
               status: historyStatus(t.status, resolvedSources),
@@ -390,6 +419,7 @@ function AppContent() {
           }
         }
       } catch (err) {
+        if (cancelled) return;
         console.error('Polling error:', err);
         const errorMessage = err instanceof Error ? err.message : '查询过程中出现网络错误，请稍后重试';
         setError(errorMessage);
@@ -399,8 +429,8 @@ function AppContent() {
         if (pollRef.current) clearInterval(pollRef.current);
       }
     }, 1000);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [taskId, availableDatasources, selectedDrug, selectedDosageForm, addHistory, findIconForDatasource]);
+    return () => { cancelled = true; if (pollRef.current) clearInterval(pollRef.current); };
+  }, [taskId, submittedDatasources, availableDatasources, drugInput, selectedDosageForm, addHistory, findIconForDatasource]);
 
   useEffect(() => {
     if (task?.status === "RUNNING" && task.message) {
@@ -422,12 +452,6 @@ function AppContent() {
 
   const stats = useMemo(() => sourceStats(dataSourceStatuses), [dataSourceStatuses]);
 
-  const qualityScore = useMemo(() => {
-    if (!stats.total) return 0;
-    const successRate = (stats.success / stats.total) * 100;
-    const coverageBonus = Math.min(stats.success * 5, 20);
-    return Math.min(Math.round(successRate * 0.7 + coverageBonus + 10), 100);
-  }, [stats]);
 
   const formatTime = (seconds: number): string => {
     if (seconds < 60) return `${seconds}s`;
@@ -509,7 +533,7 @@ function AppContent() {
             </div>
             {stage !== "submit" && (
               <div className="flex items-center gap-2 ml-2 pl-4 border-l border-white/20">
-                <DrugChip drug={selectedDrug} />
+                {selectedDrug ? <DrugChip drug={selectedDrug} /> : <span className="font-semibold text-foreground">{drugInput.trim()}</span>}
                 {selectedDosageForm && (
                   <span className="badge badge-info text-[10px] sm:text-xs hidden sm:inline-flex">
                     {selectedDosageForm.name}
@@ -617,17 +641,18 @@ function AppContent() {
                       value={drugInput}
                       onChange={(value, drug) => {
                         setDrugInput(value);
-                        if (drug) {
-                          setSelectedDrug(drug as DrugMapping);
+                        setSelectedDrug(drug ? suggestionAsMapping(drug) : null);
+                        if (drug || selectedDrug) {
                           setSelectedSpec(null);
                           setSpecificationInput("");
-                          if (formErrors.drugName) setFormErrors(prev => ({ ...prev, drugName: undefined }));
                         }
+                        if (formErrors.drugName) setFormErrors(prev => ({ ...prev, drugName: undefined }));
                       }}
                       onDrugSelect={handleDrugSelect}
                       onDosageFormDetected={handleDosageFormDetected}
                       placeholder="请输入药品名称（支持中英文，如：奥美拉唑/metformin）"
                     />
+                    <p className="text-sm text-muted-foreground mt-2">可直接输入中英文药名；无需选择建议</p>
                     {formErrors.drugName && (
                       <p className="text-sm text-destructive mt-2 flex items-center gap-1.5 animate-scaleIn">
                         <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -645,7 +670,7 @@ function AppContent() {
                           <span className="font-medium">已选择</span>
                         </div>
                         <span className="text-foreground font-medium">
-                          {selectedDrug.nameZh} ({selectedDrug.nameEn})
+                          {[selectedDrug.nameZh, selectedDrug.nameEn].filter(Boolean).join(' / ')}
                         </span>
                         <span className="badge badge-info text-[10px]">{selectedDrug.category}</span>
                       </div>
@@ -688,7 +713,7 @@ function AppContent() {
                         <span className="text-xs font-normal text-muted-foreground">（智能推荐）</span>
                       </label>
                       <SpecificationRecommender
-                        drug={selectedDrug}
+                        drug={selectedDrug ?? customInputMapping(drugInput)}
                         dosageForm={selectedDosageForm?.code || ''}
                         value={selectedSpec ? `${selectedSpec.specZh} (${selectedSpec.specEn})` : specificationInput}
                         onChange={(value, spec) => {
@@ -831,14 +856,18 @@ function AppContent() {
                   const matched = drugMappings.find(
                     (d) => d.nameEn === item.drug_name || d.nameZh === item.drug_name
                   );
-                  if (matched) {
-                    setSelectedDrug(matched);
-                    setDrugInput(matched.nameZh);
-                    const df = DOSAGE_FORMS.find((f) => f.name === item.dosage_form);
-                    if (df) setSelectedDosageForm(df);
-                    setShowHistory(false);
-                    setTimeout(() => handleSubmit(), 100);
-                  }
+                  setSelectedDrug(matched ?? null);
+                  setDrugInput(item.drug_name);
+                  const df = DOSAGE_FORMS.find((f) => f.name === item.dosage_form);
+                  setSelectedDosageForm(df ?? (item.dosage_form ? {
+                    code: `custom:${item.dosage_form}`, name: item.dosage_form,
+                    nameEn: '', category: 'OTHER', aliases: [], common_units: [], description: '',
+                  } : null));
+                  setSelectedSpec(null);
+                  setSpecificationInput('');
+                  setShowHistory(false);
+                  setStage('submit');
+                  setPendingHistoryQuery(true);
                 }}
                 onDelete={removeHistory}
                 onClear={clearHistory}
@@ -867,7 +896,7 @@ function AppContent() {
                   返回
                 </button>
                 <div className="h-5 w-px bg-border" />
-                <DrugChip drug={selectedDrug} />
+                {selectedDrug ? <DrugChip drug={selectedDrug} /> : <span className="font-semibold text-foreground">{drugInput.trim()}</span>}
                 {selectedDosageForm && (
                   <span className="badge badge-info text-xs">{selectedDosageForm.name}</span>
                 )}
@@ -980,7 +1009,7 @@ function AppContent() {
                         </span>
                       </div>
                     </div>
-                    <QualityScoreRing score={qualityScore} />
+                    <span className="text-xs text-muted-foreground">本次处理 {stats.total} 个所选来源</span>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
@@ -1054,11 +1083,13 @@ function AppContent() {
                 }}
                 dosageForm={String((task.result.data?.fda as Record<string, unknown>)?.dosage_form || selectedDosageForm?.name || "—")}
                 pkParams={{
-                  t12: String((task.result.data?.fda as Record<string, unknown>)?.pk_parameters || "—"),
-                  bioavailability: "78%",
+                  // Runtime paragraphs are not per-parameter evidence with
+                  // locators/conditions. Keep them in the source panels; never
+                  // manufacture a global scalar or relabel a paragraph as t½.
+                  t12: "",
+                  bioavailability: "",
                 }}
-                sourceCoverage={{ covered: stats.success + stats.partial + stats.notFound, total: stats.total }}
-                qualityScore={qualityScore}
+                sourceCoverage={{ covered: stats.success, partial: stats.partial, notFound: stats.notFound, errors: stats.error, total: stats.total }}
                 onDownload={async () => {
                   if (!task.result) return;
                   const blob = await downloadReport(task.result.task_id);
@@ -1097,7 +1128,7 @@ function AppContent() {
               {/* Detailed Results */}
               <div className="pt-2">
                 <Suspense fallback={<div className="animate-pulse bg-muted rounded-lg h-64" />}>
-                <ResultRenderer result={task.result} selectedDatasources={selectedDatasources} />
+                <ResultRenderer result={task.result} selectedDatasources={submittedDatasources} />
               </Suspense>
               </div>
             </div>

@@ -33,7 +33,7 @@ const STAGE_MESSAGES: Record<LoadingStage, LoadingMessage> = {
   },
   querying: {
     title: '正在查询全球药品数据库',
-    subtitle: '正在从 FDA / EMA / CDE / NMPA 等数据源获取最新数据...',
+    subtitle: '正在获取本次所选数据源的资料...',
     icon: '🔍',
   },
   processing: {

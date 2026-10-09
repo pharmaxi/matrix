@@ -553,7 +553,7 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                 f"数据源查询超时",
                 extra={"source": source_name, "drug_name": drug_name, "timeout": SERVER_QUERY_TIMEOUT}
             )
-            return {"status": "error", "error": f"查询超时（{SERVER_QUERY_TIMEOUT}秒）", "source": source_name, "query_context": query_context}
+            return {"status": "error", "error": f"查询超时（{SERVER_QUERY_TIMEOUT}秒）", "source": source_name, "query_context": getattr(query_fn, "last_context", query_context)}
         except Exception as e:
             circuit_breaker._record_failure(e)
             logger.error(
@@ -561,7 +561,7 @@ async def safe_server_query(source_name: str, query_fn, drug_name: str, semaphor
                 extra={"source": source_name, "drug_name": drug_name, "error": str(e)},
                 exc_info=True
             )
-            return {"status": "error", "error": f"{type(e).__name__}: {e}", "source": source_name, "query_context": query_context}
+            return {"status": "error", "error": f"{type(e).__name__}: {e}", "source": source_name, "query_context": getattr(query_fn, "last_context", query_context)}
 
 
 async def _check_llm_rate_limit(client_id: str) -> bool:
@@ -603,7 +603,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         try:
             _update_source_status(task_id, source_name, "running", message="查询中...")
 
-            if ds_id in ("cde_reflisted", "cde_trials") and drug_name_cn:
+            if drug_name_cn:
                 result = await safe_server_query(source_name, query_fn, drug_name, semaphore, drug_name_cn=drug_name_cn, dosage_form=dosage_form, specification=specification)
             else:
                 result = await safe_server_query(source_name, query_fn, drug_name, semaphore, dosage_form=dosage_form, specification=specification)
@@ -873,7 +873,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             logger.warning(f"[Pipeline-{task_id}] ⚠️ 元数据保存失败（不影响主流程）: {meta_err}")
 
         try:
-            readme_path = data_persistence.update_readme_index(base_dir=persist_base)
+            readme_path = data_persistence.update_readme_index(drug_name, task_id, base_dir=persist_base)
             if readme_path:
                 logger.info(f"[Pipeline-{task_id}] 📋 README 索引已更新 | path={readme_path}")
         except Exception as index_err:
@@ -926,8 +926,20 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
 
         return final_result
 
+    async def _run_with_http_cleanup():
+        try:
+            return await _pipeline()
+        finally:
+            # Every worker owns a short-lived event loop. Close its transports
+            # on that loop, without touching the live API or another worker.
+            from http_client_pool import cleanup_http_client
+            try:
+                await cleanup_http_client()
+            except Exception as cleanup_error:
+                logger.warning("本任务HTTP客户端清理失败: %s", type(cleanup_error).__name__)
+
     try:
-        result = asyncio.run(_pipeline())
+        result = asyncio.run(_run_with_http_cleanup())
         logger.info(f"[Pipeline-{task_id}] ✅✅ Pipeline 成功完成并返回结果")
         return result
     except Exception as pipeline_error:
@@ -1335,7 +1347,8 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
                         status_code=403,
                         content=make_error_response("auth_error", "缺少CSRF Token", "请先获取本次CSRF Token并通过X-CSRF-Token提交")
                     )
-                if not csrf_token:
+                content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                if not csrf_token and content_type in ("application/x-www-form-urlencoded", "multipart/form-data"):
                     form_data = None
                     try:
                         form_data = await request.form()
@@ -1519,8 +1532,6 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
 
     # 静态文件（前端 build/）
     dist_dir = BASE_DIR / "dist"
-    if dist_dir.exists():
-        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
 
     # ── 接口 ──────────────────────────────────────────
 
@@ -1606,22 +1617,11 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
         tags=["drugs"],
         summary="药品模糊搜索（终极版-无限搜索）",
         description="""
-**超级增强版药品搜索 - 覆盖全球20,000+药品**
+药品名称建议（可选）：本地候选及FDA/EMA/PMDA有限元数据查询。
 
-搜索策略（四层架构）：
-  Layer 1: 本地扩展数据库（1123个常用药品）< 20ms
-  Layer 2: DrugMatcher智能匹配 < 50ms
-  Layer 3: FDA/EMA/PMDA实时搜索 < 2s
-  Layer 4: 智能fallback（本地无结果时自动触发）
-
-支持格式：中英文/拼音/品牌名/INN/CAS号
-
-**覆盖范围：**
-  ✅ 美国FDA批准的所有药品（10,000+）
-  ✅ 欧洲EMA授权的药品（5,000+）
-  ✅ 日本PMDA批准的药品（3,000+）
-  ✅ 中国常用药品（含中成药）
-  ✅ 全球临床试验阶段新药
+直接输入中文或英文可提交正式查询，无需建议列表命中。
+建议和近似名称不确认产品身份、盐型、剂型或批准状态。
+外部检索失败/超时分别记录，不计为目标药不存在。
 """
     )
     async def api_search_drugs(
@@ -1636,13 +1636,20 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
           - 自动启用外部搜索（auto_external=True）
           - 本地无结果时自动fallback到外部
           - 整合FDA/EMA/PMDA/CDE多源数据
-          - 支持无限药品覆盖
+          - 支持原名直接提交；建议覆盖有限且可失败
         """
         if not q or not q.strip():
             return {"error": "搜索关键词不能为空"}
 
+        if not 1 <= limit <= 50:
+            raise HTTPException(status_code=400, detail="建议数量须在1至50之间")
+        validated = secure_validate_drug_name(q)
+        if not validated.is_valid:
+            raise HTTPException(status_code=400, detail=validated.error_message)
+        q = validated.sanitized_value
         all_results = []
         sources_used = []
+        external_attempts = []
         seen_inns = set()
 
         # ══════════════════════════════════════════
@@ -1693,11 +1700,13 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
 
         if should_search_external:
             try:
-                external_results = await asyncio.wait_for(
+                external_result = await asyncio.wait_for(
                     _search_all_external_sources(q, min(limit - len(all_results), 5)),  # 最多5个外部结果
                     timeout=5.0  # ⏰ 5秒硬超时！防止卡死
                 )
 
+                external_results = external_result["results"]
+                external_attempts = external_result["attempts"]
                 for r in external_results:
                     inn_key = (r.get("inn") or r.get("nameEn", "")).lower()
                     if inn_key and inn_key not in seen_inns:
@@ -1723,11 +1732,13 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
             "total": len(all_results),
             "results": all_results[:limit],
             "sources_used": list(set(sources_used)),
+            "external_attempts": external_attempts,
+            "suggestions_required_for_query": False,
             "database_info": {
                 "local_available": len(EXTENDED_INN_TO_CN),
-                "external_sources": ["FDA", "EMA", "PMDA", "CDE"],
-                "version": "4.0.0-unlimited",
-                "coverage_estimate": "20,000+ 药品"
+                "external_sources": ["FDA", "EMA", "PMDA"],
+                "version": "5.0-literal-input",
+                "coverage": "本地名称候选及有限外部元数据；不代表全库覆盖或批准状态"
             },
             "performance": {
                 "local_results": len([r for r in all_results if r["source"] in ["extended", "inn", "matcher"]]),
@@ -1735,82 +1746,55 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
             }
         }
 
-    async def _search_all_external_sources(query: str, limit: int = 10) -> list:
-        """
-        从所有可用外部数据源搜索药品。
+    async def _search_all_external_sources(query: str, limit: int = 10) -> dict:
+        """Bounded real metadata lookups; suggestions never gate task submission."""
+        from drug_identity import route_source_query
+        providers = [("fda", fda_drugs.search_drug_by_name),
+                     ("ema", ema.search_medicine), ("pmda", pmda.search_drug)]
 
-        数据源优先级：
-          1. FDA Drugs@FDA（美国，10,000+药品）
-          2. EMA European Medicines（欧洲，5,000+药品）
-          3. PMDA Japan（日本，3,000+药品）
-          4. CDE China（中国临床试验）
+        async def lookup(source_id, provider):
+            context = route_source_query(query, source_id)
+            candidates = [{"query": context["routed_query"], "basis": context["route_status"]}]
+            candidates.extend(context.get("additional_query_candidates", []))
+            attempts, seen = [], set()
+            for candidate in candidates[:3]:
+                name = candidate["query"]
+                if name.casefold() in seen:
+                    continue
+                seen.add(name.casefold())
+                attempt = {"source": source_id, "query": name, "basis": candidate.get("basis", "literal"),
+                           "requested_name": query}
+                try:
+                    rows = await asyncio.wait_for(provider(name, limit=max(1, min(limit, 5))), timeout=1.25)
+                    attempt.update(status="success" if rows else "not_found", retrieved=len(rows))
+                    attempts.append(attempt)
+                    if rows:
+                        results = []
+                        for item in rows:
+                            actual_name = item.get("name")
+                            if not isinstance(actual_name, str) or not actual_name.strip():
+                                continue
+                            result = DrugSearchResult(
+                                id=f"{source_id}_" + str(item.get("application_number") or item.get("id") or actual_name),
+                                name_zh=item.get("name_cn") or "", name_en=actual_name, inn=actual_name,
+                                category="来源名称候选", source=source_id, confidence=0.5,
+                            ).to_dict()
+                            result.update(sourceUrl=item.get("source_url", ""), identityStatus="candidate",
+                                          queryName=name, requestedName=query,
+                                          candidateBasis=candidate.get("basis", "literal"))
+                            results.append(result)
+                        return results, attempts
+                except asyncio.TimeoutError:
+                    attempt.update(status="timeout", error_type="TimeoutError")
+                    attempts.append(attempt)
+                except Exception as error:
+                    attempt.update(status="error", error_type=type(error).__name__)
+                    attempts.append(attempt)
+            return [], attempts
 
-        Args:
-            query: 搜索关键词
-            limit: 结果数量限制
-
-        Returns:
-            外部药品列表
-        """
-        results = []
-
-        # ── 1. FDA Drugs@FDA 搜索 ──
-        try:
-            fda_results = await fda_drugs.search_drug_by_name(query, limit=limit // 2)
-            for item in (fda_results or [])[:limit]:
-                normalized_inn = normalize_drug_name(item.get("name", ""))
-                results.append(DrugSearchResult(
-                    id=f"fda_{item.get('application_number', 'unknown')}",
-                    name_zh=item.get("name_cn", item.get("name", "")),
-                    name_en=item.get("name", ""),
-                    inn=normalized_inn,
-                    category="FDA Approved",
-                    therapeutic_class=item.get("therapeutic_area", ""),
-                    source="fda",
-                    confidence=0.85,
-                ).to_dict())
-            logger.info(f"[ExternalSearch] FDA: 找到 {len(fda_results or [])} 个结果")
-        except Exception as e:
-            logger.warning(f"[ExternalSearch] FDA搜索失败: {e}")
-
-        # ── 2. EMA European Medicines 搜索 ──
-        try:
-            ema_results = await ema.search_medicine(query, limit=limit // 2)
-            for item in (ema_results or [])[:limit]:
-                normalized_inn = normalize_drug_name(item.get("name", ""))
-                results.append(DrugSearchResult(
-                    id=f"ema_{item.get('id', 'unknown')}",
-                    name_zh=item.get("name_cn", item.get("name", "")),
-                    name_en=item.get("name", ""),
-                    inn=normalized_inn,
-                    category="EMA Authorized",
-                    therapeutic_class=item.get("atc_classification", ""),
-                    source="ema",
-                    confidence=0.85,
-                ).to_dict())
-            logger.info(f"[ExternalSearch] EMA: 找到 {len(ema_results or [])} 个结果")
-        except Exception as e:
-            logger.warning(f"[ExternalSearch] EMA搜索失败: {e}")
-
-        # ── 3. PMDA Japan 搜索（如果可用）──
-        try:
-            pmda_results = await pmda.search_drug(query, limit=limit // 4)
-            for item in (pmda_results or [])[:limit // 2]:
-                normalized_inn = normalize_drug_name(item.get("name", ""))
-                results.append(DrugSearchResult(
-                    id=f"pmda_{item.get('id', 'unknown')}",
-                    name_zh=item.get("name_cn", item.get("name_jp", "")),
-                    name_en=item.get("name_en", item.get("name", "")),
-                    inn=normalized_inn,
-                    category="PMDA Approved (Japan)",
-                    source="pmda",
-                    confidence=0.80,
-                ).to_dict())
-            logger.info(f"[ExternalSearch] PMDA: 找到 {len(pmda_results or [])} 个结果")
-        except Exception as e:
-            logger.debug(f"[ExternalSearch] PMDA搜索不可用或失败: {e}")
-
-        return results
+        completed = await asyncio.gather(*(lookup(source, provider) for source, provider in providers))
+        return {"results": [item for rows, _ in completed for item in rows],
+                "attempts": [attempt for _, attempts in completed for attempt in attempts]}
 
     @app.get("/api/drugs/stats", tags=["drugs"], summary="药品数据库统计信息（终极版）")
     async def api_drug_stats():
@@ -1819,24 +1803,23 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
         return {
             "database": {**base_stats, "total_inn_original": len(INN_TO_CN)},
             "external_sources": {
-                "fda": {"name": "FDA Drugs@FDA", "coverage": "10,000+ 药品", "status": "✅ 已启用"},
-                "ema": {"name": "EMA European Medicines", "coverage": "5,000+ 药品", "status": "✅ 已启用"},
-                "pmda": {"name": "PMDA Japan", "coverage": "3,000+ 药品", "status": "✅ 已启用"},
-                "cde": {"name": "CDE China", "coverage": "临床试验数据", "status": "⚠️ 可选"},
+                "fda": {"name": "FDA openFDA label metadata", "coverage": "有界名称字段候选", "status": "已配置；访问状态按每次返回核对"},
+                "ema": {"name": "EMA medicine metadata", "coverage": "有界成分/产品候选", "status": "已配置；首次元数据获取可超时"},
+                "pmda": {"name": "PMDA official links", "coverage": "有界公开链接候选", "status": "已配置；不代表全库查全"},
             },
             "features": [
                 "🚀 四层混合搜索架构",
-                "🌐 全球20,000+药品覆盖",
+                "中英文自由药名查询；建议不作为准入条件",
                 "⚡ 智能Fallback机制",
                 "🔬 FDA/EMA/PMDA实时搜索",
-                "🎯 INN标准化处理",
+                "保留原名和候选名称；不自动确认药品身份",
                 "📊 多源结果合并去重"
             ],
-            "version": "4.0.0-unlimited",
-            "last_updated": "2026-01-06",
+            "version": "5.0-literal-input",
+            "last_updated": "2026-10-09",
             "performance": {
                 "local_search_time": "< 20ms",
-                "external_search_time": "< 2s",
+                "external_search_time": "最多5秒建议预算；超时仍可提交原药名",
                 "auto_fallback": "✅ 启用",
             }
         }
@@ -1997,7 +1980,8 @@ PharmaIntel 是一个专业的仿制药情报查询平台，整合了全球多�
     @app.get("/", tags=["health"], include_in_schema=False)
     async def root():
         if dist_dir.exists():
-            return {"message": "PharmaIntel API 运行中", "docs": "/docs"}
+            from fastapi.responses import FileResponse
+            return FileResponse(dist_dir / "index.html")
         return {"message": "PharmaIntel API 运行中，请访问 /docs 查看接口"}
 
     @app.get(
@@ -4303,6 +4287,10 @@ Kubernetes 存活探针端点。
             }
         }
 
+    # A root static mount must follow every API route, including drug search.
+    # Otherwise a production frontend build shadows /api/drugs/search and /query.
+    if dist_dir.exists():
+        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="static")
     return app
 
 

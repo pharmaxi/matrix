@@ -1,21 +1,19 @@
 """
 http_client_pool.py
 ====================
-全局 HTTP 连接池管理器。
+HTTP 连接池管理器，每个事件循环独立持有异步客户端。
 
 核心功能：
-  1. 单例 httpx.AsyncClient 复用（避免每次请求都创建新连接）
+  1. 同一事件循环内复用 httpx.AsyncClient
   2. 连接池配置优化（max_keepalive、并发限制）
   3. 自动重试机制（网络抖动恢复）
   4. 请求日志记录（便于调试和监控）
   5. 资源优雅清理
 
-性能提升预期：网络IO减少40%+
-
 使用方法：
     from http_client_pool import get_http_client
 
-    client = get_http_client()
+    client = await get_http_client()
     response = await client.get("https://api.example.com/data")
 """
 
@@ -24,8 +22,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+import threading
 from typing import Optional
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from contextlib import asynccontextmanager
 
 import httpx
@@ -45,35 +44,40 @@ class HttpClientConfig:
     enable_http2: bool = False
 
 
+@dataclass
+class _LoopResources:
+    """The lock and client are used only by the loop that owns this record."""
+    lock: asyncio.Lock
+    client: Optional[httpx.AsyncClient] = None
+    retired: bool = False
+
+
 class HttpClientPool:
     """
-    全局 HTTP 连接池（单例模式）
+    全局管理器、按事件循环分开的 HTTP 连接池
 
     特性：
-    - 全局单例 AsyncClient，所有数据源共享连接池
+    - 同一事件循环的数据源共享 AsyncClient
+    - 不同线程/asyncio.run 任务不共享异步客户端或异步锁
     - 自动连接复用（Keep-Alive）
     - 智能超时控制（connect/read/write/pool分离）
     - 请求级日志记录
     - 异常分类和处理建议
 
-    性能优势：
-    - 省去TCP握手开销（~100ms/次）
-    - 省去TLS协商开销（~200ms/次 for HTTPS）
-    - 连接复用率可达90%+
+    资源必须在所属事件循环关闭之前调用 close() 清理。
     """
 
     _instance: Optional["HttpClientPool"] = None
-    _client: Optional[httpx.AsyncClient] = None
-    _config: HttpClientConfig = None
-    _lock: asyncio.Lock = None
-    _stats: dict = field(default_factory=dict)
+    _instance_lock = threading.RLock()
 
     def __init__(self, config: HttpClientConfig = None):
         if HttpClientPool._instance is not None:
             raise RuntimeError("Use HttpClientPool.get_instance() to get the singleton")
 
         self._config = config or HttpClientConfig()
-        self._lock = asyncio.Lock()
+        self._registry_lock = threading.RLock()
+        self._loop_resources: dict[asyncio.AbstractEventLoop, _LoopResources] = {}
+        self._discarded_closed_loop_pools = 0
         self._stats = {
             "total_requests": 0,
             "successful_requests": 0,
@@ -88,16 +92,49 @@ class HttpClientPool:
     @classmethod
     def get_instance(cls, config: HttpClientConfig = None) -> "HttpClientPool":
         """获取单例实例"""
-        if cls._instance is None:
-            cls._instance = cls(config)
-        return cls._instance
+        with cls._instance_lock:
+            if cls._instance is None:
+                cls._instance = cls(config)
+            return cls._instance
 
     @classmethod
     def reset_instance(cls):
-        """重置单例（用于测试或强制重启）"""
-        if cls._instance is not None:
-            asyncio.create_task(cls._instance.close())
-        cls._instance = None
+        """Reset an idle manager; never switch away from another live loop.
+
+        Owners with an initialized client must await cleanup_http_client() first.
+        This synchronous test/restart API cannot safely close another loop's I/O.
+        """
+        global _global_pool
+        with cls._instance_lock:
+            if cls._instance is not None:
+                with cls._instance._registry_lock:
+                    cls._instance._discard_closed_loops()
+                    if any(not state.retired for state in cls._instance._loop_resources.values()):
+                        raise RuntimeError("Await cleanup_http_client() in each owner loop before resetting the pool")
+            cls._instance = None
+            _global_pool = None
+
+    def _discard_closed_loops(self) -> None:
+        """Drop obsolete registry records, without touching another loop's I/O.
+
+        Called under the registry lock. A client left after its owner has already
+        closed cannot safely be aclosed from a different loop; normal owners must
+        clean up before asyncio.run returns.
+        """
+        for loop in tuple(self._loop_resources):
+            if loop.is_closed():
+                state = self._loop_resources.pop(loop)
+                self._discarded_closed_loop_pools += 1
+                if state.client is not None and not state.client.is_closed:
+                    logger.warning("[HttpClientPool] owner loop closed before cleanup; discarded obsolete registration")
+
+    def _resources_for_current_loop(self) -> _LoopResources:
+        loop = asyncio.get_running_loop()
+        with self._registry_lock:
+            self._discard_closed_loops()
+            if loop not in self._loop_resources:
+                self._loop_resources[loop] = _LoopResources(lock=asyncio.Lock())
+            return self._loop_resources[loop]
 
     async def initialize(self) -> httpx.AsyncClient:
         """
@@ -106,61 +143,65 @@ class HttpClientPool:
         Returns:
             httpx.AsyncClient: 配置好连接池的异步客户端
         """
-        async with self._lock:
-            if self._client is not None and not self._client.is_closed:
-                return self._client
+        while True:
+            state = self._resources_for_current_loop()
+            async with state.lock:
+                if state.retired:
+                    # A waiter may have obtained this record before close().
+                    # Retry against the new record instead of orphaning a client.
+                    continue
+                if state.client is not None and not state.client.is_closed:
+                    return state.client
 
-            logger.info("[HttpClientPool] 正在创建HTTP连接池...")
+                logger.info("[HttpClientPool] 正在为当前事件循环创建HTTP连接池...")
 
-            # 配置连接池 limits
-            limits = httpx.Limits(
-                max_connections=self._config.max_connections,
-                max_keepalive_connections=self._config.max_keepalive_connections,
-                keepalive_expiry=self._config.keepalive_expiry,
-            )
+                # 配置连接池 limits
+                limits = httpx.Limits(
+                    max_connections=self._config.max_connections,
+                    max_keepalive_connections=self._config.max_keepalive_connections,
+                    keepalive_expiry=self._config.keepalive_expiry,
+                )
 
-            # 配置超时（细粒度控制）
-            timeout = httpx.Timeout(
-                connect=10.0,
-                read=self._config.timeout,
-                write=10.0,
-                pool=5.0,
-            )
+                # 配置超时（细粒度控制）
+                timeout = httpx.Timeout(
+                    connect=10.0,
+                    read=self._config.timeout,
+                    write=10.0,
+                    pool=5.0,
+                )
 
-            # 创建客户端
-            self._client = httpx.AsyncClient(
-                limits=limits,
-                timeout=timeout,
-                http2=self._config.enable_http2,
-                follow_redirects=True,
-                headers={
-                    "User-Agent": (
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                        "AppleWebKit/537.36 (KHTML, like Gecko) "
-                        "Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0"
-                    ),
-                    "Accept": "application/json, text/html, */*",
-                    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-                },
-                event_hooks={
-                    "request": [self._log_request],
-                    "response": [self._log_response],
-                },
-            )
+                # 创建客户端
+                state.client = httpx.AsyncClient(
+                    limits=limits,
+                    timeout=timeout,
+                    http2=self._config.enable_http2,
+                    follow_redirects=True,
+                    headers={
+                        "User-Agent": (
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                            "AppleWebKit/537.36 (KHTML, like Gecko) "
+                            "Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0"
+                        ),
+                        "Accept": "application/json, text/html, */*",
+                        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+                    },
+                    event_hooks={
+                        "request": [self._log_request],
+                        "response": [self._log_response],
+                    },
+                )
 
-            logger.info(
-                f"[HttpClientPool] ✅ HTTP连接池创建成功 "
-                f"(max_conn={self._config.max_connections}, "
-                f"keepalive={self._config.max_keepalive_connections})"
-            )
+                logger.info(
+                    f"[HttpClientPool] ✅ HTTP连接池创建成功 "
+                    f"(max_conn={self._config.max_connections}, "
+                    f"keepalive={self._config.max_keepalive_connections})"
+                )
 
-            return self._client
+                return state.client
 
     async def get_client(self) -> httpx.AsyncClient:
         """获取HTTP客户端（自动初始化）"""
-        if self._client is None or self._client.is_closed:
-            await self.initialize()
-        return self._client
+        return await self.initialize()
 
     @asynccontextmanager
     async def request(self, method: str, url: str, **kwargs):
@@ -184,21 +225,25 @@ class HttpClientPool:
 
         for attempt in range(self._config.max_retries + 1):
             try:
-                self._stats["total_requests"] += 1
+                with self._registry_lock:
+                    self._stats["total_requests"] += 1
 
                 response = await client.request(method, url, **kwargs)
 
-                self._stats["successful_requests"] += 1
+                with self._registry_lock:
+                    self._stats["successful_requests"] += 1
 
                 yield response
                 return
 
             except Exception as e:
                 last_error = e
-                self._stats["failed_requests"] += 1
+                with self._registry_lock:
+                    self._stats["failed_requests"] += 1
 
                 if attempt < self._config.max_retries:
-                    self._stats["retry_count"] += 1
+                    with self._registry_lock:
+                        self._stats["retry_count"] += 1
                     delay = self._config.retry_delay * (2 ** attempt)
 
                     logger.warning(
@@ -221,12 +266,24 @@ class HttpClientPool:
             return resp
 
     async def close(self) -> None:
-        """关闭连接池并释放资源"""
-        if self._client is not None and not self._client.is_closed:
-            logger.info("[HttpClientPool] 正在关闭HTTP连接池...")
-            await self._client.aclose()
-            self._client = None
-            logger.info("[HttpClientPool] ✅ HTTP连接池已关闭")
+        """Close only resources owned by the currently running event loop."""
+        loop = asyncio.get_running_loop()
+        with self._registry_lock:
+            self._discard_closed_loops()
+            state = self._loop_resources.get(loop)
+        if state is None:
+            return
+        async with state.lock:
+            state.retired = True
+            try:
+                if state.client is not None and not state.client.is_closed:
+                    logger.info("[HttpClientPool] 正在关闭当前事件循环HTTP连接池...")
+                    await state.client.aclose()
+            finally:
+                with self._registry_lock:
+                    if self._loop_resources.get(loop) is state:
+                        self._loop_resources.pop(loop)
+                logger.info("[HttpClientPool] 当前事件循环HTTP连接池记录已清理")
 
     async def _log_request(self, request: httpx.Request):
         """请求日志钩子"""
@@ -247,13 +304,27 @@ class HttpClientPool:
 
     @property
     def stats(self) -> dict:
-        """获取统计信息"""
-        base_stats = self._stats.copy()
-        if self._client is not None:
+        """Keep cumulative counters and disclose the current loop's pool state."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        with self._registry_lock:
+            self._discard_closed_loops()
+            base_stats = self._stats.copy()
+            active = [state for state in self._loop_resources.values()
+                      if not state.retired and state.client is not None and not state.client.is_closed]
+            current = self._loop_resources.get(loop)
+            client = current.client if current is not None and not current.retired else None
+            base_stats["active_loop_pools"] = len(active)
+            base_stats["discarded_closed_loop_pools"] = self._discarded_closed_loop_pools
+        if client is not None and not client.is_closed:
             base_stats["is_initialized"] = True
-            base_stats["pool_size"] = len(self._client._pool._connections) if hasattr(self._client, '_pool') else "N/A"
+            transport_pool = getattr(getattr(client, "_transport", None), "_pool", None)
+            connections = getattr(transport_pool, "_connections", None)
+            base_stats["pool_size"] = len(connections) if connections is not None else "N/A"
         else:
-            base_stats["is_initialized"] = False
+            base_stats["is_initialized"] = bool(active) if loop is None else False
         return base_stats
 
 
@@ -266,15 +337,16 @@ _global_pool: Optional[HttpClientPool] = None
 
 async def get_http_client() -> httpx.AsyncClient:
     """
-    获取全局HTTP客户端单例（便捷函数）
+    获取当前事件循环的HTTP客户端（便捷函数）
 
     Returns:
-        httpx.AsyncClient: 全局唯一的HTTP客户端（带连接池）
+        httpx.AsyncClient: 当前事件循环复用的HTTP客户端（带连接池）
     """
     global _global_pool
-    if _global_pool is None:
-        _global_pool = HttpClientPool.get_instance()
-    return await _global_pool.get_client()
+    with HttpClientPool._instance_lock:
+        pool = HttpClientPool.get_instance()
+        _global_pool = pool
+    return await pool.get_client()
 
 
 async def get_http_pool() -> HttpClientPool:
@@ -285,17 +357,18 @@ async def get_http_pool() -> HttpClientPool:
         HttpClientPool: 连接池管理器实例
     """
     global _global_pool
-    if _global_pool is None:
-        _global_pool = HttpClientPool.get_instance()
-    return _global_pool
+    with HttpClientPool._instance_lock:
+        pool = HttpClientPool.get_instance()
+        _global_pool = pool
+    return pool
 
 
 async def cleanup_http_client() -> None:
-    """清理全局HTTP客户端（程序退出时调用）"""
-    global _global_pool
-    if _global_pool is not None:
-        await _global_pool.close()
-        _global_pool = None
+    """Await in the owner loop before it closes; other loop clients are kept."""
+    with HttpClientPool._instance_lock:
+        pool = _global_pool or HttpClientPool._instance
+    if pool is not None:
+        await pool.close()
 
 
 # ============================================================

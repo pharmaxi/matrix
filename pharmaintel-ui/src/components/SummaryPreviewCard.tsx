@@ -35,8 +35,9 @@ export interface SummaryPreviewCardProps {
     proteinBinding?: string;
     notes?: string;
   };
-  sourceCoverage: { covered: number; total: number };
-  qualityScore: number;
+  sourceCoverage: { covered: number; total: number; partial?: number; notFound?: number; errors?: number };
+  /** Legacy caller compatibility; execution counts are not medical QA. */
+  qualityScore?: number;
   isCombination?: boolean;
   components?: Array<{ cn: string; en: string }>;
   onDownload?: () => Promise<void>;
@@ -45,45 +46,17 @@ export interface SummaryPreviewCardProps {
 
 type DownloadStatus = "idle" | "loading" | "success" | "error";
 
-function QualityScoreBadge({ score }: { score: number }) {
-  const colorClass =
-    score >= 85
-      ? "bg-success/15 text-success border-success/30"
-      : score >= 70
-        ? "bg-warning/15 text-warning border-warning/30"
-        : "bg-destructive/15 text-destructive border-destructive/30";
-
-  const label =
-    score >= 85 ? "优秀" : score >= 70 ? "良好" : "需改进";
-
-  return (
-    <div className={cn("inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm font-semibold", colorClass)}>
-      <span>{score}/100</span>
-      <span className="text-xs font-normal opacity-70">{label}</span>
-    </div>
-  );
-}
-
-function SourceProgressBar({ covered, total }: { covered: number; total: number }) {
-  const percentage = Math.round((covered / total) * 100);
-  const filledBlocks = Math.round((covered / total) * 8);
-  const emptyBlocks = 8 - filledBlocks;
-
+function SourceProgressBar({ covered, total, partial = 0, notFound = 0, errors = 0 }: SummaryPreviewCardProps['sourceCoverage']) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between text-xs">
-        <span className="text-muted-foreground">数据源覆盖</span>
-        <span className="font-medium text-foreground">{covered}/{total}</span>
+        <span className="text-muted-foreground">本次所选来源处理结果</span>
+        <span className="font-medium text-foreground">{total} 个来源</span>
       </div>
       <div className="flex items-center gap-1">
-        {Array.from({ length: filledBlocks }).map((_, i) => (
-          <div key={`filled-${i}`} className="w-3 h-3 rounded-sm bg-primary" />
-        ))}
-        {Array.from({ length: emptyBlocks }).map((_, i) => (
-          <div key={`empty-${i}`} className="w-3 h-3 rounded-sm bg-muted" />
-        ))}
-        <span className="ml-2 text-xs text-muted-foreground">{percentage}%</span>
+        <span className="text-xs text-muted-foreground">有结果 {covered} · 部分获取 {partial} · 未检出 {notFound} · 错误 {errors}</span>
       </div>
+      <p className="text-xs text-muted-foreground">查询状态不表示资料或全文完整，也不表示医学复核通过。</p>
     </div>
   );
 }
@@ -320,7 +293,8 @@ function PKParamsGrid({ pkParams }: { pkParams: SummaryPreviewCardProps["pkParam
     },
   ];
 
-  const visibleParams = params.filter(p => p.value);
+  const missing = new Set(['', '—', '-', 'n/a', '未知', '无相关信息']);
+  const visibleParams = params.filter(p => p.value && !missing.has(p.value.trim().toLowerCase()));
   const hasNotes = pkParams.notes && pkParams.notes.trim().length > 0;
 
   return (
@@ -340,6 +314,7 @@ function PKParamsGrid({ pkParams }: { pkParams: SummaryPreviewCardProps["pkParam
           <PKParamCard key={param.key} param={param} />
         ))}
       </div>
+      {visibleParams.length === 0 && <p className="text-sm text-muted-foreground">尚未形成带原文定位和研究条件的PK摘要；请查阅来源资料。</p>}
 
       {hasNotes && (
         <div className="rounded-lg border border-border bg-muted/10 p-3">
@@ -373,7 +348,6 @@ export default function SummaryPreviewCard({
   dosageForm,
   pkParams,
   sourceCoverage,
-  qualityScore,
   isCombination = false,
   components = [],
   onDownload,
@@ -419,7 +393,6 @@ export default function SummaryPreviewCard({
               <span className="badge badge-info">{dosageForm}</span>
             </div>
           </div>
-          <QualityScoreBadge score={qualityScore} />
         </div>
 
         {/* Combination Drug Warning */}
@@ -431,10 +404,7 @@ export default function SummaryPreviewCard({
         <PKParamsGrid pkParams={pkParams} />
 
         {/* Source Coverage Progress */}
-        <SourceProgressBar
-          covered={sourceCoverage.covered}
-          total={sourceCoverage.total}
-        />
+        <SourceProgressBar {...sourceCoverage} />
 
         {/* Divider */}
         <div className="divider" />

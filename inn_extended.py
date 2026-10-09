@@ -22,6 +22,11 @@ inn_extended.py — 扩展版INN数据库（1000+药品）
 # ──────────────────────────────────────────────────────────
 
 EXTENDED_INN_TO_CN: dict[str, str] = {
+    # Exact bilingual name candidate, checked 2026-10-09 against NMPAIC/NCMI
+    # product Chinese/English fields (Finerenone Tablets / 非奈利酮片):
+    # https://pharm.ncmi.cn/zysjk/ypjkyp/202312/t20231205_400706.html
+    # This historical name record does not attest current approval or suitability.
+    "finerenone": "非奈利酮",
     # ══════════════════════════════════════════════════════
     # 第一部分：原有基础药品（200+个）- 保持不变
     # ══════════════════════════════════════════════════════
