@@ -91,13 +91,16 @@ class LocalApplication:
             pass
 
     def library_summary(self):
-        path = self.root / "data" / "user-library" / "catalog.json"
+        configured = self.settings.get("REFERENCE_LIBRARY_ROOT", "")
+        path = (Path(configured) if configured else self.root / "data" / "user-library") / "catalog.json"
         try:
-            if path.stat().st_size <= 10_000_000:
-                value = json.loads(path.read_text(encoding="utf-8"))
-                if isinstance(value, dict) and isinstance(value.get("files"), list):
-                    return "available", len(value["files"])
-        except (OSError, ValueError, TypeError):
+            if path.stat().st_size <= 32_000_000:
+                from reference_library.catalog import ReferenceLibrary
+                library = ReferenceLibrary(path.parent)
+                library.stats()
+                library.search(limit=1)
+                return "available", len(library.files)
+        except (OSError, ValueError, TypeError, KeyError):
             pass
         return "unavailable", None
 
@@ -145,7 +148,9 @@ class LocalApplication:
                 "source_revision": self.source_revision,
                 "distribution_manifest_sha256": self.distribution_manifest_sha256,
                 "library_status": library_status, "library_file_count": library_count,
-                "data_directory": "data/（只在当前解压目录）", "library_scope": "本机独立资料库，初始为空",
+                "data_directory": "data/（只在当前解压目录）",
+                "library_scope": "已显式连接既有指南目录，原件只读；索引与运行数据仍独立" if self.settings.get("REFERENCE_LIBRARY_ROOT") else "本机独立资料库，初始为空",
+                "github_original_links": bool(self.settings.get("REFERENCE_GITHUB_REPOSITORY")),
                 "professional_approved": False, "actual_user_acceptance": "not_executed"})
         if path == "/portable/control" and method == "POST":
             raw = bytearray()

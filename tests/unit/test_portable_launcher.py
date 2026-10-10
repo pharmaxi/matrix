@@ -292,7 +292,8 @@ def test_landing_status_versions_and_library_count_do_not_expose_catalog(applica
         "build_version": "2026.10.08-portable.1", "source": {"revision": "1" * 40}}))
     library = root / "data/user-library"
     library.mkdir(parents=True)
-    (library / "catalog.json").write_text(json.dumps({"files": [], "private_note": "PRIVATE-NOT-DISPLAYED"}))
+    (library / "catalog.json").write_text(json.dumps({"schema_version": 1, "catalog_version": "fixture", "sources": [], "files": [],
+        "topics": [], "unclosed_items": [], "private_note": "PRIVATE-NOT-DISPLAYED"}))
     wrapped = LocalApplication(application.app, root, application.state, application.settings, core_version="0.5.0")
     status, raw = asyncio.run(invoke(wrapped, path="/portable/status"))
     value = json.loads(raw)

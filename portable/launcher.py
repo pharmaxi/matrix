@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -29,6 +30,8 @@ SETTINGS_TEMPLATE = {
     "OPENAI_BASE_URL": "https://api.openai.com/v1", "MINIMAX_MODEL": "",
     "MINIMAX_API_KEY": "", "MINIMAX_BASE_URL": "https://api.minimax.chat/v1",
     "ANTHROPIC_MODEL": "", "ANTHROPIC_API_KEY": "",
+    "REFERENCE_LIBRARY_ROOT": "", "REFERENCE_GITHUB_REPOSITORY": "",
+    "REFERENCE_GITHUB_REF": "",
 }
 SYSTEM_ENV = {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA",
               "APPDATA", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS",
@@ -174,7 +177,52 @@ def load_settings(root: Path) -> dict:
         prefix = settings["LLM_PROVIDER"].upper()
         if not settings[prefix + "_API_KEY"].strip() or not settings[prefix + "_MODEL"].strip():
             raise PortableError("已开启模型，但所选提供方的 API_KEY 或 MODEL 仍为空。")
+    _validate_library_settings(settings)
     return settings
+
+
+def _validate_library_settings(settings: dict) -> None:
+    """Bind an explicitly selected existing catalogue; never import or rebuild it."""
+    library_name = settings["REFERENCE_LIBRARY_ROOT"]
+    if library_name:
+        library = Path(library_name)
+        if not library.is_absolute() or not library.is_dir():
+            raise PortableError("指导原则库必须为已存在的绝对目录。")
+        if any(_is_link(part) for part in (library, *library.parents)):
+            raise PortableError("指导原则库目录不能使用符号链接或目录联接。")
+        catalog = library / "catalog.json"
+        if _is_link(catalog) or not catalog.is_file() or catalog.stat().st_size > 32 * 1024 * 1024:
+            raise PortableError("指导原则库缺少有效 catalog.json。")
+        try:
+            content = json.loads(catalog.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError) as exc:
+            raise PortableError("指导原则库目录文件无法读取。") from exc
+        if (not isinstance(content, dict) or content.get("schema_version") != 1
+                or not isinstance(content.get("catalog_version"), str)
+                or any(not isinstance(content.get(key), list) for key in ("files", "sources", "topics", "unclosed_items"))):
+            raise PortableError("指导原则库目录文件格式无效。")
+        string_fields = ("file_id", "source_id", "title", "source_title", "file_version", "file_status",
+                         "asset_path", "sha256", "language", "publishing_jurisdiction", "kind", "format",
+                         "original_filename", "source_url")
+        required = (*string_fields, "keywords", "topics", "topic_ids", "is_default", "bytes")
+        if (any(not isinstance(row, dict) or any(key not in row for key in required)
+                or any(not isinstance(row[key], str) for key in string_fields)
+                or any(not isinstance(row[key], list) or any(not isinstance(v, str) for v in row[key])
+                       for key in ("keywords", "topics", "topic_ids"))
+                or type(row["is_default"]) is not bool or type(row["bytes"]) is not int or row["bytes"] < 0
+                or not re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+                for row in content["files"])
+                or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in content["sources"])):
+            raise PortableError("指导原则库目录记录格式无效。")
+        ids = [row["file_id"] for row in content["files"]]
+        source_ids = {row["id"] for row in content["sources"]}
+        if len(set(ids)) != len(ids) or any(row["source_id"] not in source_ids for row in content["files"]):
+            raise PortableError("指导原则库文件ID重复或来源登记缺失。")
+    repository, ref = settings["REFERENCE_GITHUB_REPOSITORY"], settings["REFERENCE_GITHUB_REF"]
+    if repository or ref:
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}", repository)
+                or not re.fullmatch(r"[0-9a-fA-F]{40}", ref)):
+            raise PortableError("GitHub原件需设置 owner/repo 和40位固定提交；不要填写密钥或下载地址。")
 
 
 def child_environment(root: Path, settings: dict) -> dict[str, str]:
@@ -195,13 +243,18 @@ def child_environment(root: Path, settings: dict) -> dict[str, str]:
                 "MATRIX_PORTABLE": "1", "PLAYWRIGHT_BROWSERS_PATH": str(root / "browsers")})
     env.update({"MATRIX_PORTABLE_MODE": "1", "MATRIX_BROWSER_CHANNEL": "chromium"})
     for key, value in settings.items():
-        if key == "schema_version":
+        if key == "schema_version" or key.startswith("REFERENCE_"):
             continue
         # Keys remain unavailable to code even if saved while disabled.
         if key.endswith("API_KEY") and (not settings["ENABLE_LLM"]
                 or key != settings["LLM_PROVIDER"].upper() + "_API_KEY"):
             value = ""
         env[key] = str(value).lower() if isinstance(value, bool) else value
+    if settings["REFERENCE_LIBRARY_ROOT"]:
+        env["MATRIX_REFERENCE_ROOT"] = str(Path(settings["REFERENCE_LIBRARY_ROOT"]).resolve())
+    if settings["REFERENCE_GITHUB_REPOSITORY"]:
+        env["MATRIX_REFERENCE_GITHUB_REPOSITORY"] = settings["REFERENCE_GITHUB_REPOSITORY"]
+        env["MATRIX_REFERENCE_GITHUB_REF"] = settings["REFERENCE_GITHUB_REF"].lower()
     return env
 
 
@@ -345,6 +398,8 @@ def self_check(root: Path) -> dict:
     result = {"status": "passed", "program_manifest_sha256": digest,
               "workspace": str(workspace), "llm_enabled": settings["ENABLE_LLM"],
               "translation_enabled": settings["ENABLE_TRANSLATION"],
+              "reference_library": "existing_catalog" if settings["REFERENCE_LIBRARY_ROOT"] else "separate_user_library",
+              "github_original_links": bool(settings["REFERENCE_GITHUB_REPOSITORY"]),
               "runtime_present": (root / "runtime" / "python.exe").is_file(),
               "frontend_present": (workspace / "dist" / "index.html").is_file(),
               "scope": "程序文件、配置和目录自检；不代表线上检索或专业/真人验收。"}

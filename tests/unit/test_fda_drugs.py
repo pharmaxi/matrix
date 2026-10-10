@@ -35,22 +35,22 @@ class TestNormalizeINN:
         assert _normalize_inn("metformin") == "metformin"
         
     def test_sodium_suffix(self):
-        assert _normalize_inn("fluvastatin sodium") == "fluvastatin"
+        assert _normalize_inn("fluvastatin sodium") == "fluvastatin sodium"
         
     def test_hydrochloride_suffix(self):
-        assert _normalize_inn("metformin hydrochloride") == "metformin"
+        assert _normalize_inn("metformin hydrochloride") == "metformin hydrochloride"
         
     def test_calcium_suffix(self):
-        assert _normalize_inn("atorvastatin calcium") == "atorvastatin"
+        assert _normalize_inn("atorvastatin calcium") == "atorvastatin calcium"
         
     def test_extended_release_suffix(self):
-        assert _normalize_inn("metformin extended-release") == "metformin"
+        assert _normalize_inn("metformin extended-release") == "metformin extended-release"
         
     def test_multiple_suffixes(self):
-        assert _normalize_inn("fluvastatin sodium extended-release") == "fluvastatin"
+        assert _normalize_inn("fluvastatin sodium extended-release") == "fluvastatin sodium extended-release"
         
     def test_uppercase(self):
-        assert _normalize_inn("ATORVASTATIN CALCIUM") == "atorvastatin"
+        assert _normalize_inn("ATORVASTATIN CALCIUM") == "ATORVASTATIN CALCIUM"
         
     def test_whitespace(self):
         assert _normalize_inn("  metformin  ") == "metformin"
@@ -255,7 +255,7 @@ class TestQueryAsync:
             
     @pytest.mark.asyncio
     async def test_query_not_found(self, mock_httpx_response):
-        with patch("sources.fda_drugs.fetch_fda_label_async") as mock_fetch:
+        with patch("sources.fda_drugs.fetch_fda_label_async") as mock_fetch, patch("sources.fda_drugs.fetch_fda_label_by_brand_async", AsyncMock(return_value={"results": []})):
             mock_fetch.return_value = {"results": []}
             
             result = await query("nonexistent_drug_xyz")

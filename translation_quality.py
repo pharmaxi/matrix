@@ -43,6 +43,7 @@ _METADATA_KEYS = {
     "atc", "atc_code", "atc_code_human", "unii", "cas", "cas_number",
     "ema_product_number", "request_id", "request_headers", "headers",
     "query_context", "queries", "search_query", "search_terms", "coverage",
+    "selected_label_identity",
     "forwarded_filters", "unsupported_filters", "requested_filters",
 }
 _METADATA_SUFFIXES = ("_url", "_urls", "_path", "_paths", "_id", "_ids", "_checksum", "_hash")

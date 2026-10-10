@@ -25,6 +25,7 @@ import re
 import json
 import logging
 import time
+import hashlib
 import httpx
 from copy import deepcopy
 
@@ -125,7 +126,10 @@ async def _fetch_with_retry_async(url: str, params: dict, timeout: httpx.Timeout
             async with httpx.AsyncClient(timeout=timeout) as client:
                 resp = await client.get(url, params=params)
 
-        resp.raise_for_status()
+        # openFDA documents a negative search as a JSON 404. A proxy/block
+        # page or an unrelated 404 cannot establish a negative search.
+        if not _is_explicit_no_matches(resp):
+            resp.raise_for_status()
         return resp
 
     try:
@@ -192,6 +196,103 @@ def _fda_api_identity(label: dict) -> dict:
     )}
 
 
+def _is_explicit_no_matches(response: httpx.Response) -> bool:
+    if response.status_code != 404:
+        return False
+    try:
+        error = response.json().get("error", {})
+    except (ValueError, AttributeError):
+        return False
+    return (isinstance(error, dict) and error.get("code") == "NOT_FOUND"
+            and str(error.get("message", "")).strip().casefold() == "no matches found!")
+
+
+class FDAResponseShapeError(ValueError):
+    """An obtained body that cannot establish a result/zero-result state."""
+    def __init__(self, reason: str, response: httpx.Response, raw: object):
+        super().__init__(reason)
+        self.raw_response = deepcopy(raw)
+        self.original_response_text = response.text
+        body = response.content if isinstance(response.content, bytes) else None
+        self.response_context = {
+            "state": "response_unverified", "http_status": response.status_code,
+            "final_url": str(response.url),
+            "response_sha256": hashlib.sha256(body).hexdigest() if body is not None else None,
+            "response_bytes": len(body) if body is not None else None,
+            "response_shape_error": reason,
+        }
+
+
+def _read_label_response(response: httpx.Response) -> dict:
+    try:
+        raw = response.json()
+    except ValueError as exc:
+        raise FDAResponseShapeError("openFDA label response body is not valid JSON", response, None) from exc
+    if not isinstance(raw, dict):
+        raise FDAResponseShapeError("openFDA label response is not a JSON object", response, raw)
+    if _is_explicit_no_matches(response):
+        raw = deepcopy(raw)
+        raw["results"] = []
+    elif (not isinstance(raw.get("results"), list)
+          or any(not isinstance(row, dict) for row in raw["results"])):
+        raise FDAResponseShapeError("openFDA label response has no valid result list", response, raw)
+    results = raw["results"]
+    meta = raw.get("meta", {})
+    if not isinstance(meta, dict) or not isinstance(meta.get("results", {}), dict):
+        raise FDAResponseShapeError("openFDA result metadata is malformed", response, raw)
+    total = meta.get("results", {}).get("total")
+    if not results and not _is_explicit_no_matches(response) and total != 0:
+        raise FDAResponseShapeError("openFDA empty results have no consistent explicit zero Count", response, raw)
+    if total is not None:
+        if not isinstance(total, int) or isinstance(total, bool) or total < 0 or total < len(results):
+            raise FDAResponseShapeError("openFDA Count is invalid or smaller than returned records", response, raw)
+        if total > 0 and not results:
+            raise FDAResponseShapeError("openFDA positive Count has an empty result list", response, raw)
+    return raw
+
+
+def _response_context(response: httpx.Response, params: dict, raw: dict) -> dict:
+    body = response.content
+    # Some legacy unit fixtures expose a mock Response rather than bytes.
+    original_body = body if isinstance(body, bytes) else None
+    total = raw.get("meta", {}).get("results", {}).get("total")
+    if _is_explicit_no_matches(response):
+        total = 0
+    return {
+        "state": "explicit_zero_results" if total == 0 else "response_received",
+        "http_status": response.status_code, "final_url": str(response.url),
+        "params": dict(params), "total_hits": total,
+        "retrieved": len(raw.get("results", [])),
+        "response_sha256": hashlib.sha256(original_body).hexdigest() if original_body is not None else None,
+        "response_bytes": len(original_body) if original_body is not None else None,
+        "api_returned_identity": [_fda_api_identity(row) for row in raw.get("results", [])],
+    }
+
+
+def _coverage_for_query(raw: dict, parsed: dict) -> dict:
+    context = raw.get("_matrix_native_query_context", {})
+    total = context.get("total_hits") if isinstance(context, dict) else None
+    if total is None:
+        total = raw.get("meta", {}).get("results", {}).get("total")
+    retrieved = len(raw.get("results", []))
+    # A missing Count remains unknown. An empty array alone is not a negative
+    # search and must not be converted to a fabricated complete Count of zero.
+    if not retrieved and context.get("state") == "explicit_zero_results":
+        total = 0
+    known_total = isinstance(total, int) and not isinstance(total, bool) and total >= 0
+    complete = known_total and retrieved >= total
+    return {
+        "state": "complete_for_query" if complete else "partial",
+        "total_hits": total, "retrieved": retrieved,
+        "name_matched_records": parsed.get("name_matched_records", 0),
+        "exact_name_field_records": parsed.get("exact_name_field_records", 0),
+        "search_complete": complete, "truncated": known_total and retrieved < total,
+        "scope": "specified_openfda_label_name_field_query",
+        "fulltext_files_obtained": False, "all_us_products_verified": False,
+        "note": "Count仅该名称字段检索的标签记录；未完成FDA全部产品、现行性、盐型/制剂或医学适用性核实。",
+    }
+
+
 async def fetch_fda_label_async(drug_name: str, limit: int = 3) -> dict:
     context = _fda_native_query_context(drug_name)
     url = context["endpoint"]
@@ -201,9 +302,8 @@ async def fetch_fda_label_async(drug_name: str, limit: int = 3) -> dict:
     }
     timeout = httpx.Timeout(60.0, connect=30.0)
     resp = await _fetch_with_retry_async(url, params, timeout)
-    raw = dict(resp.json())
-    context.update(state="response_received", http_status=resp.status_code, final_url=str(resp.url),
-                   params=dict(params), api_returned_identity=[_fda_api_identity(row) for row in raw.get("results", [])])
+    raw = _read_label_response(resp)
+    context.update(_response_context(resp, params, raw))
     raw["_matrix_native_query_context"] = context
     return raw
 
@@ -217,9 +317,8 @@ async def fetch_fda_label_by_brand_async(brand_name: str, limit: int = 3) -> dic
     }
     timeout = httpx.Timeout(60.0, connect=30.0)
     resp = await _fetch_with_retry_async(url, params, timeout)
-    raw = dict(resp.json())
-    context.update(state="response_received", http_status=resp.status_code, final_url=str(resp.url),
-                   params=dict(params), api_returned_identity=[_fda_api_identity(row) for row in raw.get("results", [])])
+    raw = _read_label_response(resp)
+    context.update(_response_context(resp, params, raw))
     raw["_matrix_native_query_context"] = context
     return raw
 
@@ -229,9 +328,17 @@ async def search_drug_by_name(drug_name: str, limit: int = 5) -> list[dict]:
     if not drug_name.strip() or limit < 1:
         return []
     raw = await fetch_fda_label_async(drug_name, limit=min(limit, 10))
+    native_queries = [deepcopy(raw.get("_matrix_native_query_context", {}))]
+    if not raw.get("results"):
+        # Change only the queried name field. Keep the exact requested word;
+        # no legacy alias, salt stripping or label-body fallback is used.
+        raw = await fetch_fda_label_by_brand_async(drug_name, limit=min(limit, 10))
+        native_queries.append(deepcopy(raw.get("_matrix_native_query_context", {})))
     context = raw.get("_matrix_native_query_context", {})
     results, seen = [], set()
     for label in raw.get("results", []):
+        if _label_name_match(label, drug_name, context.get("search_field"))["state"] == "name_field_unmatched":
+            continue
         fields = label.get("openfda") or {}
         for name in fields.get("generic_name") or fields.get("brand_name") or []:
             if not isinstance(name, str) or not name.strip() or name.casefold() in seen:
@@ -240,7 +347,10 @@ async def search_drug_by_name(drug_name: str, limit: int = 5) -> list[dict]:
             results.append({"name": name, "name_cn": "",
                 "application_number": (fields.get("application_number") or [""])[0],
                 "source_url": context.get("final_url", context.get("endpoint", "")),
-                "native_query_context": context, "identity_match_status": "candidate"})
+                "native_query_context": context, "native_queries": native_queries,
+                "identity_match_status": "candidate"})
+    if raw.get("results") and not results:
+        raise RuntimeError("openFDA returned label rows but no requested name field was matched; target identity is unresolved")
     return results[:limit]
 
 
@@ -279,6 +389,33 @@ def _parse_single_label(label: dict, drug_name: str = "") -> dict:
     }
 
 
+def _name_field_contains(name: str, value: str) -> bool:
+    def normalized(text):
+        return re.sub(r"\s+", " ", text.casefold()).strip()
+    return bool(re.search(r"(?<!\w)" + re.escape(normalized(name)) + r"(?!\w)", normalized(value)))
+
+
+def _label_name_match(label: dict, requested_name: str, field: str | None) -> dict:
+    fields = label.get("openfda") or {}
+    field_names = [field] if field else ["generic_name", "brand_name"]
+    values = []
+    for key in field_names:
+        raw_values = fields.get(key) or []
+        if isinstance(raw_values, str):
+            raw_values = [raw_values]
+        values.extend({"field": key, "value": value} for value in raw_values if isinstance(value, str))
+    matches = [row for row in values if _name_field_contains(requested_name, row["value"])]
+    exact_matches = [row for row in matches if row["value"].strip().casefold() == requested_name.strip().casefold()]
+    return {
+        "state": "name_field_candidate" if matches else "name_field_unmatched",
+        "requested_name": requested_name, "examined_fields": field_names,
+        "matching_values": matches, "product_identity_verified": False,
+        "exact_name_values": exact_matches,
+        "name_relation": "exact_name" if exact_matches else "containing_name" if matches else "unmatched",
+        "note": "仅标签名称字段匹配；不是批准、同一盐型/复方或医学支持确认。",
+    }
+
+
 def parse_fda_api_response(raw_json: str | dict, drug_name: str = "") -> dict:
     if isinstance(raw_json, str):
         try:
@@ -294,24 +431,58 @@ def parse_fda_api_response(raw_json: str | dict, drug_name: str = "") -> dict:
     if not results:
         return {"status": "FDA API无返回结果", "drug_name": drug_name, "total": 0}
 
-    products = [_parse_single_label(r, drug_name) for r in results]
-    best = _pick_best_result(results)
+    context = api_data.get("_matrix_native_query_context", {})
+    query_field = context.get("search_field") if isinstance(context, dict) else None
+    products = []
+    matched_results = []
+    exact_results = []
+    for row in results:
+        match = _label_name_match(row, drug_name, query_field)
+        product = _parse_single_label(row, drug_name)
+        product["name_match"] = match
+        if match["state"] == "name_field_candidate":
+            matched_results.append(row)
+            if match["name_relation"] == "exact_name":
+                exact_results.append(row)
+        else:
+            # Keep returned metadata reviewable, but not somebody else's PK
+            # as the requested drug's primary result.
+            for key in list(product):
+                if key not in ("api_identity", "identity_status", "name_match", "brand_name", "generic_name", "manufacturer", "application_number", "ndc_codes", "route", "product_type", "source"):
+                    product[key] = {} if key == "pk_parsed" else ""
+        products.append(product)
+    best = _pick_best_result(exact_results or matched_results)
 
     best_openfda = best.get("openfda") or {}
     best_pk_text = _get_first_item(best, "pharmacokinetics") or \
                    _get_first_item(best, "clinical_pharmacology") or ""
+    best_index = next((index for index, row in enumerate(results) if row is best), None)
+    selected_identity = ({"api_identity": _fda_api_identity(best),
+                          "name_match": _label_name_match(best, drug_name, query_field),
+                          "requested_name": drug_name, "response_result_index": best_index,
+                          "source_pointer": f"/results/{best_index}",
+                          "selection_basis": "exact_name_first_then_existing_nda_pk_order",
+                          "identity_status": "candidate_only", "professional_review_state": "pending",
+                          "product_identity_verified": False}
+                         if best_index is not None else None)
 
     return {
-        "status": "解析成功",
+        "status": "解析成功" if matched_results else "identity_unresolved",
         "drug_name": drug_name,
         "total_results": api_data.get("meta", {}).get("results", {}).get("total", 0),
         "products": products,
-        "brand_name":         _title_case(_get_first_item(best_openfda, "brand_name") or drug_name),
-        "generic_name":       _get_first_item(best_openfda, "generic_name") or drug_name,
+        "name_matched_records": len(matched_results),
+        "exact_name_field_records": len(exact_results),
+        "selected_label_identity": selected_identity,
+        # query_context is an original metadata container in the shared
+        # translation contract, preserving the API-returned product names.
+        "query_context": {"selected_label_identity": deepcopy(selected_identity)},
+        "brand_name":         _title_case(_get_first_item(best_openfda, "brand_name")),
+        "generic_name":       _get_first_item(best_openfda, "generic_name"),
         "manufacturer":      _get_first_item(best_openfda, "manufacturer_name") or "",
         "application_number": _get_first_item(best_openfda, "application_number") or "",
         "ndc":               _get_first_item(best_openfda, "product_ndc") or "",
-        "route":             _get_first_item(best_openfda, "route") or "Oral",
+        "route":             _get_first_item(best_openfda, "route"),
         "pk_parameters":     best_pk_text[:3000],
         "pk_parsed":        extract_pk_from_text(best_pk_text),
         "pharmacodynamics":   _get_first_item(best, "pharmacodynamics") or "",
@@ -402,7 +573,7 @@ class FDADrugsSource(BaseDataSource):
                 "error_detail": "药品名称不能为空",
                 "note": "药品名称不能为空",
             }
-        cache_key = "literal-name-v2:" + drug_name
+        cache_key = "literal-name-v3:" + drug_name
         if cache_key in _FDA_CACHE:
             cached_result, cached_at = _FDA_CACHE[cache_key]
             if time.time() - cached_at < _FDA_CACHE_TTL:
@@ -412,6 +583,7 @@ class FDADrugsSource(BaseDataSource):
                 del _FDA_CACHE[cache_key]
 
         native_queries = []
+        raw_api_responses = []
 
         async def _fetch_and_parse(name: str, limit: int = 3, by_brand: bool = False) -> dict:
             context = _fda_native_query_context(name, by_brand=by_brand)
@@ -450,6 +622,12 @@ class FDADrugsSource(BaseDataSource):
                 return {"status": "error", "note": error_info["error_message"], "error_info": error_info}
             except (json.JSONDecodeError, ValueError) as e:
                 context.update(state="invocation_failed", error=str(e))
+                if isinstance(e, FDAResponseShapeError):
+                    context.update(deepcopy(e.response_context))
+                    raw_api_responses.append({"requested_name": name, "search_field": context["search_field"],
+                                              "response": deepcopy(e.raw_response),
+                                              "original_response_text": e.original_response_text,
+                                              "acquisition_state": "obtained_response_unverified"})
                 error_info = classify_fda_error(e)
                 logger.error(
                     "_fetch_and_parse 解析错误: name=%s by_brand=%s msg=%s",
@@ -472,7 +650,15 @@ class FDADrugsSource(BaseDataSource):
             else:
                 context.update(state="native_response_context_unavailable")
             parsed = parse_fda_api_response(raw, drug_name=name)
+            raw_api_responses.append({"requested_name": name, "search_field": context["search_field"],
+                                      "response": deepcopy({key: value for key, value in raw.items()
+                                                           if key != "_matrix_native_query_context"})})
+            if parsed.get("selected_label_identity") is not None:
+                parsed["selected_label_identity"]["raw_api_response_index"] = len(raw_api_responses) - 1
+                parsed["query_context"] = {"selected_label_identity": deepcopy(parsed["selected_label_identity"])}
             parsed["native_queries"] = native_queries
+            parsed["raw_api_responses"] = raw_api_responses
+            parsed["coverage"] = _coverage_for_query(raw, parsed)
             return parsed
 
         input_is_brand = bool(drug_map.get_inn_for_brand(drug_name))
@@ -480,6 +666,12 @@ class FDADrugsSource(BaseDataSource):
             parsed = await _fetch_and_parse(drug_name, by_brand=True)
         else:
             parsed = await _fetch_and_parse(drug_name, by_brand=False)
+
+        if parsed.get("status") == "FDA API无返回结果":
+            # Brand names newly approved or absent from drug_map are valid
+            # inputs. Query the same literal in the other name field once.
+            parsed = await _fetch_and_parse(drug_name, by_brand=not input_is_brand)
+            native_queries[-1]["supplement_reason"] = "same_literal_other_name_field_after_explicit_zero"
 
         if parsed.get("status") == "error":
             error_info = parsed.get("error_info", classify_fda_error(Exception(parsed.get("note", "unknown"))))
@@ -492,6 +684,7 @@ class FDADrugsSource(BaseDataSource):
                 "note": error_info["error_message"],
                 "error_info": error_info,
                 "native_queries": native_queries,
+                "raw_api_responses": deepcopy(raw_api_responses),
                 "identity_status": "unconfirmed",
             }
 
@@ -531,11 +724,13 @@ def _wrap_result(parsed: dict, drug_name: str) -> FDADataSourceResult:
             "status": "not_found",
             "drug_name": drug_name,
             "source": "FDA",
-            "note": "FDA 未找到该药品的 Label 记录",
+            "note": "本次openFDA指定通用名/商品名字段检索未检出Label；不表示FDA未批准或该药不存在。",
             "native_queries": deepcopy(parsed.get("native_queries", [])),
             "identity_status": "unconfirmed",
             "unexecuted_legacy_brand_candidates": parsed.get("unexecuted_legacy_brand_candidates", []),
             "brand_supplement_status": parsed.get("brand_supplement_status", "not_evaluated"),
+            "coverage": deepcopy(parsed.get("coverage", {})),
+            "raw_api_responses": deepcopy(parsed.get("raw_api_responses", [])),
         }
 
         # 强制性本地持久化存储（not_found结果也需保存）
@@ -579,7 +774,7 @@ def _wrap_result(parsed: dict, drug_name: str) -> FDADataSourceResult:
 
     # success 情况
     result = {
-        "status": "success",
+        "status": "error" if parsed.get("status") == "identity_unresolved" else "success",
         "drug_name": drug_name,
         "source": "FDA",
         "products": parsed.get("products", []),
@@ -603,9 +798,17 @@ def _wrap_result(parsed: dict, drug_name: str) -> FDADataSourceResult:
         "pk_parsed": parsed.get("pk_parsed", {}),
         "native_queries": deepcopy(parsed.get("native_queries", [])),
         "identity_status": "candidate_only",
+        "selected_label_identity": deepcopy(parsed.get("selected_label_identity")),
+        "query_context": deepcopy(parsed.get("query_context", {})),
         "unexecuted_legacy_brand_candidates": parsed.get("unexecuted_legacy_brand_candidates", []),
         "brand_supplement_status": parsed.get("brand_supplement_status", "not_evaluated"),
+        "coverage": deepcopy(parsed.get("coverage", {})),
+        "raw_api_responses": deepcopy(parsed.get("raw_api_responses", [])),
     }
+    if parsed.get("status") == "identity_unresolved":
+        result["error_detail"] = "openFDA返回记录未匹配所查名称字段；保留候选元数据，不采用其医学内容。"
+        result["note"] = result["error_detail"]
+        result["identity_status"] = "unconfirmed"
 
     # 强制性本地持久化存储（success结果）
     _persist_start2 = time.time()

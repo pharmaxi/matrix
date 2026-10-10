@@ -30,7 +30,7 @@ def isolated_fda(monkeypatch, tmp_path):
                                  "Drug extended-release", "sitagliptin+metformin", "Janumet",
                                  'name" OR other', "  MiXeD Unknown  "])
 async def test_api_query_does_not_strip_salts_forms_or_components(monkeypatch, name):
-    response = httpx.Response(200, json={"results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
+    response = httpx.Response(200, json={"meta": {"results": {"total": 0}}, "results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
     fetch = AsyncMock(return_value=response)
     monkeypatch.setattr(fda, "_fetch_with_retry_async", fetch)
     raw = await fda.fetch_fda_label_async(name)
@@ -39,7 +39,7 @@ async def test_api_query_does_not_strip_salts_forms_or_components(monkeypatch, n
     context = raw["_matrix_native_query_context"]
     assert context["requested_name"] == name
     assert context["salt_stripped"] is False
-    assert context["state"] == "response_received" and context["http_status"] == 200
+    assert context["state"] == "explicit_zero_results" and context["http_status"] == 200
     assert context["api_returned_identity"] == []
 
 
@@ -54,7 +54,10 @@ async def test_returned_potassium_candidate_is_separate_from_sodium_input_and_pe
     assert result["native_queries"][0]["search"] == 'openfda.generic_name:"warfarin sodium"'
     assert result["native_queries"][0]["api_returned_identity"][0]["generic_name"] == ["WARFARIN POTASSIUM"]
     assert result["products"][0]["api_identity"]["generic_name"] == ["WARFARIN POTASSIUM"]
-    assert result["identity_status"] == result["products"][0]["identity_status"] == "candidate_only"
+    assert result["status"] == "error" and result["identity_status"] == "unconfirmed"
+    assert result["products"][0]["identity_status"] == "candidate_only"
+    assert result["products"][0]["name_match"]["state"] == "name_field_unmatched"
+    assert result["pk_parameters"] == result["generic_name"] == ""
     saved = json.loads(isolated_fda.read_text(encoding="utf-8"))
     assert saved["native_queries"] == result["native_queries"]
     assert saved["products"][0]["api_identity"]["substance_name"] == ["WARFARIN POTASSIUM"]
@@ -72,14 +75,15 @@ async def test_unsourced_brand_fallback_is_reviewable_and_never_queried_or_learn
     monkeypatch.setattr(fda.drug_map, "get_brands_for_inn", lambda _: ["Unverified other salt", "Unverified combination"])
     learn = Mock()
     monkeypatch.setattr(fda.drug_map, "learn_from_result", learn)
-    response = httpx.Response(200, json={"results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
+    response = httpx.Response(200, json={"meta": {"results": {"total": 0}}, "results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
     fetch = AsyncMock(return_value=response)
     monkeypatch.setattr(fda, "_fetch_with_retry_async", fetch)
     result = await fda.FDADrugsSource()._do_query("warfarin sodium")
     assert result["status"] == "not_found"
     assert result["unexecuted_legacy_brand_candidates"] == ["Unverified other salt", "Unverified combination"]
     assert result["brand_supplement_status"] == "requires_source_backed_mapping"
-    assert fetch.await_count == 1
+    assert fetch.await_count == 2
+    assert result["native_queries"][1]["search"] == 'openfda.brand_name:"warfarin sodium"'
     learn.assert_not_called()
 
 
@@ -99,7 +103,7 @@ async def test_requested_combination_brand_stays_intact_even_if_legacy_inn_is_si
 
 @pytest.mark.asyncio
 async def test_source_cache_separates_salts_and_exact_original_names(monkeypatch, isolated_fda):
-    response = httpx.Response(200, json={"results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
+    response = httpx.Response(200, json={"meta": {"results": {"total": 0}}, "results": []}, request=httpx.Request("GET", "https://api.fda.gov/drug/label.json"))
     fetch = AsyncMock(return_value=response)
     monkeypatch.setattr(fda, "_fetch_with_retry_async", fetch)
     source = fda.FDADrugsSource()
@@ -107,7 +111,7 @@ async def test_source_cache_separates_salts_and_exact_original_names(monkeypatch
         result = await source._do_query(name)
         assert result["drug_name"] == name
         assert result["native_queries"][0]["requested_name"] == name
-    assert fetch.await_count == 3 and len(fda._FDA_CACHE) == 3
+    assert fetch.await_count == 6 and len(fda._FDA_CACHE) == 3
 
 
 @pytest.mark.asyncio

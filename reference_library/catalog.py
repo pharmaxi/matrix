@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .github_links import github_context, github_fields
+
 DEFAULT_ROOT = Path(__file__).resolve().parents[1] / "reference_data"
 SCOPE_NOTE = "仅检索资料登记信息；本地收录不代表现行有效、完成全文审阅或适用于具体产品。"
 
@@ -83,6 +85,10 @@ class ReferenceLibrary:
             value["local_file_available"] = False
         value["library_relative_path"] = original_library_path(row.get("original_relative_path", ""))
         value["download_href"] = "/api/library/files/" + row["file_id"]
+        # Listing checks existence only. The original download endpoint verifies
+        # byte length and SHA256; neither operation is a medical approval.
+        value["local_file_integrity"] = "not_checked" if value["local_file_available"] else "unavailable"
+        value.update(github_fields(row))
         return value
 
     def search(self, query: str = "", *, topic: str = "", language: str = "",
@@ -130,6 +136,7 @@ class ReferenceLibrary:
                 "jurisdictions": sorted({f["publishing_jurisdiction"] for f in self.files}),
                 "kinds": sorted({f["kind"] for f in self.files}),
                 "unclosed_items": self.data["unclosed_items"],
+                "github_originals": github_context(),
                 "scope_note": SCOPE_NOTE}
 
 

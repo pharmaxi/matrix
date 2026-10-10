@@ -11,15 +11,16 @@ sources/dailymed.py
   ✅ 沙箱可运行，本地/生产环境均可
 
 URL构造：
-  搜索页：https://dailymed.nlm.nih.gov/dailymed/search.cfm?search={drug}&type=brand
+  搜索页：https://dailymed.nlm.nih.gov/dailymed/search.cfm?query={drug}&labeltype=human
   详情页：https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid={setid}
 """
 
 import httpx
 import re
 import logging
+import hashlib
 from html import unescape
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlencode, urljoin
 from typing import Optional
 import config
 
@@ -71,19 +72,22 @@ class DailyMedSource(BaseDataSource):
                 "note": "药品名称不能为空",
             }
         try:
-            setid = await _find_setid(drug_name)
+            search_context = {"requested_name": drug_name, "state": "planned", "product_identity_verified": False}
+            setid = await _find_setid(drug_name, search_context)
             if not setid:
                 not_found_result = {
                     "status": "not_found",
                     "drug_name": drug_name,
                     "source": "DailyMed",
-                    "note": f"DailyMed 未找到该药品（{drug_name}）。搜索页：{DAILYMED_SEARCH}",
+                    "note": f"本次DailyMed名称检索未检出匹配标签（{drug_name}）；不表示未批准或该药不存在。",
+                    "query_context": search_context,
+                    "identity_status": "unconfirmed",
                 }
                 from .force_persist import force_persist as _fp_dm_nf
                 _fp_dm_nf("dailymed", drug_name, not_found_result)
                 return not_found_result
 
-            detail_url = f"{DAILYMED_DRUG_PAGE}?setid={setid}"
+            detail_url = search_context.get("selected_label_url") or f"{DAILYMED_DRUG_PAGE}?{urlencode({'setid': setid})}"
 
             async def _fetch_detail_page():
                 if HTTP_POOL_AVAILABLE:
@@ -98,17 +102,34 @@ class DailyMedSource(BaseDataSource):
                 try:
                     resp = await client.get(detail_url)
                     resp.raise_for_status()
+                    search_context["label_response"] = {
+                        "http_status": resp.status_code, "final_url": str(resp.url),
+                        "response_sha256": hashlib.sha256(resp.content).hexdigest(),
+                        "response_bytes": len(resp.content),
+                        "acquisition_level": "label_html_response",
+                    }
                     return resp.text
                 finally:
-                    if not HTTP_POOL_AVAILABLE and isinstance(client, httpx.AsyncClient):
+                    if not HTTP_POOL_AVAILABLE:
                         await client.aclose()
 
-            html = await retry_http_request(
-                _fetch_detail_page,
-                max_retries=STANDARD_RETRY_CONFIG.max_retries,
-                retry_delays=STANDARD_RETRY_CONFIG.retry_delays,
-            )
+            if search_context.get("response_kind") == "direct_label_redirect":
+                html = search_context["original_response_html"]
+                search_context["label_response"] = {
+                    key: search_context.get(key) for key in ("http_status", "final_url", "response_sha256", "response_bytes")
+                }
+                search_context["label_response"]["acquisition_level"] = "label_html_response"
+            else:
+                html = await retry_http_request(
+                    _fetch_detail_page,
+                    max_retries=STANDARD_RETRY_CONFIG.max_retries,
+                    retry_delays=STANDARD_RETRY_CONFIG.retry_delays,
+                )
 
+            if not _label_heading_matches(html, drug_name):
+                search_context["label_state"] = "name_unmatched"
+                raise ValueError("DailyMed label heading does not match the requested name; body mentions are not target identity")
+            search_context["label_state"] = "name_matched_candidate"
             text = _strip_html(html)
             info = _extract_all_fields(text, html, detail_url)
 
@@ -118,6 +139,18 @@ class DailyMedSource(BaseDataSource):
                 "source": "DailyMed",
                 "detail_url": detail_url,
                 "setid": setid,
+                "query_context": search_context,
+                "identity_status": "candidate_only",
+                "original_label_html": html,
+                "original_label_text": text,
+                "coverage": {
+                    "state": "partial", "retrieved": 1,
+                    "total_hits": search_context.get("total_hits"),
+                    "search_complete": False,
+                    "scope": "one_matched_label_from_human_name_search",
+                    "all_us_products_verified": False,
+                    "note": "仅取得一个名称匹配候选标签；未核全部版本、产品同一性或现行适用性。",
+                },
                 **info,
             }
 
@@ -132,6 +165,8 @@ class DailyMedSource(BaseDataSource):
                 "drug_name": drug_name,
                 "source": "DailyMed",
                 "note": f"DailyMed HTTP 错误：{e.response.status_code}",
+                "query_context": locals().get("search_context", {}),
+                "identity_status": "unconfirmed",
             }
             from .force_persist import force_persist as _fp_dm_err1
             _fp_dm_err1("dailymed", drug_name, error_result)
@@ -142,6 +177,8 @@ class DailyMedSource(BaseDataSource):
                 "drug_name": drug_name,
                 "source": "DailyMed",
                 "note": f"DailyMed 查询失败：{str(e)}",
+                "query_context": locals().get("search_context", {}),
+                "identity_status": "unconfirmed",
             }
             from .force_persist import force_persist as _fp_dm_err2
             _fp_dm_err2("dailymed", drug_name, error_result)
@@ -159,13 +196,50 @@ async def query(drug_name: str) -> dict:
     return await _source.query(drug_name)
 
 
+def _official_label_url(href: str) -> str:
+    parsed = urlparse(unescape(href))
+    if not parsed.path and not parsed.netloc:
+        parsed = urlparse(DAILYMED_DRUG_PAGE + "?" + parsed.query)
+    else:
+        absolute = urljoin(DAILYMED_SEARCH, "/" + href if href.startswith("dailymed/") else href)
+        parsed = urlparse(unescape(absolute))
+    if (parsed.scheme != "https" or parsed.hostname not in ("dailymed.nlm.nih.gov", "www.dailymed.nlm.nih.gov")
+            or not parsed.path.endswith(("/drugInfo.cfm", "/fdaDrugXsl.cfm"))
+            or parsed.username or parsed.password or not parse_qs(parsed.query).get("setid")):
+        return ""
+    return parsed.geturl()
+
+
+def _label_heading_matches(html: str, drug_name: str) -> bool:
+    headings = re.findall(r'<h1\b[^>]*>(.*?)</h1\s*>', html, re.I | re.S)
+    wanted = re.sub(r"\s+", " ", drug_name.casefold().replace("-", " ")).strip()
+    pattern = re.compile(r"(?<!\w)" + re.escape(wanted) + r"(?!\w)")
+    for heading in headings:
+        heading_text = unescape(_strip_html(heading)).casefold()
+        if any(marker in heading_text for marker in ("search results", "search for", "request blocked", "access denied",
+                                                     "verify your", "verification required", "captcha", "security check")):
+            continue
+        # DailyMed's actual product-name container is within the label h1.
+        # An arbitrary query/error heading naming the drug is not its label.
+        label = re.search(r'<([a-z][a-z0-9]*)\b[^>]*\bid\s*=\s*[\"\']drug-label[\"\'][^>]*>(.*?)</\1\s*>', heading, re.I | re.S)
+        if not label:
+            continue
+        value = re.sub(r"\s+", " ", unescape(_strip_html(label.group(2))).casefold().replace("-", " ")).strip()
+        if pattern.search(value):
+            return True
+    return False
+
+
 # ─────────────────────────────────────────────────────────
 # 私有函数（纯 httpx + re，不依赖 bs4）
 # ─────────────────────────────────────────────────────────
 
-async def _find_setid(drug_name: str) -> str:
+async def _find_setid(drug_name: str, context: Optional[dict] = None) -> str:
     """从搜索页找到 setid"""
-    search_url = f"{DAILYMED_SEARCH}?search={drug_name.replace(' ', '+')}&type=brand"
+    search_url = f"{DAILYMED_SEARCH}?{urlencode({'query': drug_name, 'labeltype': 'human'})}"
+    if context is None:
+        context = {}
+    context.update(search_url=search_url, state="provider_invoked")
     try:
         async def _fetch_search_page() -> str:
             async with httpx.AsyncClient(
@@ -175,6 +249,10 @@ async def _find_setid(drug_name: str) -> str:
             ) as client:
                 resp = await client.get(search_url)
                 resp.raise_for_status()
+                content = resp.content if isinstance(resp.content, bytes) else None
+                context.update(http_status=resp.status_code, final_url=str(resp.url), state="response_received",
+                               response_sha256=hashlib.sha256(content).hexdigest() if content is not None else None,
+                               response_bytes=len(content) if content is not None else None)
                 return resp.text
 
         html = await retry_http_request(
@@ -182,6 +260,22 @@ async def _find_setid(drug_name: str) -> str:
             max_retries=STANDARD_RETRY_CONFIG.max_retries,
             retry_delays=STANDARD_RETRY_CONFIG.retry_delays,
         )
+        context["original_response_html"] = html
+        visible_text = _strip_html(html).lower()
+        if any(marker in visible_text for marker in ("did not enter a keyword", "please enter a keyword", "enter a search term")):
+            context["state"] = "query_not_received"
+            raise ValueError("DailyMed did not receive a search keyword; zero on this page is not a negative search")
+        final_label_url = _official_label_url(context.get("final_url", ""))
+        if final_label_url:
+            if not _label_heading_matches(html, drug_name):
+                context["state"] = "direct_label_name_unmatched"
+                raise ValueError("DailyMed redirected label heading does not match the requested name")
+            selected_setid = parse_qs(urlparse(final_label_url).query)["setid"][0]
+            context.update(state="name_matched_candidate", response_kind="direct_label_redirect",
+                           selected_label_url=final_label_url, selected_setid=selected_setid, total_hits=None)
+            return selected_setid
+        count_match = re.search(r"\((\d[\d,]*)\s+results?\)", visible_text)
+        context["total_hits"] = int(count_match.group(1).replace(",", "")) if count_match else None
 
         drug_lower = re.sub(r"\s+", " ", drug_name.lower().replace("-", " ")).strip()
         drug_pattern = re.compile(r"(?<!\w)" + re.escape(drug_lower) + r"(?!\w)")
@@ -191,7 +285,9 @@ async def _find_setid(drug_name: str) -> str:
         for href, label_html in anchors:
             setids = parse_qs(urlparse(unescape(href)).query).get("setid", [])
             label = re.sub(r"\s+", " ", unescape(_strip_html(label_html)).lower().replace("-", " ")).strip()
-            if setids and drug_pattern.search(label):
+            official_url = _official_label_url(href)
+            if setids and official_url and drug_pattern.search(label):
+                context.update(state="name_matched_candidate", selected_link_text=label, selected_setid=setids[0], selected_label_url=official_url)
                 return setids[0]
 
         setid_matches = list(re.finditer(r'setid=([^"&]+)', html))
@@ -199,9 +295,9 @@ async def _find_setid(drug_name: str) -> str:
         # page or block screen also cannot establish a negative search result.
         if setid_matches:
             raise ValueError("DailyMed returned label links but none could be matched to the requested drug")
-        visible_text = _strip_html(html).lower()
         if not any(marker in visible_text for marker in ("no results", "no matches", "0 results", "no labels found")):
             raise ValueError("DailyMed search response has no recognizable results or explicit zero-result message")
+        context.update(state="explicit_zero_results", total_hits=0)
 
     except Exception as e:
         logger.warning(f"[DailyMed] setid搜索失败: {type(e).__name__}: {e}")

@@ -369,7 +369,13 @@ class PubMedCorpusCollector:
                "new_requests_this_attempt": self.requests, "response_events": self.response_events,
                "problems": self.problems, "fulltext_retrieved": False, "scientific_support": "not_evaluated",
                "human_approval": False, "topic_classification": "search-term candidates; content review pending",
-               "identity_applicability": "warfarin active-moiety/brand/MeSH hits do not establish target sodium-salt formulation relevance",
+               "identity_applicability": (
+                   "Target input: " + json.dumps(self.plan.get("drug_input"), ensure_ascii=False)
+                   + "; caller-confirmed search terms: "
+                   + json.dumps(self.plan.get("verified_names_declared", []), ensure_ascii=False)
+                   + ". Search-name hits and acquired metadata/abstracts do not establish product identity, "
+                   "salt/formulation relevance, study conditions or target-project applicability; professional review pending."
+               ),
                "snapshot_limit": "Live NCBI index, not a frozen snapshot; counts, ID sets and retrieval times are recorded and compared at termination",
                "attempt_path": str(self.attempt)}
         _write_new(self.attempt / "search_log.json", log)

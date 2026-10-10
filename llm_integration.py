@@ -1742,6 +1742,38 @@ def _build_ema_pdf_summary(ema_products: list) -> str:
     return "\n".join(lines)
 
 
+def _fda_pk_product_notice(drug_name: str, data: dict) -> str:
+    """Bind displayed FDA PK values to the selected label, never products[0]."""
+    import re
+    context = data.get("query_context", {}) if isinstance(data, dict) else {}
+    selected = context.get("selected_label_identity") if isinstance(context, dict) else None
+    if not isinstance(selected, dict):
+        selected = data.get("selected_label_identity") if isinstance(data, dict) else None
+
+    def text(value):
+        if isinstance(value, list):
+            value = "；".join(item for item in value if isinstance(item, str) and item.strip())
+        if not isinstance(value, str) or not value.strip():
+            return "未记录"
+        value = re.sub(r"[\r\n\t]+", " ", value).strip()
+        return re.sub(r"([\\`*_{}\[\]<>|])", r"\\\1", value)
+
+    prefix = f"> **FDA PK来源产品与审阅状态**：检索原名：{text(drug_name)}。"
+    if not isinstance(selected, dict) or not isinstance(selected.get("api_identity"), dict):
+        return prefix + "未保存被选具体标签身份，本表FDA数值的来源产品尚未绑定；不从第一条产品或输入药名补猜。候选身份 candidate；专业复核 pending，产品同一性及项目取值待核。\n"
+    identity = selected["api_identity"]
+    match = selected.get("name_match", {})
+    relation = match.get("name_relation", "unmatched") if isinstance(match, dict) else "unmatched"
+    relation_label = {"exact_name": "仅名称字段完全匹配", "containing_name": "仅名称字段包含输入",
+                      "unmatched": "名称未匹配"}.get(relation, "名称关系未确认")
+    pointer = selected.get("source_pointer", "")
+    return (prefix + "本段被选FDA标签通用名：" + text(identity.get("generic_name"))
+            + "；商品名：" + text(identity.get("brand_name"))
+            + "；申请号原值：" + text(identity.get("application_number"))
+            + "；原响应位置：" + text(pointer) + "。名称关系：" + relation_label
+            + "。候选身份 candidate；专业复核 pending。保留该标签完整盐型、复方及制剂名称；未确认与检索对象同一产品，不能把其数值直接作为所输单药或目标项目证据；研究条件与适用性待核。\n")
+
+
 def _build_template_report(drug_name, raw_data, parsed_data):
     """
     v2.7 模板报告（八章节结构）：
@@ -1771,7 +1803,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     fda = dict(_raw_fda)
     # Parsed content must never overwrite the retrieval result and its coverage.
     fda.update({k: v for k, v in _par_fda.items()
-                if v and k not in ('status', 'coverage', 'query_context')})
+                if v and k not in ('status', 'coverage', 'query_context', 'selected_label_identity')})
     if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
         fda["pk_parsed"] = _par_fda["pk_parsed"]
     
@@ -1810,6 +1842,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 
     fda_pk = fda.get("pk_parsed", {})
     pk_table = _build_pk_table(fda_pk, ema_products)
+    pk_product_notice = _fda_pk_product_notice(drug_name, fda)
 
     psg_section = _build_psg_section(fda_guid)
     ema_section = _build_ema_section(ema_raw)
@@ -1917,6 +1950,8 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     md += f"""
 ### 1.4 关键 PK 参数及 BE 等效性区间
 
+{pk_product_notice}
+
 {pk_table}
 
 {BE_EVALUATION_NOTICE}
@@ -1926,6 +1961,8 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 ## 2. PK 参数对比表
 
 **数据来源**：FDA Label、EMA SmPC、PMDA IF
+
+{pk_product_notice}
 
 {pk_table}
 
@@ -2630,7 +2667,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     fda = dict(_raw_fda)
     # Parsed content must never overwrite the retrieval result and its coverage.
     fda.update({k: v for k, v in _par_fda.items()
-                if v and k not in ('status', 'coverage', 'query_context')})
+                if v and k not in ('status', 'coverage', 'query_context', 'selected_label_identity')})
     if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
         fda["pk_parsed"] = _par_fda["pk_parsed"]
     
@@ -2666,6 +2703,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     
     fda_pk = fda.get("pk_parsed", {})
     pk_table = _build_pk_table(fda_pk, ema_products)
+    pk_product_notice = _fda_pk_product_notice(drug_name, fda)
     
     psg_section = _build_psg_section(fda_guid)
     ema_section = _build_ema_section(ema_raw)
@@ -2758,6 +2796,8 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     md += f"""
 ### 1.5 关键 PK 参数及 BE 等效性区间
 
+{pk_product_notice}
+
 {pk_table}
 
 {BE_EVALUATION_NOTICE}
@@ -2769,6 +2809,8 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 **数据来源**：FDA Label、EMA SmPC、PMDA IF
 
 {'### 缓控释名称线索及证据缺口\n\n> 名称提示可能为' + er_type + '剂型；释放特征、tmax/Cmax变化与采血设计须按本品原文及适用指南核实，不预设变化方向或倍数。\n\n' if is_er else '> 当前名称未命中缓控释标记；释放特征待核实，不能据此确认为常规释放剂型。'}
+
+{pk_product_notice}
 
 {pk_table}
 

@@ -105,6 +105,22 @@ def test_partition_complement_dedup_and_terminal_membership(tmp_path):
     assert "TY  - CHAP" in (Path(result["attempt_path"]) / "literature.ris").read_text()
 
 
+@pytest.mark.parametrize("original,names", [
+    ("SYNTHETIC NEW TABLET", ["SYNTHETIC new ingredient", "SYNTHETIC new brand"]),
+    ("SYNTHETIC 日本の新成分", ["SYNTHETIC Japanese ingredient"]),
+    ("SYNTHETIC potassium", ["SYNTHETIC potassium"]),
+])
+def test_applicability_note_uses_actual_plan_without_prior_drug_or_salt(tmp_path, original, names):
+    actual_plan = t.make_plan(original, [], verified_names=names, identity_sources=["https://example.org/synthetic-identity-only"])
+    result = collect_pubmed_corpus(actual_plan, tmp_path / "new-drug", client=FakeNCBI(), page_size=2, cap=3,
+                                   fetch_size=2, creation_start="2000-01-01", creation_end="2002-12-31")
+    note = result["identity_applicability"]
+    assert original in note and all(name in note for name in names)
+    assert "warfarin" not in note and "sodium-salt" not in note
+    assert "do not establish product identity" in note and "professional review pending" in note
+    assert result["human_approval"] is False and result["scientific_support"] == "not_evaluated"
+
+
 def test_single_day_over_cap_never_claims_complete(tmp_path):
     fake = FakeNCBI(); fake.single_day_overflow = True
     result = collect(tmp_path, fake)
