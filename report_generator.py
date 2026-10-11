@@ -970,7 +970,7 @@ def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict):
     heading.paragraph_format.page_break_before = True
     doc.add_paragraph(
         "以下为本次查询各数据源返回的原始数据结构化摘要。"
-        "详细原始内容请查阅 sources.zip。"
+        "详细原始内容请查阅同次下载包的原始资料、原件清单与完整审计；以实际清单为准。"
     )
     for source_name, data in raw_data.items():
         if isinstance(data, dict) and data.get("status"):
