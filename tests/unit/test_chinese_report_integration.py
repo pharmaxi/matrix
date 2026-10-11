@@ -54,7 +54,11 @@ async def test_rate_limited_dual_does_not_call_provider(monkeypatch):
     translator.assert_not_called()
     assert result["llm_report"] is None
     assert result["translation_audit"]["status"] == "unverified"
-    assert "腎機能障害患者では検討されていない。" in result["template_report"]
+    # The readable ordinary report summarizes its audit; the complete original
+    # remains available in the same result's audit and candidate package.
+    assert "runtime_candidate_bilingual.md" in result["template_report"]
+    assert any(field["original"]=="腎機能障害患者では検討されていない。" for field in result["translation_audit"]["fields"])
+    assert any(unit["original_text"]=="腎機能障害患者では検討されていない。" for unit in result["runtime_candidate_ledger"]["units"])
 
 
 def test_cache_changes_with_parsed_evidence_and_provider(monkeypatch):

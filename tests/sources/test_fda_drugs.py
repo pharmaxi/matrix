@@ -330,12 +330,12 @@ class TestParseSingleLabel:
         
         assert len(result["pk_parameters"]) <= 3000
         
-    def test_adverse_reactions_truncation(self):
+    def test_adverse_reactions_preserve_complete_observations(self):
         long_adr = "x" * 1000
         label = {"openfda": {}, "adverse_reactions": [long_adr]}
         result = _parse_single_label(label, "test")
         
-        assert len(result["adverse_reactions"]) <= 800
+        assert result["adverse_reactions"] == long_adr
         
     def test_pk_parsed_extraction(self, mock_fda_response):
         label = mock_fda_response["results"][0]
@@ -548,7 +548,7 @@ class TestQueryAsync:
                     
     @pytest.mark.asyncio
     async def test_query_not_found(self):
-        with patch("sources.fda_drugs.fetch_fda_label_async") as mock_fetch:
+        with patch("sources.fda_drugs.fetch_fda_label_async") as mock_fetch, patch("sources.fda_drugs.fetch_fda_label_by_brand_async", AsyncMock(return_value={"results": []})):
             mock_fetch.return_value = {"results": []}
             with patch("drug_map.get_brands_for_inn", return_value=[]):
                 with patch("drug_map.get_inn_for_brand", return_value=None):

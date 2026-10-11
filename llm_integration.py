@@ -118,11 +118,13 @@ async def _prepare_chinese_evidence(raw_data, parsed_data, *, allow_llm=True):
     return raw_zh, parsed_zh, audit
 
 
-def _evidence_appendix(raw_data, audit):
-    from translation_quality import format_translation_audit_markdown
+def _evidence_appendix(raw_data, audit, *, full_translation_audit=True):
+    from translation_quality import format_translation_audit_markdown, format_translation_audit_summary_markdown
     from reference_library import format_report_references
     references = format_report_references(raw_data["reference_library"]) if "reference_library" in raw_data else ""
-    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + _health_canada_metadata_markdown(raw_data) + "\n\n" + format_translation_audit_markdown(audit) + "\n\n" + references
+    audit_markdown = (format_translation_audit_markdown(audit) if full_translation_audit
+                      else format_translation_audit_summary_markdown(audit))
+    return "\n\n" + _search_coverage_markdown(raw_data) + "\n\n" + _health_canada_metadata_markdown(raw_data) + "\n\n" + audit_markdown + "\n\n" + references
 
 
 def _health_canada_metadata_markdown(raw_data):
@@ -193,7 +195,7 @@ def _with_reference_preflight(drug_name, raw_data):
 
 REPORT_SCOPE_NOTICE = (
     "> **阅读范围**：正文是基于已取得资料的选段摘要，现有模板/模型输入有字段长度和条数上限，"
-    "不能视为全部证据已综合审阅。英日文对照覆盖下方所列已提取文本；中文完整记录及其他原始字段见资料包 raw_data.json。"
+    "不能视为全部证据已综合审阅。英日文对照与尝试按后附审计注明的范围查看；其他原始字段见同次资料包 raw_data.json。"
     "未取得全文、图片、缺页和未解析附件另列待补。\n\n"
 )
 
@@ -231,6 +233,8 @@ async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_
     else:
         builder = _build_combination_template_report if is_combination else _build_template_report
         report = builder(drug_name, raw_zh, parsed_zh)
+    # The legacy string-only API has no attachment return channel. Keep its
+    # complete audit until that caller's package handoff is implemented.
     return REPORT_SCOPE_NOTICE + "> " + bridge["status"]["message"] + "\n\n" + report + _evidence_appendix(raw_data, audit)
 
 
@@ -256,7 +260,7 @@ async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict
         builder = _build_combination_template_report if is_combination else _build_template_report
         result = {"template_report": builder(drug_name, raw_zh, parsed_zh), "llm_report": None,
                   "llm_status": "disabled", "llm_error": "本次跳过模型调用", "is_combination": is_combination}
-    appendix = _evidence_appendix(raw_data, audit)
+    appendix = _evidence_appendix(raw_data, audit, full_translation_audit=bridge["report"] is not None)
     scope_notice = "" if bridge["report"] is not None else REPORT_SCOPE_NOTICE + "> " + bridge["status"]["message"] + "\n\n"
     result["template_report"] = scope_notice + result["template_report"] + appendix
     if result.get("llm_report"):
@@ -1418,12 +1422,13 @@ def _format_text_field(text, max_len=2000, indent=False):
     if not text or text == "无":
         return "无相关信息"
     prefix = "    " if indent else ""
-    if len(text) > max_len:
+    if max_len is not None and len(text) > max_len:
         return prefix + text[:max_len] + "..."
     return prefix + text
 
 
 def _pk_cell(val: str, param_name: str = "") -> str:
+    val = _usable_pk_value(val)
     """格式化PK单元格：空值显示为数据缺失提示"""
     if not val or val in ("无相关信息", "见原文", ""):
         hints = {
@@ -1435,8 +1440,97 @@ def _pk_cell(val: str, param_name: str = "") -> str:
             "protein_binding": "可从 FDA Label 或 EMA SmPC 补充",
         }
         hint = hints.get(param_name, "可从其他数据源补充")
-        return f"数据缺失（{hint}）"
+        return f"未可靠提取参数值（回查同次已取得原文与研究条件；{hint}）"
     return f"**{val}**"
+
+
+def _usable_pk_value(value):
+    """Conservative scalar display gate; original fields stay in attachments.
+
+    A unit exponent is not a measured number. Short numeric quantities/ranges
+    retain their exact spelling; clinical prose is not a scalar extraction.
+    This gate does not verify the source, conditions, statistic or applicability.
+    """
+    import re
+    import unicodedata
+    if not isinstance(value, str) or not value.strip() or len(value) > 240 or "\n" in value:
+        return ""
+    visible = unicodedata.normalize("NFKC", re.sub(r"</?(?:i|sub|sup)>", "", value.strip(), flags=re.I))
+    visible = re.sub(r"^(?:approximately|about|mean|median|range|约|大约|平均|中位数)\s*[:：]?\s*", "", visible, flags=re.I)
+    if not re.match(r"^[<>≤≥≈~≃=]?\s*[-+−]?(?:\d+(?:,\d{3})*(?:\.\d+)?|\.\d+)", visible):
+        return ""
+    remainder = re.sub(r"[-+−]?\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][-+]?\d+)?", "", visible)
+    units = r"(?:mmol|pmol|mol|mcg|μg|µg|ug|mg|ng|pg|kg|g|mL|ml|dL|L|IU|U|hours?|hrs?|hr|minutes?|mins?|min|seconds?|secs?|sec|days?|weeks?|months?|years?|h|s|%|‰)"
+    remainder = re.sub(r"(?<![A-Za-z])" + units + r"(?![A-Za-z])", "", remainder, flags=re.I)
+    remainder = re.sub(r"\b(?:to|and|mean|median|range|CI|CV|SD|SE|geometric|arithmetic)\b|小时|分钟|秒|天|平均|中位数|范围|至", "", remainder, flags=re.I)
+    return value if not re.search(r"[^\s,.;:()\[\]/·⋅*×^%‰±+\-−–—~≈≃=<>≤≥]", remainder) else ""
+
+
+def _selected_fda_identity(data):
+    context = data.get("query_context", {}) if isinstance(data, dict) else {}
+    value = context.get("selected_label_identity") if isinstance(context, dict) else None
+    if not isinstance(value, dict):
+        value = data.get("selected_label_identity") if isinstance(data, dict) else None
+    return value if isinstance(value, dict) and isinstance(value.get("api_identity"), dict) else None
+
+
+def _merge_fda_report_fields(raw, parsed):
+    """Do not graft another parsed label's PK or safety onto the selected source."""
+    result = dict(raw)
+    protected = {"status", "coverage", "query_context", "selected_label_identity", "native_queries", "raw_api_responses"}
+    selected = _selected_fda_identity(raw)
+    parsed_selected = _selected_fda_identity(parsed)
+    same_binding = selected is not None and parsed_selected == selected
+    if selected is None:
+        result.update({key: value for key, value in parsed.items() if value and key not in protected})
+    elif same_binding:
+        for key, value in parsed.items():
+            if key in protected or not value:
+                continue
+            if key == "pk_parsed" and isinstance(value, dict):
+                original = result.get(key, {})
+                original = original if isinstance(original, dict) else {}
+                result[key] = {**value, **{name: item for name, item in original.items() if item}}
+            elif not result.get(key):
+                result[key] = value
+    if selected is not None and parsed and not same_binding:
+        result["_parsed_binding_notice"] = "解析副本未提供与已选FDA标签严格相同的绑定，未将其参数或安全性文字嫁接到本来源；完整解析副本见同次附件，产品与内容对应待核。"
+    elif same_binding and any(value and raw.get(key) and value != raw.get(key)
+                              for key, value in parsed.items() if key not in protected):
+        result["_parsed_binding_notice"] = "已选FDA标签原有非空字段优先；解析副本中的不同值未覆盖原值，原副本均留同次附件待核。相同绑定声明不等于专业确认。"
+    return result
+
+
+def _fda_native_query_link(data, selected):
+    """Link a recorded executed query, never fabricate a label/PDF address."""
+    from reference_library.catalog import safe_reference_link
+    records = data.get("raw_api_responses", [])
+    records = records if isinstance(records, list) else []
+    index = selected.get("raw_api_response_index")
+    record = records[index] if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(records) else None
+    if not isinstance(record, dict):
+        return "实际查询链接未记录；用同次原响应位置复核"
+    queries = data.get("native_queries", [])
+    for query in queries if isinstance(queries, list) else []:
+        if not isinstance(query, dict):
+            continue
+        if (query.get("requested_name") == record.get("requested_name")
+                and query.get("search_field") == record.get("search_field") and query.get("final_url")):
+            return safe_reference_link("本次FDA实际查询原响应", query["final_url"])
+    return "实际查询链接未记录；用同次原响应位置复核"
+
+
+def _empty_source_record_notice(data: dict, name: str) -> str:
+    state = _retrieval_state(data)
+    if state == "not_searched":
+        return f"（{name}本次未检索或未提供执行记录；不能判为未检出。）\n"
+    if state == "error":
+        return f"（{name}本次检索失败或响应不可用；不能判为未检出。）\n"
+    if state == "not_found":
+        return f"（{name}本次指定检索明确未检出；不等于不存在或全源查全。）\n"
+    if state == "partial":
+        return f"（{name}本次部分取得，未获得可用列表；检索覆盖待补，不能判为未检出。）\n"
+    return f"（{name}未获得可用列表，且未提供可确认的零结果；检索范围与响应结构待核。）\n"
 
 
 def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
@@ -1456,7 +1550,7 @@ def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
         ("protein_binding", "血浆蛋白结合率"),
     ]
 
-    fda_vals = {k: fda_pk.get(k, "") for k, _ in params}
+    fda_vals = {k: _usable_pk_value(fda_pk.get(k, "")) for k, _ in params}
 
     ema_vals = {}
     ema_pdf_available = False
@@ -1466,7 +1560,7 @@ def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
         for prod in ema_products:
             if isinstance(prod, dict) and prod.get("pk_parsed"):
                 ema_pk = prod.get("pk_parsed", {})
-                ema_vals = {k: ema_pk.get(k, "") for k, _ in params}
+                ema_vals = {k: _usable_pk_value(ema_pk.get(k, "")) for k, _ in params}
                 ema_pdf_available = prod.get("pdf_parsed", False)
                 ema_pdf_status = prod.get("pdf_status", "")
                 ema_source_product = prod.get("title", "")
@@ -1497,7 +1591,7 @@ def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
             review_status = "待核对原文定位、研究条件与适用性"
         else:
             source_tag = "—"
-            review_status = "未取得参数值"
+            review_status = "未可靠提取参数值，回查原文及条件"
         
         rows.append(f"| {label} | {fda_disp} | {ema_disp} | {source_tag} | {review_status} |")
 
@@ -1507,7 +1601,7 @@ def _build_pk_table(fda_pk: dict, ema_products: list) -> str:
     )
     
     result = header + "\n" + "\n".join(rows)
-    result += ("\n\n> 本表展示提取值；未保留逐参数原文定位、制剂/剂量、餐态、人群、检测物及统计量的完整对应关系，"
+    result += ("\n\n> 本表展示自动提取值；已取得原文可能含本表未可靠提取的数值，不代表来源没有PK数据。未保留逐参数原文定位、制剂/剂量、餐态、人群、检测物及统计量的完整对应关系，"
                "专业支持性复核未记录。数值文本相同或PDF已解析均不证明研究结果一致；补齐证据条件后再用于项目取值。")
     
     if ema_source_product:
@@ -1607,12 +1701,12 @@ def _build_ema_section(ema_raw: dict) -> str:
         
         if pdf_parsed:
             pk = p.get("pk_parsed", {})
-            cmax = pk.get("Cmax", "")
-            auc = pk.get("AUC", "")
-            tmax = pk.get("tmax", "")
-            t12 = pk.get("t1/2", "")
-            bio = pk.get("bioavailability", "")
-            pb = pk.get("protein_binding", "")
+            cmax = _usable_pk_value(pk.get("Cmax", ""))
+            auc = _usable_pk_value(pk.get("AUC", ""))
+            tmax = _usable_pk_value(pk.get("tmax", ""))
+            t12 = _usable_pk_value(pk.get("t1/2", ""))
+            bio = _usable_pk_value(pk.get("bioavailability", ""))
+            pb = _usable_pk_value(pk.get("protein_binding", ""))
             
             lines.append(f"   - 📄 **SmPC PDF 解析状态**: ✅ 成功解析")
             if pdf_url:
@@ -1639,7 +1733,7 @@ def _build_ema_section(ema_raw: dict) -> str:
                     "source": "EMA SmPC PDF"
                 })
             else:
-                lines.append(f"   - ⚠️ PK参数: 未提取到结构化数值（可能为扫描版PDF或格式特殊）")
+                lines.append(f"   - ⚠️ PK参数: 未可靠提取结构化数值；不代表原文没有PK数据，请回查原文与研究条件")
         elif pdf_url:
             status_msg = _get_pdf_status_message(pdf_status)
             lines.append(f"   - 📄 **SmPC PDF 解析状态**: ⚠️ {status_msg}")
@@ -1691,8 +1785,8 @@ def _build_ema_pk_comparison_table(products_with_pk: list) -> str:
     for key, label in params:
         cells = [label]
         for p in products_with_pk[:4]:
-            val = p["pk"].get(key, "")
-            cells.append(f"**{val}**" if val else "—")
+            val = _usable_pk_value(p["pk"].get(key, ""))
+            cells.append(f"**{val}**" if val else "未可靠提取（回查原文及条件）")
         rows.append("| " + " | ".join(cells) + " |")
     
     return "\n  ".join(rows)
@@ -1717,7 +1811,7 @@ def _build_ema_pdf_summary(ema_products: list) -> str:
         epar_url = p.get("epar_url", "")
         
         pk = p.get("pk_parsed", {})
-        has_pk = any(pk.get(k) for k in ["Cmax", "AUC", "t1/2", "tmax", "bioavailability", "protein_binding"])
+        has_pk = any(_usable_pk_value(pk.get(k)) for k in ["Cmax", "AUC", "t1/2", "tmax", "bioavailability", "protein_binding"])
         
         if pdf_parsed:
             pdf_status_disp = "✅ 已解析"
@@ -1740,6 +1834,38 @@ def _build_ema_pdf_summary(ema_products: list) -> str:
         lines.append(f"| {title} | {pdf_status_disp} | {pk_status} | {link} |")
     
     return "\n".join(lines)
+
+
+def _fda_pk_product_notice(drug_name: str, data: dict) -> str:
+    """Bind displayed FDA PK values to the selected label, never products[0]."""
+    import re
+    selected = _selected_fda_identity(data)
+
+    def text(value):
+        if isinstance(value, list):
+            value = "；".join(item for item in value if isinstance(item, str) and item.strip())
+        if not isinstance(value, str) or not value.strip():
+            return "未记录"
+        value = re.sub(r"[\r\n\t]+", " ", value).strip()
+        return re.sub(r"([\\`*_{}\[\]<>|])", r"\\\1", value)
+
+    prefix = f"> **FDA PK来源产品与审阅状态**：检索原名：{text(drug_name)}。"
+    if not isinstance(selected, dict) or not isinstance(selected.get("api_identity"), dict):
+        return prefix + "未保存被选具体标签身份，本表FDA数值的来源产品尚未绑定；不从第一条产品或输入药名补猜。候选身份 candidate；专业复核 pending，产品同一性及项目取值待核。\n"
+    identity = selected["api_identity"]
+    match = selected.get("name_match", {})
+    relation = match.get("name_relation", "unmatched") if isinstance(match, dict) else "unmatched"
+    relation_label = {"exact_name": "仅名称字段完全匹配", "containing_name": "仅名称字段包含输入",
+                      "unmatched": "名称未匹配"}.get(relation, "名称关系未确认")
+    pointer = selected.get("source_pointer", "")
+    native_term = selected.get("requested_name", "")
+    return (prefix + "本段被选FDA标签通用名：" + text(identity.get("generic_name"))
+            + "；商品名：" + text(identity.get("brand_name"))
+            + "；申请号原值：" + text(identity.get("application_number"))
+            + "；原响应位置：" + text(pointer) + "。本源实际查询名：" + text(native_term)
+            + "；名称关系相对此源查询词：" + relation_label
+            + "；" + _fda_native_query_link(data, selected)
+            + "。候选身份 candidate；专业复核 pending。保留该标签完整盐型、复方及制剂名称；未确认与检索对象同一产品，不能把其数值直接作为所输单药或目标项目证据；研究条件与适用性待核。\n")
 
 
 def _build_template_report(drug_name, raw_data, parsed_data):
@@ -1768,12 +1894,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     
     _raw_fda = _get_source_data(raw_data, "fda_drugs") if isinstance(raw_data, dict) else {}
     _par_fda = parsed_data.get("fda_label", {})
-    fda = dict(_raw_fda)
-    # Parsed content must never overwrite the retrieval result and its coverage.
-    fda.update({k: v for k, v in _par_fda.items()
-                if v and k not in ('status', 'coverage', 'query_context')})
-    if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
-        fda["pk_parsed"] = _par_fda["pk_parsed"]
+    fda = _merge_fda_report_fields(_raw_fda, _par_fda)
     
     ema_raw = _get_source_data(raw_data, "ema")
     ema_sm = parsed_data.get("ema_smpc", {})
@@ -1802,7 +1923,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
     ich_risk_disp = _ich_product_assessment_notice(ich13)
 
     indications = _format_text_field(fda.get("indications", ""))
-    adr = _format_text_field(fda.get("adverse_reactions", ""))
+    adr = _format_text_field(fda.get("adverse_reactions", ""), max_len=None)
     dosage = _format_text_field(fda.get("dosage_and_administration", ""))
     cl_pharma = _format_text_field(fda.get("clinical_pharmacology", ""))
     contraindications = _format_text_field(fda.get("contraindications", ""))
@@ -1810,6 +1931,9 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 
     fda_pk = fda.get("pk_parsed", {})
     pk_table = _build_pk_table(fda_pk, ema_products)
+    pk_product_notice = _fda_pk_product_notice(drug_name, fda)
+    if fda.get("_parsed_binding_notice"):
+        pk_product_notice += "> " + fda["_parsed_binding_notice"] + "\n"
 
     psg_section = _build_psg_section(fda_guid)
     ema_section = _build_ema_section(ema_raw)
@@ -1912,10 +2036,12 @@ def _build_template_report(drug_name, raw_data, parsed_data):
             rst = ref.get("status", "")
             md += f"| {rn} | {rb} | {rs} | {rh} | {rst} |\n"
     else:
-        md += "（CDE目录中未找到参比制剂记录）\n"
+        md += _empty_source_record_notice(cde_ref, "CDE参比制剂目录")
 
     md += f"""
 ### 1.4 关键 PK 参数及 BE 等效性区间
+
+{pk_product_notice}
 
 {pk_table}
 
@@ -1926,6 +2052,8 @@ def _build_template_report(drug_name, raw_data, parsed_data):
 ## 2. PK 参数对比表
 
 **数据来源**：FDA Label、EMA SmPC、PMDA IF
+
+{pk_product_notice}
 
 {pk_table}
 
@@ -1999,7 +2127,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
             rh = ref.get("holder", "")
             md += f"- **{rn}**（{rb}）{rs} | 持证商：{rh}\n"
     else:
-        md += "（CDE目录中未找到参比制剂记录）\n"
+        md += _empty_source_record_notice(cde_ref, "CDE参比制剂目录")
 
     md += f"""
 ### 5.2 CDE 临床试验
@@ -2014,7 +2142,7 @@ def _build_template_report(drug_name, raw_data, parsed_data):
             sponsor = t.get("sponsor", "")[:30]
             md += f"- **{reg_no}** {title}... | 状态：{status} | 申办方：{sponsor}\n"
     else:
-        md += "（CDE公式平台未找到相关BE试验记录）\n"
+        md += _empty_source_record_notice(cde_trials, "CDE临床试验登记")
 
     md += f"""
 ---
@@ -2158,7 +2286,7 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
     products_with_pk = []
     for p in products:
         pk = p.get("pk_parsed", {})
-        if pk and any(pk.get(k) for k in ["Cmax", "AUC", "t1/2", "tmax", "bioavailability", "protein_binding"]):
+        if pk and any(_usable_pk_value(pk.get(k)) for k in ["Cmax", "AUC", "t1/2", "tmax", "bioavailability", "protein_binding"]):
             products_with_pk.append({
                 "title": p.get("product_name") or p.get("title", "未知"),
                 "pk": pk,
@@ -2166,7 +2294,7 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
             })
     
     if not products_with_pk:
-        md += "**PK参数提取状态**：⚠️ 未提取到结构化PK参数\n\n"
+        md += "**PK参数提取状态**：⚠️ 未可靠提取结构化PK数值；不代表原文没有PK数据，回查原文与研究条件\n\n"
         md += "**可能原因**：\n"
         md += "- PDF尚未成功解析\n"
         md += "- PDF为扫描版（无文本层）\n"
@@ -2192,7 +2320,7 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
             ]
             
             for key, label in params:
-                val = pk.get(key, "")
+                val = _usable_pk_value(pk.get(key, ""))
                 if val:
                     source = "EMA SmPC PDF ✅" if p["pdf_parsed"] else "EMA ⚠️"
                     md += f"| {label} | **{val}** | {source} |\n"
@@ -2283,7 +2411,9 @@ def _build_prompt(drug_name: str, raw_data: dict, parsed_data: dict) -> str:
     pk_table_rows = ""
     if isinstance(pk_parsed, dict) and pk_parsed:
         for param, val in pk_parsed.items():
-            pk_table_rows += f"| {param} | {val} |\n"
+            scalar = _usable_pk_value(val)
+            if param in {"Cmax", "AUC", "tmax", "t1/2", "bioavailability", "protein_binding", "clearance", "Vd"} and scalar:
+                pk_table_rows += f"| {param} | {scalar} |\n"
     if not pk_table_rows:
         pk_table_rows = "| (无pk_parsed数据) | - |\n"
 
@@ -2524,7 +2654,7 @@ def _build_combination_prompt(drug_name: str, raw_data: dict, parsed_data: dict)
     fda_pk_lines = []
     if fda_pk:
         for param in ["Cmax", "AUC", "tmax", "t1/2"]:
-            val = fda_pk.get(param, "")
+            val = _usable_pk_value(fda_pk.get(param, ""))
             if val:
                 fda_pk_lines.append(f"- {param}: {val}")
     fda_pk_str = "\n".join(fda_pk_lines) if fda_pk_lines else "未提取到PK参数"
@@ -2627,12 +2757,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     
     _raw_fda = _get_source_data(raw_data, "fda_drugs") if isinstance(raw_data, dict) else {}
     _par_fda = parsed_data.get("fda_label", {})
-    fda = dict(_raw_fda)
-    # Parsed content must never overwrite the retrieval result and its coverage.
-    fda.update({k: v for k, v in _par_fda.items()
-                if v and k not in ('status', 'coverage', 'query_context')})
-    if not fda.get("pk_parsed") and _par_fda.get("pk_parsed"):
-        fda["pk_parsed"] = _par_fda["pk_parsed"]
+    fda = _merge_fda_report_fields(_raw_fda, _par_fda)
     
     ema_raw = _get_source_data(raw_data, "ema")
     ema_sm = parsed_data.get("ema_smpc", {})
@@ -2658,7 +2783,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     trials = cde_trials.get("trials", []) if isinstance(cde_trials, dict) else []
     
     indications = _format_text_field(fda.get("indications", ""))
-    adr = _format_text_field(fda.get("adverse_reactions", ""))
+    adr = _format_text_field(fda.get("adverse_reactions", ""), max_len=None)
     dosage = _format_text_field(fda.get("dosage_and_administration", ""))
     cl_pharma = _format_text_field(fda.get("clinical_pharmacology", ""))
     contraindications = _format_text_field(fda.get("contraindications", ""))
@@ -2666,6 +2791,9 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
     
     fda_pk = fda.get("pk_parsed", {})
     pk_table = _build_pk_table(fda_pk, ema_products)
+    pk_product_notice = _fda_pk_product_notice(drug_name, fda)
+    if fda.get("_parsed_binding_notice"):
+        pk_product_notice += "> " + fda["_parsed_binding_notice"] + "\n"
     
     psg_section = _build_psg_section(fda_guid)
     ema_section = _build_ema_section(ema_raw)
@@ -2753,10 +2881,12 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
             rst = ref.get("status", "")
             md += f"| {rn} | {rb} | {rs} | {rh} | {rst} |\n"
     else:
-        md += "（CDE目录中未找到参比制剂记录）\n"
+        md += _empty_source_record_notice(cde_ref, "CDE参比制剂目录")
 
     md += f"""
 ### 1.5 关键 PK 参数及 BE 等效性区间
+
+{pk_product_notice}
 
 {pk_table}
 
@@ -2769,6 +2899,8 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 **数据来源**：FDA Label、EMA SmPC、PMDA IF
 
 {'### 缓控释名称线索及证据缺口\n\n> 名称提示可能为' + er_type + '剂型；释放特征、tmax/Cmax变化与采血设计须按本品原文及适用指南核实，不预设变化方向或倍数。\n\n' if is_er else '> 当前名称未命中缓控释标记；释放特征待核实，不能据此确认为常规释放剂型。'}
+
+{pk_product_notice}
 
 {pk_table}
 
@@ -2840,7 +2972,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
             rh = ref.get("holder", "")
             md += f"- **{rn}**（{rb}）{rs} | 持证商：{rh}\n"
     else:
-        md += "（CDE目录中未找到参比制剂记录）\n"
+        md += _empty_source_record_notice(cde_ref, "CDE参比制剂目录")
 
     md += f"""
 ### 5.2 CDE 临床试验
@@ -2855,7 +2987,7 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
             sponsor = t.get("sponsor", "")[:30]
             md += f"- **{reg_no}** {title}... | 状态：{status} | 申办方：{sponsor}\n"
     else:
-        md += "（CDE公式平台未找到相关BE试验记录）\n"
+        md += _empty_source_record_notice(cde_trials, "CDE临床试验登记")
 
     md += f"""
 
@@ -3124,7 +3256,7 @@ def _format_fda_analysis(data: dict, parsed: dict) -> str:
     if pk:
         lines.append(f"\n**PK参数**（来源：FDA Label Clinical Pharmacology章节）:")
         for param in ['Cmax', 'AUC', 'tmax', 't1/2']:
-            val = pk.get(param, '')
+            val = _usable_pk_value(pk.get(param, ''))
             if val:
                 lines.append(f"- {param}: {val}")
 
@@ -3155,7 +3287,7 @@ def _format_ema_analysis(data: dict, parsed: dict) -> str:
         if pk_parsed:
             lines.append(f"- **PK参数**（来源：EMA SmPC Section 5.2 Pharmacokinetic properties）:")
             for param in ['Cmax', 'AUC', 'tmax', 't1/2']:
-                val = pk_parsed.get(param, '')
+                val = _usable_pk_value(pk_parsed.get(param, ''))
                 if val:
                     lines.append(f"  - {param}: {val}")
 

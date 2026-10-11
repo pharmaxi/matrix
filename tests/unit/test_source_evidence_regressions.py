@@ -96,7 +96,17 @@ def test_pmda_does_not_let_navigation_consume_result_limit():
     ("<html><p>No results found</p></html>", None, "not_found"),
 ], ids=["transport", "unrecognized-page", "explicit-empty"])
 async def test_pmda_distinguishes_failed_search_from_valid_empty(monkeypatch, html, error, expected):
-    mock_html_client(monkeypatch, pmda, html, error)
+    if expected == "not_found":
+        form = '''<form id="iyakuSearchForm" action="/PmdaSearch/iyakuSearch" method="POST">
+          <input name="nameWord" value=""><select name="ListRows"><option value="10">10</option></select>
+          <select name="koumoku1Value"><option value=""></option></select><input name="koumoku1Word" value="">
+          <select name="howtoRdSearchSel"><option value="or">or</option></select></form>'''
+        client = mock_html_client(monkeypatch, pmda, form)
+        client.post = AsyncMock(return_value=httpx.Response(
+            200, text="<title>医療用医薬品 検索結果</title><p>条件に該当する添付文書はありませんでした。</p>",
+            request=httpx.Request("POST", pmda.PMDA_PRODUCT_SEARCH_URL.rstrip("/"))))
+    else:
+        mock_html_client(monkeypatch, pmda, html, error)
     result = await pmda.PMDASource()._do_query("testcompound", use_drugfuture=False)
     assert result["status"] == expected
     assert bool(result["last_error"]) is (expected == "error")

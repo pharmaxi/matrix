@@ -514,6 +514,21 @@ def _extract_first_url(data: dict) -> str:
     """从 raw_data dict 中提取第一个 URL 字段。"""
     if not isinstance(data, dict):
         return ""
+    # FDA links use the executed query belonging to the selected raw response.
+    # Application numbers alone cannot establish a label/PDF URL.
+    context = data.get("query_context", {})
+    selected = context.get("selected_label_identity") if isinstance(context, dict) else None
+    selected = selected if isinstance(selected, dict) else data.get("selected_label_identity")
+    records = data.get("raw_api_responses", [])
+    queries = data.get("native_queries", [])
+    if isinstance(selected, dict) and isinstance(records, list) and isinstance(queries, list):
+        index = selected.get("raw_api_response_index")
+        if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(records) and isinstance(records[index], dict):
+            for query in queries:
+                if (isinstance(query, dict) and query.get("requested_name") == records[index].get("requested_name")
+                        and query.get("search_field") == records[index].get("search_field")
+                        and isinstance(query.get("final_url"), str)):
+                    return query["final_url"]
     # 按优先级检查各 URL 字段
     for key in [
         "epar_url",  # 新增：EMA EPAR页面URL
@@ -607,14 +622,15 @@ def _add_sources_page(doc: Document, raw_data: dict, output_dir: Path) -> None:
         doc.add_paragraph("本次未提供来源数据；不能据此作证据支持。")
         return
 
-    # ZIP 文件说明
+    # Describe the actual ordinary-query download contract; no promised sibling.
     p_note = doc.add_paragraph()
     p_note.add_run(
-        "📦 原始返回数据与已取得的PDF打包至 "
+        "请同时保存本次报告与对应原始资料、翻译审计及候选整理附件。具体文件和已取得原件以 "
     )
-    p_note.add_run("sources.zip").bold = True
+    p_note.add_run("同次下载包清单及README").bold = True
     p_note.add_run(
-        "，请在报告同级目录解压查阅。未取得原文见sources.json缺失记录。"
+        "为准，各入口的附件组织可能不同。未取得的全文、图片及未完成的医学审阅仍需补齐；"
+        "本地文件可用状态不表示它已包含在所下载附件中，单独Word不包含原件及完整审计。"
     )
     doc.add_paragraph()
 
@@ -648,7 +664,8 @@ def _fill_sources_table(table, raw_data: dict) -> None:
 
         # 原始资料列（JSON URL 或文件名）
         url = _extract_first_url(data)
-        _inline(row[3].paragraphs[0], f"raw_data.json → {source_name}\n" + (f"[{url}]({url})" if url else str(data.get('note', ''))))
+        from reference_library.catalog import safe_reference_link
+        _inline(row[3].paragraphs[0], f"raw_data.json → {source_name}\n" + (safe_reference_link("登记原文／实际查询", url) if url else str(data.get('note', ''))))
 
 
 def _status_emoji(status: str) -> str:
@@ -665,10 +682,19 @@ def _status_emoji(status: str) -> str:
 def _get_pdf_status(data: dict) -> str:
     """Report actual file availability without treating extraction as verification."""
     paths = set()
+    registered = {}
 
     def collect(value):
         if isinstance(value, dict):
+            if isinstance(value.get("local_file_available"), bool) and (
+                    value.get("format", "").lower() == "pdf"
+                    or str(value.get("library_relative_path", "")).lower().endswith(".pdf")
+                    or str(value.get("original_filename", "")).lower().endswith(".pdf")):
+                record_id = value.get("file_id") or value.get("sha256") or value.get("library_relative_path")
+                registered[str(record_id)] = value["local_file_available"]
             for key, item in value.items():
+                if key in {"library_relative_path", "original_relative_path"}:
+                    continue  # Display coordinates are not paths in this process.
                 if key.endswith("_path") and isinstance(item, str) and item.lower().endswith(".pdf"):
                     paths.add(item)
                 elif isinstance(item, (dict, list)):
@@ -678,10 +704,13 @@ def _get_pdf_status(data: dict) -> str:
                 collect(item)
 
     collect(data)
-    if not paths:
-        return "—（未记录本地PDF）"
-    available = sum(Path(path).is_file() for path in paths)
-    return f"本地文件 {available}/{len(paths)}（内容待核对）"
+    statuses = []
+    if paths:
+        available = sum(Path(path).is_file() for path in paths)
+        statuses.append(f"本地文件 {available}/{len(paths)}（内容待核对）")
+    if registered:
+        statuses.append(f"登记PDF可用 {sum(registered.values())}/{len(registered)}（打开时SHA核验；本次未重新读取或解析）")
+    return "；".join(statuses) if statuses else "—（未记录本地PDF）"
 
 
 # ════════════════════════════════════════════════════════════
@@ -700,6 +729,8 @@ def _set_document_styles(doc: Document):
             fonts.set(qn("w:" + attr), values["latin_font"])
         fonts.set(qn("w:eastAsia"), values["east_asia_font"])
         style.font.color.rgb = RGBColor(0, 0, 0)
+        if name.startswith("Heading"):
+            style.paragraph_format.keep_with_next = True
     normal = doc.styles["Normal"]
     normal.font.size = Pt(values["body_pt"])
     normal.paragraph_format.line_spacing = values["line_spacing"]
@@ -767,6 +798,8 @@ def _finish_document(doc):
                 for paragraph in cell.paragraphs:
                     paragraph.paragraph_format.line_spacing = 1.15
                     paragraph.paragraph_format.space_after = Pt(3)
+                    if ri == 0:
+                        paragraph.paragraph_format.keep_with_next = True
                     for run in paragraph.runs:
                         run.font.size = Pt(9.5)
 
@@ -873,7 +906,9 @@ def _markdown_to_doc(doc: Document, markdown_text: str):
         elif "**" in line:
             _add_bold_paragraph(doc, line)
         elif not line.strip():
-            doc.add_paragraph()
+            # Paragraph spacing already separates blocks. Empty paragraphs
+            # break heading/next-content chains and can create orphan titles.
+            continue
         else:
             _inline(doc.add_paragraph(), line)
 
@@ -935,7 +970,7 @@ def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict):
     heading.paragraph_format.page_break_before = True
     doc.add_paragraph(
         "以下为本次查询各数据源返回的原始数据结构化摘要。"
-        "详细原始内容请查阅 sources.zip。"
+        "详细原始内容请查阅同次下载包的原始资料、原件清单与完整审计；以实际清单为准。"
     )
     for source_name, data in raw_data.items():
         if isinstance(data, dict) and data.get("status"):

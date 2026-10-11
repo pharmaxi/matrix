@@ -48,13 +48,13 @@ class TestFormatTextField:
 
 class TestPkCell:
     def test_empty_value(self):
-        assert _pk_cell("") == "数据缺失（可从其他数据源补充）"
+        assert _pk_cell("") == "未可靠提取参数值（回查同次已取得原文与研究条件；可从其他数据源补充）"
         
     def test_none_value(self):
-        assert _pk_cell(None) == "数据缺失（可从其他数据源补充）"
+        assert _pk_cell(None) == "未可靠提取参数值（回查同次已取得原文与研究条件；可从其他数据源补充）"
         
     def test_no_info_value(self):
-        assert _pk_cell("无相关信息") == "数据缺失（可从其他数据源补充）"
+        assert _pk_cell("无相关信息") == "未可靠提取参数值（回查同次已取得原文与研究条件；可从其他数据源补充）"
         
     def test_valid_value(self):
         assert _pk_cell("150 ng/mL") == "**150 ng/mL**"

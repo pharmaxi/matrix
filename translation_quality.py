@@ -43,6 +43,7 @@ _METADATA_KEYS = {
     "atc", "atc_code", "atc_code_human", "unii", "cas", "cas_number",
     "ema_product_number", "request_id", "request_headers", "headers",
     "query_context", "queries", "search_query", "search_terms", "coverage",
+    "selected_label_identity", "form_fields",
     "forwarded_filters", "unsupported_filters", "requested_filters",
 }
 _METADATA_SUFFIXES = ("_url", "_urls", "_path", "_paths", "_id", "_ids", "_checksum", "_hash")
@@ -372,6 +373,31 @@ async def translate_payloads(
                              "覆盖率仅针对本次已取得并识别为待译的文本，不代表源文件、图片或检索资料完整。",
                              "机器检查通过不等于专业复核完成，临床与法规关键译文仍需人工逐段核对。"]}
     return copies["raw_data"], copies["parsed_data"], audit
+
+
+def format_translation_audit_summary_markdown(audit: dict[str, Any]) -> str:
+    """Readable ordinary-report summary; full originals stay in same-run files.
+
+    This does not alter the audit or the full formatter used by controlled
+    evidence. Counts describe supplied text only, never medical completion.
+    """
+    coverage = audit.get("coverage", {})
+    def value(key):
+        result = coverage.get(key)
+        return "未记录或不适用" if result is None else str(result)
+    lines = ["## 中文翻译完整性与核验摘要", "",
+             "状态：" + str(audit.get("status", "unverified")) + "。专业语义复核：待完成；没有自动专业批准。", "",
+             f"待译字段 {value('candidate_fields')}；完整应用译文字段 {value('machine_checked_fields')}；未核验字段 {value('unverified_fields')}。",
+             f"待译片段 {value('segments')}；机器检查通过 {value('machine_checked_segments')}；未核验片段 {value('unverified_segments')}。",
+             f"已取得待译原文字符数 {value('source_characters')}；机器检查所覆盖原文字符数 {value('machine_checked_source_characters')}。", "",
+             "以上仅针对本次传入并识别的文字字段；不代表源文件、图片、检索范围或医学内容已完整核验。任一字段有片段未通过机器检查时，报告用数据副本保留该字段完整原文；完整字段原文见同次附件，正文仍为选段摘要，候选译文仍需复核。", "",
+             "**同次完整数据包附件（ZIP根目录）**：", "",
+             "- `translation_audit.json`：逐字段及逐片段原文、候选中译、未应用译文、失败／问题和审计记录。",
+             "- `runtime_candidate_bilingual.md`：完整传入字段的原文／候选中译及翻译尝试，可按JSON定位逐项复核。",
+             "- `raw_data.json`、`parsed_data.json`：本次完整传入原始资料与解析快照。", "",
+             "请下载同一次运行的完整数据包与报告一并保存；单独Word不包含这些附件。正文仅列审计摘要，附件仍保留完整范围。", ""]
+    lines.extend("- " + str(limitation) for limitation in audit.get("limitations", []))
+    return "\n".join(lines) + "\n"
 
 
 def format_translation_audit_markdown(audit: dict[str, Any]) -> str:

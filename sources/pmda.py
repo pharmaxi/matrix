@@ -15,12 +15,18 @@ v2.4 变化：
 """
 
 import re
+import asyncio
 import logging
+import hashlib
+import unicodedata
+from urllib.parse import urlencode, urljoin, urlsplit
 import httpx
+from bs4 import BeautifulSoup
 
 from .base import BaseDataSource, DataSourceResult
 from . import config as _config
 from parser import pdf_parser
+from parser.pdf_worker import parse_pdf_file_isolated, PDFWorkerError
 from utils.pk_extractor import extract_pk_from_text
 
 # 导入HTTP连接池（用于连接复用，提升40%+网络性能）
@@ -32,35 +38,26 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-# PMDA搜索接口（2025年更新）
-# 主接口：英文搜索页面
+# Historical endpoints retained as import constants; the current adapter uses
+# the public PmdaSearch name form below, not these formerly guessed URLs.
 PMDA_SEARCH_URL_EN = "https://www.pmda.go.jp/english/searchij/search?search="
 # 备用接口1：日文搜索页面（可能404，需try-except处理）
 PMDA_SEARCH_URL_JP = "https://www.pmda.go.jp/searchiji/search?search="
 # 备用接口2：新版PMDA药品搜索（2024年后启用）
 PMDA_SEARCH_URL_EN_NEW = "https://www.pmda.go.jp/english/review-services/reviews/approved-applications/?keyword="
 PMDA_SEARCH_URL_JP_NEW = "https://www.pmda.go.jp/review-services/reviews/approved-applications/?keyword="
+PMDA_PRODUCT_SEARCH_URL = "https://www.pmda.go.jp/PmdaSearch/iyakuSearch/"
+PMDA_REVIEW_LIST_URL = "https://www.pmda.go.jp/english/review-services/reviews/approved-information/drugs/0001.html"
+PMDA_PRODUCT_PAGE_LIMIT = 100
+
+
+def _name_key(value: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 def _get_pmda_search_urls(drug_name: str) -> list[tuple[str, str]]:
-    """
-    生成PMDA搜索URL列表（支持多接口、英文/日文双语搜索）
-
-    策略（v5.0）：
-      1. 旧版英文接口（兼容性最好）
-      2. 新版英文接口（2024年后数据更全）
-      3. 旧版日文接口（可能404）
-      4. 新版日文接口
-
-    Returns:
-        [(url, lang_label), ...]
-    """
-    encoded = drug_name.replace(" ", "+")
-    return [
-        (PMDA_SEARCH_URL_EN + encoded, "en_old"),
-        (PMDA_SEARCH_URL_EN_NEW + encoded, "en_new"),
-        (PMDA_SEARCH_URL_JP + encoded, "jp_old"),
-        (PMDA_SEARCH_URL_JP_NEW + encoded, "jp_new"),
-    ]
+    """Compatibility descriptor for the current public search-form entry."""
+    # The old four guessed endpoints are not the current product search form.
+    return [(PMDA_PRODUCT_SEARCH_URL, "official_name_form")]
 
 # 常见药品英日文名称映射（用于增强搜索）
 # 格式：{INN名: [日文名, 英文名, 品牌名, ...]}
@@ -78,6 +75,265 @@ _DRUG_NAME_MAPPING: dict[str, list[str]] = {
     # 2025-01新增：美洛加巴林（日本2019年获批，品牌名Tarlige）
     "mirogabalin": ["ミロガバリン", "mirogabalin", "tarlige", "タリージェ", "德力静"],
 }
+
+def _pmda_search_terms(drug_name: str) -> list[dict]:
+    terms = [{"term": drug_name.strip(), "basis": "user_input", "source_url": None}]
+    key = _name_key(drug_name)
+    for inn, aliases in _DRUG_NAME_MAPPING.items():
+        if key in {_name_key(inn), *(_name_key(alias) for alias in aliases)}:
+            for alias in aliases:
+                if re.search(r"[\u3040-\u30ff]", alias) and _name_key(alias) != key:
+                    terms.append({"term": alias.strip(), "basis": "declared_search_alias",
+                                  "source_url": None})
+            break
+    return terms[:3]
+
+
+def _official_url(href: str, base_url: str) -> str:
+    url = urljoin(base_url, href)
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname not in {"www.pmda.go.jp", "www.info.pmda.go.jp"}:
+        return ""
+    if parsed.username or parsed.password:
+        return ""
+    return url
+
+
+def _pmda_form_data(html: str, term: str, scope: str = "name") -> list[tuple[str, str]]:
+    if not term.strip() or len(term) > 80 or scope not in {"name", "physchemofactingredients", "allsearch"}:
+        raise ValueError("PMDA query name/scope is outside the bounded public form")
+    soup = BeautifulSoup(html, "html.parser")
+    form = soup.find("form", id="iyakuSearchForm")
+    if not form or form.get("method", "").lower() != "post" or _official_url(form.get("action", ""), PMDA_PRODUCT_SEARCH_URL) != PMDA_PRODUCT_SEARCH_URL.rstrip("/"):
+        raise ValueError("PMDA product search form is not recognized")
+    data = []
+    for element in form.find_all(["input", "select"]):
+        name = element.get("name")
+        if not name:
+            continue
+        if element.name == "select":
+            option = element.find("option", selected=True) or element.find("option")
+            value = option.get("value", "") if option else ""
+        else:
+            kind = element.get("type", "text")
+            if kind in {"button", "image", "submit"} or (kind in {"radio", "checkbox"} and not element.has_attr("checked")):
+                continue
+            value = element.get("value", "")
+        if name == "nameWord":
+            value = term if scope == "name" else ""
+        if name == "koumoku1Value" and scope != "name":
+            value = scope
+        if name == "koumoku1Word" and scope != "name":
+            value = term
+        if name == "ListRows":
+            value = str(PMDA_PRODUCT_PAGE_LIMIT)
+        # Choose the original public document columns explicitly.
+        if name.startswith("dispColumnsList["):
+            continue
+        data.append((name, value))
+    if not any(name == "nameWord" for name, _ in data):
+        raise ValueError("PMDA search name field is missing")
+    data.extend([(f"dispColumnsList[{index}]", value) for index, value in
+                 ((0, "1"), (1, "2"), (2, "3"), (3, "23"), (8, "11"))])
+    data.extend([("btnA.x", "5"), ("btnA.y", "5")])
+    return data
+
+
+def _parse_pmda_product_page(html: str, query_term: str, scope: str = "name") -> dict:
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.title.get_text(" ", strip=True) if soup.title else ""
+    if "検索結果" not in title:
+        raise ValueError("PMDA returned a form or unrecognized page, not search results")
+    text = soup.get_text(" ", strip=True)
+    table = soup.find("table", id="ResultList")
+    if "条件に該当する添付文書はありませんでした" in text:
+        if table and any(tr.find_all("td", recursive=False) for tr in table.find_all("tr")):
+            raise ValueError("PMDA zero-result message conflicts with product rows")
+        return {"products": [], "reported_total": 0, "reported_pages": 0, "explicit_zero": True}
+    if not table:
+        raise ValueError("PMDA result table and explicit zero-result message are missing")
+    count = re.search(r"検索結果\s*([\d,]+)\s*件[／/]全\s*([\d,]+)\s*ページ", text)
+    if not count:
+        raise ValueError("PMDA result count/page metadata are missing")
+    rows = []
+    valid_rows = 0
+    for tr in table.find_all("tr"):
+        cells = tr.find_all("td", recursive=False)
+        if len(cells) < 3:
+            continue
+        valid_rows += 1
+        generic = cells[0].get_text(" ", strip=True)
+        brand = cells[1].get_text(" ", strip=True)
+        manufacturer = cells[2].get_text(" ", strip=True)
+        # Name search can return partial matches; require the term in name fields,
+        # never in a label's interactions, navigation or other document text.
+        compact = lambda value: "".join(_name_key(value).split())
+        if scope == "name" and compact(query_term) not in compact(generic + " " + brand):
+            continue
+        links = []
+        for cell in cells[3:]:
+            for anchor in cell.find_all("a", href=True):
+                url = _official_url(anchor["href"], PMDA_PRODUCT_SEARCH_URL)
+                if url:
+                    links.append({"title": anchor.get_text(" ", strip=True), "url": url})
+        general = cells[0].find("a", href=True)
+        general_url = _official_url(general["href"], PMDA_PRODUCT_SEARCH_URL) if general else ""
+        label = next((link["url"] for link in links if "/ResultDataSetPDF/" in link["url"]), "")
+        if_url = next((link["url"] for link in links if "/go/interview/" in link["url"]), "")
+        rows.append({"title": brand, "generic_name": generic, "brand_name": brand,
+                     "manufacturer": manufacturer, "url": general_url,
+                     "label_pdf_url": label, "if_pdf_url": if_url, "document_links": links,
+                     "query_term": query_term, "query_scope": scope, "identity_match_status": "candidate",
+                     "pdf_path": "", "pdf_url": "", "pdf_parsed": False, "pk_parameters": ""})
+    return {"products": rows[:PMDA_PRODUCT_PAGE_LIMIT], "reported_rows": valid_rows,
+            "reported_total": int(count.group(1).replace(",", "")),
+            "reported_pages": int(count.group(2).replace(",", "")), "explicit_zero": False}
+
+
+def _pmda_heading_value(heading) -> str:
+    """Read this heading's following field, stopping at the next heading.
+
+    A heading's parent can also contain a chemical-name or interaction section.
+    Reading that complete parent would turn unrelated body mentions into names.
+    """
+    parts = []
+
+    def collect(node):
+        name = getattr(node, "name", None)
+        if name and re.fullmatch(r"h[1-6]", name, re.I):
+            return True
+        if name in {"script", "style"}:
+            return False
+        if isinstance(node, str):
+            parts.append(str(node))
+            return False
+        for child in getattr(node, "children", ()):
+            if collect(child):
+                return True
+        return False
+
+    for sibling in heading.next_siblings:
+        if collect(sibling):
+            break
+    return " ".join(part.strip() for part in parts if part.strip())
+
+
+def _pmda_label_name_basis(html: str, term: str, scope: str) -> dict:
+    """Only explicit general/brand name blocks can bind a discovered label."""
+    soup = BeautifulSoup(html, "html.parser")
+    fields = []
+    for block_id, header in (("HDR_PhyschemOfActIngredients", "一般的名称"),
+                             ("HDR_ApprovalEtc", "販売名英語表記")):
+        block = soup.find("div", id=block_id)
+        if not block:
+            continue
+        for heading in block.find_all("h3"):
+            if heading.get_text(" ", strip=True) == header:
+                value = _pmda_heading_value(heading)
+                fields.append({"locator": f"#{block_id}/h3={header}",
+                               "original": header + " " + value, "value_original": value,
+                               "field": header, "range": "following field up to next heading, within heading parent"})
+    needle = re.escape(_name_key(term))
+    pattern = re.compile(r"(?<![a-z0-9])" + needle + r"(?![a-z0-9])", re.I)
+    allowed = "一般的名称" if scope == "physchemofactingredients" else "販売名英語表記"
+    matching = [field for field in fields if field["field"] == allowed and pattern.search(_name_key(field["value_original"]))]
+    relation = "containing" if matching else "unmatched"
+    for field in matching:
+        parenthesized = re.findall(r"[（(]([^()（）]+)[）)]", field["original"])
+        if scope == "physchemofactingredients" and any(_name_key(name) == _name_key(term) for name in parenthesized):
+            relation = "exact"
+    return {"matching_fields": matching, "name_fields": fields, "matched": bool(matching),
+            "name_relation": relation,
+            "identity_match_status": "candidate", "human_approved": False}
+
+
+async def _query_pmda_official(drug_name: str) -> dict:
+    attempts, products, errors = [], [], []
+    terms = [{**candidate, "scope": "name"} for candidate in _pmda_search_terms(drug_name)]
+    # English/JAN/brand discovery is generic and does not depend on a drug whitelist.
+    if re.search(r"[a-zA-Z]", drug_name) and not re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", drug_name):
+        terms[1:1] = [{"term": drug_name.strip(), "basis": "official_general_name_field_discovery",
+                       "source_url": PMDA_PRODUCT_SEARCH_URL, "scope": "physchemofactingredients"},
+                      {"term": drug_name.strip(), "basis": "bounded_brand_discovery_requires_name_block",
+                       "source_url": PMDA_PRODUCT_SEARCH_URL, "scope": "allsearch"}]
+    last_parsed = {}
+    async with httpx.AsyncClient(timeout=_config.REQUEST_TIMEOUT_SECONDS, follow_redirects=True,
+                                 headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "ja,en;q=0.8"}) as client:
+        try:
+            response = await client.get(PMDA_PRODUCT_SEARCH_URL)
+            response.raise_for_status()
+            form_html = response.text
+            attempts.append({"method": "GET", "url": str(response.url), "role": "search_form",
+                             "http_status": response.status_code, "response_bytes": len(response.content),
+                             "response_sha256": hashlib.sha256(response.content).hexdigest()})
+        except Exception as exc:
+            return {"products": [], "attempts": [{"method": "GET", "url": PMDA_PRODUCT_SEARCH_URL,
+                     "role": "search_form", "error": f"{type(exc).__name__}: {exc}"}],
+                    "error": f"{type(exc).__name__}: {exc}", "reported_total": None, "reported_pages": None}
+        for candidate in terms:
+            attempt = {"method": "POST", "url": PMDA_PRODUCT_SEARCH_URL.rstrip("/"), **candidate}
+            try:
+                data = _pmda_form_data(form_html, candidate["term"], candidate["scope"])
+                # Persist JSON arrays before the audit walk. Tuple pairs are
+                # encoded as arrays by JSON but are not walked as text fields;
+                # keeping tuples here would silently omit controls until reload.
+                attempt["form_fields"] = [[name, value] for name, value in data]
+                response = await client.post(attempt["url"], content=urlencode(data),
+                                             headers={"Content-Type": "application/x-www-form-urlencoded"})
+                response.raise_for_status()
+                attempt.update(http_status=response.status_code, response_url=str(response.url),
+                               response_bytes=len(response.content), response_sha256=hashlib.sha256(response.content).hexdigest())
+                parsed = _parse_pmda_product_page(response.text, candidate["term"], candidate["scope"])
+                last_parsed = parsed
+                if candidate["scope"] == "name" and parsed["reported_total"] > 0 and not parsed["products"]:
+                    errors.append("PMDA positive name-search Count has no matching target name fields; identity unresolved, not zero hits")
+                    attempt["target_name_state"] = "unresolved"
+                if candidate["scope"] != "name":
+                    discovered = parsed["products"]
+                    verified, rejected = [], []
+                    for product in discovered[:10]:
+                        label_url = product["label_pdf_url"].replace("/ResultDataSetPDF/", "/")
+                        label_attempt = {"method": "GET", "url": label_url, "role": "name_block_verification",
+                                         "term": candidate["term"], "scope": candidate["scope"]}
+                        try:
+                            if not label_url:
+                                raise ValueError("Discovered product has no explicit label link")
+                            label_response = await client.get(label_url)
+                            label_response.raise_for_status()
+                            basis = _pmda_label_name_basis(label_response.text, candidate["term"], candidate["scope"])
+                            label_attempt.update(http_status=label_response.status_code, response_bytes=len(label_response.content),
+                                                 response_sha256=hashlib.sha256(label_response.content).hexdigest(), matched=basis["matched"])
+                            if not basis["matched"]:
+                                rejected.append({"title": product["title"], "reason": "query_not_in_explicit_target_name_block"})
+                            else:
+                                product.update(name_basis={**basis, "source_url": label_url,
+                                               "response_sha256": label_attempt["response_sha256"]},
+                                               url=label_url)
+                                verified.append(product)
+                        except Exception as exc:
+                            label_attempt["error"] = f"{type(exc).__name__}: {exc}"
+                            errors.append(label_attempt["error"])
+                            rejected.append({"title": product["title"], "reason": "name_block_not_obtained"})
+                        attempts.append(label_attempt)
+                    parsed["products"] = verified
+                    attempt.update(discovered_rows=len(discovered), inspected_rows=min(10, len(discovered)),
+                                   rejected_rows=rejected, identity_verification_limit=10)
+                    if discovered and not verified:
+                        errors.append("PMDA discovery returned rows but no target name block was verified")
+                attempt.update(reported_total=parsed["reported_total"], reported_pages=parsed["reported_pages"],
+                               reported_rows=parsed.get("reported_rows", 0),
+                               returned_matching_rows=len(parsed["products"]), explicit_zero=parsed["explicit_zero"])
+                products = parsed["products"]
+                attempts.append(attempt)
+                if products:
+                    return {**parsed, "attempts": attempts, "error": "; ".join(errors)}
+            except Exception as exc:
+                message = f"{type(exc).__name__}: {exc}"
+                attempt["error"] = message
+                errors.append(message)
+                attempts.append(attempt)
+    return {"products": products, "attempts": attempts, "error": "; ".join(errors),
+            "reported_total": last_parsed.get("reported_total"), "reported_pages": last_parsed.get("reported_pages")}
 
 # PMDA IF 文件 URL pattern（英文页面）
 # 格式：/english/review-services/reviews/approved-applications/{id}/review-dialog/000{n}.html
@@ -103,38 +359,28 @@ class PMDASource(BaseDataSource):
                 "note": "药品名称不能为空",
             }
 
-        if use_drugfuture:
-            try:
-                from .pmda_drugfuture import query_pmda_with_drugfuture
-                df_result = await query_pmda_with_drugfuture(drug_name)
-
-                if df_result.get("status") == "success":
-                    logger.info(f"[PMDA] ✅ DrugFuture增强查询成功: {drug_name}")
-                    return df_result
-                else:
-                    logger.info(f"[PMDA] ℹ️ DrugFuture无结果，使用标准PMDA API")
-            except Exception as df_err:
-                logger.warning(f"[PMDA] ⚠️ DrugFuture增强失败: {df_err}")
-
         last_search_url = ""
         last_error = ""
         try:
-            search_urls = _get_pmda_search_urls(drug_name)
-            all_results, last_search_url, last_error = await _try_pmda_search_urls(search_urls, drug_name)
-
-            if not all_results and drug_name.lower() in _DRUG_NAME_MAPPING:
-                aliases = _DRUG_NAME_MAPPING[drug_name.lower()]
-                logger.info(f"[PMDA] 🔍 INN名搜索无结果，尝试 {len(aliases)} 个品牌名/别名...")
-                for alias in aliases[:3]:
-                    alias_urls = _get_pmda_search_urls(alias)
-                    alias_results, alias_url, alias_err = await _try_pmda_search_urls(alias_urls, drug_name)
-                    if alias_err:
-                        last_error = "; ".join(filter(None, (last_error, alias_err)))
-                    if alias_results:
-                        logger.info(f"[PMDA] ✅ 别名'{alias}'搜索成功: {len(alias_results)} 条结果")
-                        all_results = alias_results
-                        last_search_url = alias_url
-                        break
+            official = await _query_pmda_official(drug_name)
+            all_results = official["products"]
+            last_error = official["error"]
+            last_search_url = PMDA_PRODUCT_SEARCH_URL
+            query_counts = [{key: attempt.get(key) for key in ("term", "scope", "reported_total", "reported_pages",
+                            "reported_rows", "returned_matching_rows", "explicit_zero", "target_name_state")}
+                            for attempt in official["attempts"] if attempt.get("method") == "POST"
+                            and attempt.get("reported_total") is not None]
+            coverage = {"retrieval_status": "partial", "state": "partial", "scope": "bounded_official_name_search",
+                        "total_hits": official.get("reported_total"), "retrieved": len(all_results),
+                        "total_hits_scope": "last_parsed_query_only; per-query Counts are separate, not summed",
+                        "per_query_counts": query_counts, "truncated": True, "search_complete": False,
+                        "page_limit": PMDA_PRODUCT_PAGE_LIMIT, "pages_retrieved_per_term": 1 if query_counts else 0,
+                        "result_pages_obtained": len(query_counts),
+                        "reported_total": official.get("reported_total"),
+                        "reported_pages": official.get("reported_pages"),
+                        "identity_verification_limit": 10, "identity_match_status": "candidate",
+                        "all_pmda_products_complete": False, "fulltext_complete": False,
+                        "note": "检索限指定名称/英日名称字段与首100行；英文发现仅复核前10行名称块。不是全PMDA/全部文件查全。"}
 
             if not all_results:
                 return {
@@ -143,8 +389,9 @@ class PMDASource(BaseDataSource):
                     "source": "PMDA",
                     "products": [],
                     "note": (f"PMDA 检索未完成，不能判断是否有药品记录: {last_error}" if last_error
-                             else f"PMDA 已检索页面明确返回零结果: '{drug_name}'"),
-                    "search_urls_attempted": [u for u, _ in search_urls],
+                             else f"PMDA 指定查询未取得目标名称候选: '{drug_name}'；不表示日本未批准或全源查全"),
+                    "search_urls_attempted": [attempt["url"] for attempt in official["attempts"]],
+                    "search_attempts": official["attempts"], "coverage": coverage,
                     "last_error": last_error,
                 }
 
@@ -152,12 +399,21 @@ class PMDASource(BaseDataSource):
             page_url = first.get("url", "")
 
             if page_url:
-                if_result = await _fetch_and_parse_if_pdf(drug_name, page_url)
+                if_result = await _fetch_and_parse_if_pdf(drug_name, page_url, first.get("if_pdf_url", ""))
                 first["pdf_url"] = if_result.get("pdf_url", "")
                 first["pdf_path"] = if_result.get("pdf_path", "")
                 first["pdf_parsed"] = if_result.get("pdf_parsed", False)
                 first["pk_parameters"] = if_result.get("pk_parameters", "")
                 first["if_data"] = if_result.get("if_data", {})
+                first["if_text"] = if_result.get("if_text", "")
+                first["text_acquisition_scope"] = if_result.get("text_acquisition_scope", "not_acquired")
+                first["pdf_download_status"] = if_result.get("pdf_download_status", "not_acquired")
+                first["pdf_parse_status"] = if_result.get("pdf_parse_status", "not_attempted")
+                first["pdf_process_isolation"] = if_result.get("pdf_process_isolation", {})
+                first["pdf_parse_metadata"] = if_result.get("pdf_parse_metadata", {})
+                first["pdf_parse_errors"] = if_result.get("pdf_parse_errors", [])
+                first["if_pdf_tables"] = if_result.get("if_pdf_tables", [])
+                first["professional_review_state"] = "pending"
                 if if_result["error"]:
                     first["note"] = if_result["error"]
             else:
@@ -169,13 +425,14 @@ class PMDASource(BaseDataSource):
 
             from .force_persist import force_persist
             success_result = {
-                "status": "success",
+                "status": "partial" if first.get("pdf_parse_status") in {"parse_failed", "partial"} else "success",
                 "drug_name": drug_name,
                 "source": "PMDA",
                 "products": all_results,
                 "if_data": first.get("if_data", {}),
                 "search_url": last_search_url,
-                "note": f"找到 {len(all_results)} 条 PMDA 记录（双语搜索）",
+                "search_attempts": official["attempts"], "coverage": coverage,
+                "note": f"取得 {len(all_results)} 条PMDA目标名称候选记录；文件/医学审阅及全源覆盖待核。",
             }
             force_persist("pmda", drug_name, success_result)
             return success_result
@@ -233,6 +490,8 @@ async def search_drug(drug_name: str, limit: int = 5) -> list[dict]:
         raise RuntimeError("PMDA suggestion retrieval failed")
     return [{"name": row["title"], "name_jp": row["title"], "name_cn": "",
              "id": row.get("url", ""), "source_url": row.get("url") or url,
+             "generic_name_jp": row.get("generic_name", ""),
+             "name_basis": row.get("name_basis", {}), "query_scope": row.get("query_scope", "name"),
              "identity_match_status": "candidate"} for row in rows[:limit]]
 
 
@@ -424,6 +683,7 @@ def _parse_if_text_to_structured(text: str) -> dict:
 async def _fetch_and_parse_if_pdf(
     drug_name: str,
     page_url: str,
+    if_pdf_url: str = "",
 ) -> dict:
     """
     从 PMDA 页面找 IF PDF URL → 下载 → 解析 → 结构化提取。
@@ -444,9 +704,78 @@ async def _fetch_and_parse_if_pdf(
         "pdf_parsed": False,
         "pk_parameters": "",
         "if_data": {},
+        "pdf_download_status": "not_acquired",
+        "pdf_parse_status": "not_attempted",
+        "pdf_process_isolation": {},
         "error": None,
     }
 
+    if_urls = [_official_url(if_pdf_url, page_url)] if if_pdf_url else []
+    if_urls = [url for url in if_urls if url]
+    try:
+        if if_urls:
+            html = ""
+        else:
+            html = await _fetch_pmda_page_html(page_url)
+    except Exception as exc:
+        _empty["error"] = f"PMDA 页面访问异常 ({type(exc).__name__}): {exc}。URL: {page_url}"
+        return _empty
+
+    if not if_urls:
+        if len(html) < 200:
+            _empty["error"] = f"PMDA 页面内容过短({len(html)}字符)，可能为重定向页或无数据页。URL: {page_url}"
+            return _empty
+        if_urls = _find_if_pdf_urls_in_page(html, page_url)
+    if not if_urls:
+        _empty["error"] = f"页面中未找到IF(Interview Form)文件链接。建议手动验证: {page_url}"
+        return _empty
+
+    target_url = if_urls[0]
+    filename = target_url.split("/")[-1].split("?")[0] or "if.pdf"
+    dl = await pdf_parser.ensure_pdf(url=target_url, drug=drug_name, source="pmda", filename=filename)
+    if not dl.get("path"):
+        _empty["pdf_url"] = target_url
+        _empty["error"] = f"IF PDF下载失败: {dl.get('error', '未知错误')}。PDF源URL: {target_url}"
+        return _empty
+    if dl.get("size", 0) < 1024:
+        _empty.update(pdf_path=dl["path"], pdf_url=target_url,
+                      pdf_download_status="acquired", pdf_parse_status="parse_failed",
+                      error=f"IF PDF文件过小({dl.get('size', 0)}B)，可能为错误页面或空文件")
+        return _empty
+    try:
+        parsed = await asyncio.to_thread(parse_pdf_file_isolated, dl["path"], doc_type="if")
+        text = parsed.get("text", "") if isinstance(parsed, dict) else str(parsed)
+        if len(text) < 50:
+            _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                          pdf_parse_status="parse_failed", pdf_process_isolation=parsed.get("process_isolation", {}),
+                          error="IF PDF文本提取过短，可能为扫描/加密文件")
+            return _empty
+        if_data = _parse_if_text_to_structured(text)
+        pk = "; ".join(f"{key}: {value}" for key, value in if_data.get("pk_parameters", {}).items()
+                       if key != "raw_snippet" and value)
+        return {"pdf_path": dl["path"], "pdf_url": target_url, "pdf_parsed": True,
+                "pk_parameters": pk or text[:3000], "if_data": if_data,
+                "if_text": text, "text_acquisition_scope": "downloaded_if_extracted_text",
+                "pdf_download_status": "acquired",
+                "pdf_parse_status": "partial" if parsed.get("partial") or parsed.get("errors") else "parsed",
+                "pdf_process_isolation": parsed.get("process_isolation", {}),
+                "pdf_parse_metadata": parsed.get("metadata", {}), "pdf_parse_errors": parsed.get("errors", []),
+                "if_pdf_tables": parsed.get("tables", []),
+                "professional_review_state": "pending", "error": None}
+    except PDFWorkerError as exc:
+        _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                      pdf_parse_status="parse_failed", pdf_process_isolation={"status": "failed", "code": exc.code,
+                                                                             **exc.diagnostics},
+                      text_acquisition_scope="downloaded_if_pdf_text_not_acquired",
+                      error=f"IF PDF隔离解析失败 ({exc.code})；已下载PDF及产品候选保留，文本/表格未完整取得")
+        return _empty
+    except Exception as exc:
+        _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                      pdf_parse_status="parse_failed", error=f"IF PDF解析异常 ({type(exc).__name__}): {exc}")
+        return _empty
+
+
+async def _fetch_pmda_page_html(page_url: str) -> str:
     try:
         if HTTP_POOL_AVAILABLE:
             client = await get_http_client()
@@ -464,75 +793,9 @@ async def _fetch_and_parse_if_pdf(
         finally:
             if not HTTP_POOL_AVAILABLE and isinstance(client, httpx.AsyncClient):
                 await client.aclose()
-    except httpx.HTTPStatusError as e:
-        _empty["error"] = f"PMDA 页面访问失败 (HTTP {e.response.status_code}): 可能该药品在PMDA无审查报告或页面已变更。建议手动访问: {page_url}"
-        return _empty
-    except Exception as e:
-        _empty["error"] = f"PMDA 页面访问异常 ({type(e).__name__}): {e}。URL: {page_url}"
-        return _empty
-
-    if len(html) < 200:
-        _empty["error"] = f"PMDA 页面内容过短({len(html)}字符)，可能为重定向页或无数据页。URL: {page_url}"
-        return _empty
-
-    if_urls = _find_if_pdf_urls_in_page(html, page_url)
-    if not if_urls:
-        _empty["error"] = f"页面中未找到IF(Interview Form)文件链接。可能原因: (1)该药品无IF文档 (2)IF仅提供日文版 (3)页面结构变更。建议手动验证: {page_url}"
-        return _empty
-
-    target_url = if_urls[0]
-    filename = target_url.split("/")[-1].split("?")[0] or f"if.pdf"
-
-    dl = await pdf_parser.ensure_pdf(
-        url=target_url,
-        drug=drug_name,
-        source="pmda",
-        filename=filename,
-    )
-    if not dl.get("path"):
-        dl_error = dl.get("error", "未知错误")
-        _empty["pdf_url"] = target_url
-        _empty["error"] = f"IF PDF下载失败: {dl_error}。PDF源URL: {target_url}"
-        return _empty
-
-    if dl.get("size", 0) < 1024:
-        _empty["pdf_path"] = dl["path"]
-        _empty["pdf_url"] = target_url
-        _empty["error"] = f"IF PDF文件过小({dl.get('size', 0)}B)，可能为错误页面或空文件。路径: {dl['path']}"
-        return _empty
-
-    try:
-        parsed = pdf_parser.parse_pdf_file(dl["path"], doc_type="if")
-        text = parsed.get("text", "") if isinstance(parsed, dict) else str(parsed)
-
-        if len(text) < 50:
-            _empty["pdf_path"] = dl["path"]
-            _empty["pdf_url"] = target_url
-            _empty["error"] = f"IF PDF文本提取过短({len(text)}字符)，可能为扫描版/图片PDF/加密PDF，无法提取文字内容"
-            return _empty
-
-        if_data = _parse_if_text_to_structured(text)
-
-        pk_summary_parts = []
-        for k, v in if_data.get("pk_parameters", {}).items():
-            if k == "raw_snippet" or not v:
-                continue
-            pk_summary_parts.append(f"{k}: {v}")
-        pk_summary = "; ".join(pk_summary_parts)
-
-        return {
-            "pdf_path": dl["path"],
-            "pdf_url": target_url,
-            "pdf_parsed": True,
-            "pk_parameters": pk_summary or text[:3000],
-            "if_data": if_data,
-            "error": None,
-        }
-    except Exception as e:
-        _empty["pdf_path"] = dl["path"]
-        _empty["pdf_url"] = target_url
-        _empty["error"] = f"IF PDF解析异常 ({type(e).__name__}): {e}"
-        return _empty
+    except Exception:
+        raise
+    return html
 
 
 # ─────────────────────────────────────────────────────────
@@ -543,55 +806,13 @@ async def _try_pmda_search_urls(
     search_urls: list[tuple[str, str]],
     drug_name: str,
 ) -> tuple[list[dict], str, str]:
+    """Legacy suggestion signature, routed to the same current native adapter.
+
+    Caller-supplied historical URL descriptors are not fetched. Full attempt
+    metadata is available from query(); this tuple keeps existing callers valid.
     """
-    尝试多个PMDA搜索URL，返回第一个成功的结果。
-
-    Args:
-        search_urls: [(url, lang_label), ...]
-        drug_name: 目标药品名（用于日志）
-
-    Returns:
-        (results_list, last_successful_url, last_error_message)
-    """
-    all_results = []
-    last_search_url = ""
-    last_error = ""
-
-    for search_url, lang_label in search_urls:
-        last_search_url = search_url
-        try:
-            async with httpx.AsyncClient(
-                timeout=_config.REQUEST_TIMEOUT_SECONDS,
-                follow_redirects=True,
-                headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "ja,en-US;q=0.9,en;q=0.8"},
-            ) as client:
-                resp = await client.get(search_url)
-                resp.raise_for_status()
-                html = resp.text
-
-            results = _parse_pmda_results(html, search_url, drug_name=drug_name)
-
-            if results:
-                logger.info(f"[PMDA] {lang_label.upper()}搜索找到 {len(results)} 条结果: {drug_name}")
-                all_results.extend(results)
-                break
-            else:
-                visible_text = re.sub(r'<(?:script|style)\b[^>]*>.*?</(?:script|style)>', '', html, flags=re.I | re.S)
-                visible_text = re.sub(r'<[^>]+>', ' ', visible_text).lower()
-                no_results = any(marker in visible_text for marker in (
-                    "no results", "no records found", "0 results",
-                    "検索結果はありません", "該当する情報はありません", "該当する医薬品はありません",
-                ))
-                if not no_results:
-                    raise ValueError("PMDA response had no verified matching links or explicit zero-result message")
-                logger.info(f"[PMDA] {lang_label.upper()}搜索明确返回零结果，尝试下一个接口...")
-
-        except Exception as e:
-            last_error = "; ".join(filter(None, (last_error, f"{lang_label}: {type(e).__name__}: {e}")))
-            logger.warning(f"[PMDA] {lang_label.upper()}搜索失败: {e}")
-            continue
-
-    return all_results, last_search_url, last_error
+    result = await _query_pmda_official(drug_name)
+    return result["products"], PMDA_PRODUCT_SEARCH_URL, result["error"]
 
 
 # ─────────────────────────────────────────────────────────

@@ -8,12 +8,13 @@ actually checked for routing; it is not a second general drug-name dictionary.
 """
 
 from copy import deepcopy
+import re
 
 from inn_rules import (CN_TO_INN, INN_TO_CN, COMBINATION_DRUG_COMPONENTS,
                        DOSAGE_FORM_STANDARDIZATION, cn_to_inn)
 
 
-QUERY_ROUTING_VERSION = "source-names-20261009-v2"
+QUERY_ROUTING_VERSION = "source-names-20261010-v3"
 MAX_ADDITIONAL_QUERY_CANDIDATES = 2
 
 # Ingredient language routing uses canonical IDs from DATASOURCES_CONFIG. No
@@ -220,6 +221,19 @@ def _add_unverified_candidates(context: dict) -> None:
              "original_form": form_candidate["original_form"],
              "dosage_form": form_candidate["dosage_form"],
              "formulation_filter_status": "not_applied_by_name_routing"})
+    if lookup["status"] == "unresolved" and context["source_language"] == "en":
+        # Newly marketed names need not exist in a static dictionary. Only an
+        # explicit, plain English final dosage-form word is separated for a
+        # supplemental literal-name query. Keep the full original query first,
+        # all salt/component words and unsupported formulation filters visible.
+        literal = re.fullmatch(r"([A-Za-z][A-Za-z0-9 -]*)\s+(tablets?|capsules?|injections?)", name.strip(), re.I)
+        if literal and not re.search(r"\b(?:XR|ER|SR|CR|extended|sustained|controlled|delayed|modified|prolonged)\b", literal[1], re.I):
+            remaining = literal[1].strip()
+            add(remaining, "en", {"type": "caller_explicit_english_form_tail",
+                "original_name": name, "remaining_literal_name": remaining,
+                "original_form": literal[2], "dictionary_status": "not_resolved",
+                "formulation_filter_status": "not_applied_by_name_routing",
+                "limitation": "仅原输入词形的检索候选；不确认成分、商品名、剂型、盐型或产品同一。"})
     context["additional_query_candidates"] = context["additional_query_candidates"][:MAX_ADDITIONAL_QUERY_CANDIDATES]
     if context["additional_query_candidates"]:
         context["note"] += " 原输入未取得资料时可依次补查完整精确词表/显式别名；补查结果仅为身份待核候选。"

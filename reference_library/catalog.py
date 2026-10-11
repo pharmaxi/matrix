@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .github_links import github_context, github_fields
+
 DEFAULT_ROOT = Path(__file__).resolve().parents[1] / "reference_data"
 SCOPE_NOTE = "仅检索资料登记信息；本地收录不代表现行有效、完成全文审阅或适用于具体产品。"
 
@@ -83,6 +85,10 @@ class ReferenceLibrary:
             value["local_file_available"] = False
         value["library_relative_path"] = original_library_path(row.get("original_relative_path", ""))
         value["download_href"] = "/api/library/files/" + row["file_id"]
+        # Listing checks existence only. The original download endpoint verifies
+        # byte length and SHA256; neither operation is a medical approval.
+        value["local_file_integrity"] = "not_checked" if value["local_file_available"] else "unavailable"
+        value.update(github_fields(row))
         return value
 
     def search(self, query: str = "", *, topic: str = "", language: str = "",
@@ -130,6 +136,7 @@ class ReferenceLibrary:
                 "jurisdictions": sorted({f["publishing_jurisdiction"] for f in self.files}),
                 "kinds": sorted({f["kind"] for f in self.files}),
                 "unclosed_items": self.data["unclosed_items"],
+                "github_originals": github_context(),
                 "scope_note": SCOPE_NOTE}
 
 
@@ -189,7 +196,33 @@ def format_report_references(context: dict) -> str:
         lines += ["", "### " + title, "", "| 文件ID | 题名 | 文件版次 | 已知限制 | 原始来源 |",
                   "|---|---|---|---|---|"]
         for row in context[field]:
-            lines.append("| " + " | ".join(clean(row[k]) for k in
-                         ("file_id", "title", "file_version", "file_status", "source_url")) + " |")
+            links = safe_reference_link("官方原文", row.get("source_url"))
+            if row.get("github_original_href"):
+                links += "；" + safe_reference_link("GitHub原件（固定版本）", row["github_original_href"])
+            lines.append("| " + " | ".join([clean(row[k]) for k in
+                         ("file_id", "title", "file_version", "file_status")] + [links]) + " |")
+    lines += ["", "链接仅指向登记来源或固定提交；私有GitHub库须登录有读取权限的账号。打开链接不代表现行性、完整性或项目适用性已核实。"]
     lines += ["", "本次候选资料相关的后续核验事项（全库台账另见资料库）：" + "；".join(clean(g["title"]) for g in context["unclosed_items"] if not g.get("closed"))]
     return "\n".join(lines)
+
+
+def safe_reference_link(label: str, value: Any) -> str:
+    """Render only supplied HTTP(S) URLs, without credentials or secret queries."""
+    from urllib.parse import parse_qsl, urlsplit
+    if not isinstance(value, str) or not value.strip():
+        return "链接未记录"
+    url = value.strip()
+    try:
+        parts = urlsplit(url)
+        unsafe = (parts.scheme not in {"http", "https"} or not parts.hostname
+                  or parts.username is not None or parts.password is not None
+                  or any(character.isspace() or ord(character) < 32 for character in url)
+                  or any(re.search(r"(?:token|api[-_]?key|secret|password|credential|authorization|signature|^sig$|^key$)", key, re.I)
+                         for key, _ in parse_qsl(parts.query, keep_blank_values=True)))
+    except ValueError:
+        unsafe = True
+    if unsafe:
+        return "链接不宜直接打开（核对登记）"
+    # Markdown delimiters and table separators need URI escaping, not guessed URLs.
+    encoded = url.replace("(", "%28").replace(")", "%29").replace("|", "%7C")
+    return "[" + label.replace("[", "").replace("]", "") + "](" + encoded + ")"

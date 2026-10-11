@@ -112,8 +112,8 @@ async def test_unknown_full_input_remains_literal_and_does_not_block_task(prepar
 
 
 @pytest.mark.parametrize("name", [
-    "metformn", "盐酸二甲双胍片", "metformin sulfate tablets", "华法林钾胶囊",
-    "warfarin potassium tablets", "metformin/sitagliptin tablets", "Janumet",
+    "metformn", "盐酸二甲双胍片", "华法林钾胶囊",
+    "metformin/sitagliptin tablets", "Janumet",
     "西格列汀二甲双胍片", "沙库巴曲缬沙坦片", "二甲双胍 500 mg",
 ])
 def test_salts_combinations_brands_and_approximate_names_are_not_rewritten(name):
@@ -121,6 +121,18 @@ def test_salts_combinations_brands_and_approximate_names_are_not_rewritten(name)
     assert context["routed_query"] == name
     assert context["additional_query_candidates"] == []
     assert context["name_relation_verified"] is False
+
+
+@pytest.mark.parametrize("name,remainder", [("metformin sulfate tablets", "metformin sulfate"),
+                                           ("warfarin potassium tablets", "warfarin potassium")])
+def test_literal_form_supplement_preserves_the_entire_unverified_salt(name, remainder):
+    context = identity.route_source_query(name, "fda")
+    assert context["routed_query"] == name
+    assert [item["query"] for item in context["additional_query_candidates"]] == [remainder]
+    item = context["additional_query_candidates"][0]
+    assert item["basis"]["type"] == "caller_explicit_english_form_tail"
+    assert item["name_relation_verified"] is False
+    assert item["product_identity_verified"] is False
 
 
 @pytest.mark.asyncio

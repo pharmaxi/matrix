@@ -84,6 +84,36 @@ async def exercise():
       assert json.loads(z.read('parsed_data.json'))==parsed
       assert '中文原句完整保留。' in z.read('runtime_candidate_bilingual.md').decode('utf-8')
       assert z.read('report.docx')==query_report.read_bytes()
+    # Ordinary downloads keep real Unicode names and only operator-captured
+    # source documents, never paths supplied at download time.
+    import copy
+    from urllib.parse import unquote
+    from runtime_source_documents import capture_documents
+    server.config.CACHE_DIR=out/'cache';server.config.CACHE_DIR.mkdir(exist_ok=True)
+    pdf=server.config.CACHE_DIR/'synthetic.pdf';pdf.write_bytes(b'%PDF-1.7\nSYNTHETIC-ORIGINAL-PDF')
+    for name in ('ドチヌラド','SYNTHETIC中文','plain name'):
+      bound_data={**data,'pmda':{'status':'partial','pdf_path':str(pdf),'pdf_url':'https://example.test/original.pdf'}}
+      bound_dual=await llm.generate_dual_report(name,bound_data,parsed,allow_llm=False)
+      stored=copy.deepcopy(server.tasks['synthetic-runtime-source'])
+      stored['drug_name']=name;stored['result'].update(drug_name=name,data=bound_data,
+        translation_audit=bound_dual['translation_audit'],runtime_candidate_ledger=bound_dual['runtime_candidate_ledger'],
+        runtime_source_documents=capture_documents(bound_data,server.config.CACHE_DIR))
+      server.tasks['unicode-source']=stored
+      response=await client.get('/tasks/unicode-source/download/sources');assert response.status_code==200,response.text
+      disposition=response.headers['content-disposition'];disposition.encode('ascii')
+      assert unquote(disposition.split("filename*=UTF-8''",1)[1]).startswith(name+'_sources_')
+      with zipfile.ZipFile(io.BytesIO(response.content)) as z:
+        assert z.read('source_documents/0001_synthetic.pdf')==pdf.read_bytes()
+        manifest=json.loads(z.read('runtime_candidate_manifest.json'))
+        assert all(hashlib.sha256(z.read(row['path'])).hexdigest()==row['sha256'] for row in manifest['members'])
+      stored['result']['report_text']='# SYNTHETIC body';server.tasks['unicode-source']=stored
+      for suffix in ('standard','llm'):
+        response=await client.get('/tasks/unicode-source/report/'+suffix)
+        assert response.status_code==200,response.text
+        disposition=response.headers['content-disposition'];disposition.encode('ascii')
+        assert unquote(disposition.split("filename*=UTF-8''",1)[1]).startswith(name+'_')
+    pdf.write_bytes(b'%PDF-1.7\nTAMPERED')
+    response=await client.get('/tasks/unicode-source/download/sources');assert response.status_code==409,response.status_code
     stored=server.tasks['synthetic-runtime-source'];stored['result']['parsed_data']={'tampered':'changed'}
     server.tasks['synthetic-runtime-source']=stored
     response=await client.get('/tasks/synthetic-runtime-source/download/sources');assert response.status_code==409,response.status_code

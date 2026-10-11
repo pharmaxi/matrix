@@ -22,9 +22,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#f4f7f9;
 <main>
 <p class="notice"><strong>当前为只读查阅候选，尚未部署为正式共享服务。</strong>目录登记、文件完整性、正文提取、现行性与项目适用性分别判断。此页不生成医学结论，也不代表专业审签。</p>
 <section class="panel" aria-labelledby="help-title"><h2 id="help-title">第一次使用</h2>
-<ol class="steps"><li>先用题名、原文件名或文件编号查“目录与原名”，也可选择业务主题。</li><li>点击文献题名打开原件；查看版次、主文/问答/附件角色及来源核查范围。</li><li>要找具体条款，切换“已提取正文”；要查OCR校正或候选中译，显式选择“候选原文与中文”。PDF显示物理页码，Word显示正文块或表格位置。</li></ol>
+<ol class="steps"><li>先用题名、原文件名或文件编号查“目录与原名”，也可选择业务主题，例如 M10、M13A 或 E6。药名无命中不代表没有通用指导原则。</li><li>有本地原件时点击文献题名；也可点击“GitHub原件”打开已上传的固定版本。查看版次、主文/问答/附件角色及来源核查范围。</li><li>要找具体条款，切换“已提取正文”；要查OCR校正或候选中译，显式选择“候选原文与中文”。PDF显示物理页码，Word显示正文块或表格位置。</li></ol>
 <p class="muted">原件用校验值存储，但原文件名并未丢失。正文查不到时，先检查索引和提取覆盖，不要据此认定没有相关要求。</p>
-<p id="inventory" class="meta"></p></section>
+<p id="inventory" class="meta"></p><p id="github-state" class="meta" role="status"></p></section>
 <form id="search">
 <div class="controls"><label for="q">关键词<input id="q" type="search" placeholder="例如 M10、M10_EMA_MAIN.pdf、ICH046-F007"></label>
 <label for="scope">检索范围<select id="scope"><option value="metadata">目录与原名（含原分类路径）</option><option value="fulltext">已提取正文（有范围限制）</option><option id="candidate-option" value="candidate" disabled>候选原文与中文（待专业复核）</option></select></label></div>
@@ -46,6 +46,14 @@ const shown=value=>value===undefined||value===null||value===''?'未登记':Strin
 function node(tag,value,cls){const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n;}
 function link(label,url){try{const u=new URL(url,location.href);if(!url||!['http:','https:'].includes(u.protocol)||u.username||u.password)return node('span',label+'（链接待核）');const a=node('a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a;}catch{return node('span',label+'（链接待核）');}}
 function option(id,value,label){const o=node('option',label);o.value=value;el(id).append(o);}
+function originalActions(article,row){
+  const p=node('p','','actions');
+  if(row.local_file_available===true){p.append(link('本地原件',row.download_href));p.append(node('span','本次列表仅检查文件存在；打开时核验登记SHA256。','meta'));}
+  else p.append(node('span','本地原件当前不可用；不代表没有远端原件或相关指导原则。','meta'));
+  if(row.github_original_href){p.append(link('GitHub原件',row.github_original_href));p.append(node('span','固定提交链接；远端原体、本次现行性与项目适用性分别待核。私有库须登录有读取权限的GitHub账号。','meta'));}
+  else if(row.github_link_status==='configuration_invalid'||row.github_link_status==='registered_path_invalid')p.append(node('span','GitHub原件链接配置或登记路径异常，请核对；不可按无文件处理。','meta'));
+  article.append(p);
+}
 function updateScope(){
   const scope=el('scope').value;const text=scope!=='metadata';
   for(const id of ['topic','language','jurisdiction','kind'])el(id).disabled=text;
@@ -90,7 +98,7 @@ function candidateCard(article,row){
   for(const issue of row.issues||[])d.append(node('p','待核：'+issue,'meta'));
   article.append(d);
 }
-async function load(){try{const r=await fetch('/api/library');if(!r.ok)throw Error('资料库加载失败：'+r.status+'；请联系维护人员核对权限和配置。');const s=await r.json();el('inventory').textContent='目录版本 '+shown(s.catalog_version)+' · '+s.sources+' 个资料条目 / '+s.files+' 个文件记录 / '+s.unique_contents+' 份去重原件（不是现行指南全集）';s.topics.forEach(t=>option('topic',t.key,t.name));for(const [id,key] of [['language','languages'],['jurisdiction','jurisdictions'],['kind','kinds']])s[key].forEach(v=>option(id,v,v));for(const g of s.unclosed_items)el('gaps').append(node('li',shown(g.id)+' '+shown(g.title)+'：'+shown(g.state)+'；下一步：'+shown(g.next_action)));await search();}catch(e){el('error').textContent=e.message;}}
+async function load(){try{const r=await fetch('/api/library');if(!r.ok)throw Error('资料库加载失败：'+r.status+'；请联系维护人员核对权限和配置。');const s=await r.json();el('inventory').textContent='目录版本 '+shown(s.catalog_version)+' · '+s.sources+' 个资料条目 / '+s.files+' 个文件记录 / '+s.unique_contents+' 份去重原件（不是现行指南全集）';const g=s.github_originals||{};el('github-state').textContent=g.status==='configured_link_only'?'GitHub原件：'+shown(g.repository)+'，固定提交 '+shown(g.ref)+'。'+shown(g.access_note):g.status==='configuration_invalid'?shown(g.note):'GitHub原件链接未配置；本地目录与原件仍独立查阅。';s.topics.forEach(t=>option('topic',t.key,t.name));for(const [id,key] of [['language','languages'],['jurisdiction','jurisdictions'],['kind','kinds']])s[key].forEach(v=>option(id,v,v));for(const g of s.unclosed_items)el('gaps').append(node('li',shown(g.id)+' '+shown(g.title)+'：'+shown(g.state)+'；下一步：'+shown(g.next_action)));await search();}catch(e){el('error').textContent=e.message;}}
 function metadataCard(article,row){article.append(node('p','原文件名：'+shown(row.original_filename),'meta'));article.append(node('p','原分类路径：'+shown(row.library_relative_path),'meta'));const tags=node('p','');for(const v of [row.language,row.publishing_jurisdiction,row.role])tags.append(node('span',shown(v),'badge'));article.append(tags);article.append(node('p','文件版次：'+shown(row.file_version)));article.append(node('p','目录登记状态（非本次确认）：'+shown(row.file_status),'meta'));article.append(node('p','获取状态：'+shown(row.acquisition_state),'meta'));article.append(node('p','目录命中不代表全文已读；公式、图表和未提取附件须回看原件。','meta'));const d=node('details','');d.append(node('summary','来源、核验范围与引用信息'));d.append(node('p','题名依据：'+shown(row.title_basis)));d.append(node('p','文件清点核验：'+shown(row.inventory_checked_on)+'；来源核查登记：'+shown(row.source_check_recorded_on)+'；范围：'+shown(row.source_check_scope)));d.append(node('p','中国采用登记：'+shown(row.china_adoption)+'；中文身份：'+shown(row.chinese_status)));d.append(node('p','文件SHA256：'+shown(row.sha256),'meta'));d.append(link('原始发布来源',row.source_url));article.append(d);}
 async function search(){
   const token=++serial;el('error').textContent='';el('status').textContent='正在查询…';
@@ -114,7 +122,7 @@ async function search(){
       el('status').textContent+=scope==='candidate'?' 本包 '+c.documents+' 个登记文件 / '+c.candidate_units+' 个候选单位；候选存在位置 '+c.extracted_locations+'/'+c.requested_locations+'（不是全文识别完成率）。':' PDF文字覆盖 '+c.pdf_pages_with_text+'/'+c.pdf_pages+' 页；网页快照 '+c.web_snapshots+' 份；其他格式未提取 '+c.unsupported_formats+' 份。';
     }
     for(const row of data.items||[]){
-      const article=node('article','');const h=node('h2','');h.append(link(row.file_id+' · '+row.title,row.download_href));article.append(h);
+      const article=node('article','');const h=node('h2','');h.append(row.local_file_available===true?link(row.file_id+' · '+row.title,row.download_href):node('span',row.file_id+' · '+row.title));article.append(h);originalActions(article,row);
       if(scope==='metadata')metadataCard(article,row);
       else if(scope==='candidate')candidateCard(article,row);
       else{

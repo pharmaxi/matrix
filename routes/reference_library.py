@@ -19,6 +19,19 @@ def library():
         raise HTTPException(503, "资料库不可用；请核对目录配置与清单")
 
 
+def _original_links(catalog, result):
+    """Enrich existing engine results; never substitute a GitHub search engine."""
+    for item in result.get("items", []):
+        row = catalog.by_id.get(item.get("file_id"))
+        if row is None:
+            continue
+        record = catalog.public_record(row)
+        for key in ("github_original_href", "github_link_status", "github_file_verification",
+                    "local_file_available", "local_file_integrity"):
+            item[key] = record[key]
+    return result
+
+
 @router.get("/library", include_in_schema=False)
 def library_page():
     return FileResponse(Path(__file__).resolve().parents[1] / "reference_library/web/index.html")
@@ -41,7 +54,8 @@ def library_search(q: str = Query("", max_length=200), topic: str = "", language
 def library_fulltext(q: str = Query(..., min_length=1, max_length=200),
                      limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
     try:
-        return search_pages(library(), index_path(), q, limit=limit, offset=offset)
+        catalog = library()
+        return _original_links(catalog, search_pages(catalog, index_path(), q, limit=limit, offset=offset))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
@@ -64,13 +78,14 @@ def _candidate_query(q, limit, offset):
                 "note": "本服务未配置独立候选包和索引；默认目录与已提取正文仍可分别查阅。"}
     bundle, index = settings
     try:
-        result = search_pages(library(), index, q, limit=limit, offset=offset, extraction_bundle=bundle)
+        catalog = library()
+        result = search_pages(catalog, index, q, limit=limit, offset=offset, extraction_bundle=bundle)
         if result['status'] == 'not_indexed':
             # The generic fulltext early exit describes the default index.
             # Preserve this explicitly selected view and its repair boundary.
             return {"status": "not_indexed", "scope": "explicit_candidate_extracted_text", "items": [],
                     "note": "候选包对应的独立索引尚未取得；请由维护人员核对或生成该包的独立候选索引。默认正文索引不能代替候选索引。"}
-        return result
+        return _original_links(catalog, result)
     except (OSError, ValueError, KeyError, TypeError):
         raise HTTPException(503, "候选视图不可用；请核对包、索引与登记原件，不能按无命中处理。")
 

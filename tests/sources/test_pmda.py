@@ -322,6 +322,12 @@ class TestFetchAndParseIfPdf:
 
 class TestQueryAsync:
     @pytest.fixture
+    def official_success(self):
+        return {"products": [{"title": "Atorvastatin Calcium Review", "url": "https://www.pmda.go.jp/product"}],
+                "attempts": [{"method": "POST", "url": "https://www.pmda.go.jp/PmdaSearch/iyakuSearch"}],
+                "error": "", "reported_total": 1, "reported_pages": 1}
+
+    @pytest.fixture
     def mock_search_html(self):
         return '''
         <html>
@@ -334,7 +340,7 @@ class TestQueryAsync:
         '''
 
     @pytest.mark.asyncio
-    async def test_query_success(self, mock_search_html):
+    async def test_query_success(self, mock_search_html, official_success):
         with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
             mock_response.text = mock_search_html
@@ -354,7 +360,8 @@ class TestQueryAsync:
                     "error": "No IF PDF found"
                 }
 
-                result = await query("atorvastatin")
+                with patch("sources.pmda._query_pmda_official", AsyncMock(return_value=official_success)):
+                    result = await query("atorvastatin")
 
             assert result["status"] == "success"
             assert result["drug_name"] == "atorvastatin"
@@ -374,7 +381,10 @@ class TestQueryAsync:
                 return_value=mock_response
             )
 
-            result = await query("nonexistent_drug_xyz")
+            with patch("sources.pmda._query_pmda_official", AsyncMock(return_value={
+                "products": [], "attempts": [{"method": "POST", "url": "https://www.pmda.go.jp/PmdaSearch/iyakuSearch", "explicit_zero": True}],
+                "error": "", "reported_total": 0, "reported_pages": 0})):
+                result = await query("nonexistent_drug_xyz")
 
             assert result["status"] == "not_found"
             assert result["drug_name"] == "nonexistent_drug_xyz"
@@ -410,7 +420,7 @@ class TestQueryAsync:
             assert result["source"] == "PMDA"
 
     @pytest.mark.asyncio
-    async def test_query_with_if_data(self, mock_search_html):
+    async def test_query_with_if_data(self, mock_search_html, official_success):
         with patch("httpx.AsyncClient") as mock_client:
             mock_response = MagicMock()
             mock_response.text = mock_search_html
@@ -437,7 +447,8 @@ class TestQueryAsync:
                     "error": None,
                 }
 
-                result = await query("atorvastatin")
+                with patch("sources.pmda._query_pmda_official", AsyncMock(return_value=official_success)):
+                    result = await query("atorvastatin")
 
             assert result["status"] == "success"
             assert "if_data" in result
