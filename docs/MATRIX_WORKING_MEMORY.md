@@ -156,3 +156,21 @@ M10源式差异%=|储备溶液1−储备溶液2|/平均值×100，问答比较�
 Windows120/ Linux77unittest+486pytest+原libraryJS/140前端及冻结production构建核真实CI37742313533/37742313456日志，lint15警告0错，不累计医学完成率。最终ZIP重新解压到中文空格路径，真实7HTTP/原worker合成Word16成员ZIP/自检、IAB版本/示例/工作台/空库通过；Word4页全AI看图、18链接0字段错，非真人Office验收。浏览器实际沙箱启停触发CDE预热1次连接关闭/0原体，旧0导航描述已更正。测试副本与发行清洁目录分开，自有服务/标签在结束关闭，原S5/400库保持。
 
 本机交付Matrix本地使用版_20261008/Matrix-Windows-x64.zip，入口4bat和使用说明.html，QA在包外核验与复现。中国当前原件、全五地、全文专业译审/9图/真源疑义/项目适用性、普通药名自动专业dossier、旧单源CLI候选JSON及另一使用者18任务/Office用途仍未闭。个人国际化临床/医学撰写/高级PM/QA、完整中文/不利观察/样式、本地库优先及既有commit/push授权继续，不因换任务失忆。
+
+
+# 多新品种与指南原件接入续记（2026-10-10执行，2026-10-11收口，PR19）
+
+用户要求检验昨日前端/GitHub优化，多试美国日本较新/下拉未收录成分、品牌及剂型输入，防假零/遗漏；本地应为既有指导原则参考库并能打开GitHub原件，不能当新空用户库。个人国际化/国内外临床、医学撰写/高级PM/质量复核、完整中文/原文/否定/不利观察/条件/字体链接、资料库优先和既有commit/push授权不变，不合并部署共享安装自动入库定时邮件。
+
+独立Draft PR19基PR18 fdf77b1；最终业务323728db27bcf2a4e27a5905db578bc87de1091a。8品种实际美FDA/DailyMed和JP成分/品牌/JP字段取得，14原Web/worker输入及2明确反例（14总输入包含反例）保原名。指定PubMed suzetrigine153（99摘要/54元数据）、ensitrelvir185（174/11）全部Count/终末集合；两BE主题0不表示无研究。普通快查有界partial；盐名daridorexant hydrochloride式0，独立daridorexant176/取得50分列，不自动抹盐/品牌或升产品同一。
+
+FDA通用双字段/Count一致性/目标字段/局部选中标签PK绑定和译文保护；PMDA真实表单/段界/EN字段发现/positive身份未解/partial；DailyMed正确参数/软零/跳转/真实标签容器均修。普通Word不展开机器全审计，完整范围在同次JSON/双语MD；str-only旧CLI与controlled full不删。修未检索CDE伪0、unit-only参数、来源有数但自动提取不足、ADR800裸截874→87、eGFR15误drugCL、跨产品解析嫁接、PDF显示相对路径、真实超链接。
+
+400登记399唯一原件与GitHub固定fdf树全匹配，catalog05d1697b不变；main当时无库、原portable初始空。新启动器显式连接原catalog/files只读，runtime/index独立；M10/M13A/E6真实10/25/16，GitHub私有固定原件链接需已有权限登录、无密钥。目录不等全文；新正文索引未构建，不能记无指南。
+
+真实JP包409由tuple→JSON数组后审计遗漏引起，改源JSON形态并守旧拒绝；日文500由Latin1文件名改UTF8 filename*。新普通worker捕获cache内下载PDF大小/SHA/path绑定，导出只读该绑定并重核/manifest，不读输入local_file/从下载rawJSON猜路径；原PDF实际入包。Word提示按实际清单，孤立标题/表头修，剩余自然续页留白如实记录。
+
+本轮原生Python有Fatal“Executing a cache”/服务中断；PMDA原PDF解析隔离子proc，Fatal/超时/shape错误保PDF/产品parse_failed及partial、服务存活。最终代表JP01确实子proc异常退出3221225477，未沿用前次161p/169895字符/121表充完成；原生/表格/语义根因待闭。全包完整不等所有PDF/OCR/专业已完成。
+
+业务CI真实Linux77/1165+1平台skip排8、Win1166排8、UI172/18files/lint0错14警告/冻结构建；323提示修改CIsuccess，最终文档头续核。本机持续入口Matrix多品种与指南库核验_20261010，原S7 ZIP14579382保持未发布升级；所有旧失败/Word/原体不改。全五地/当前中国/所有别名全文/专业译审/OCR9图/疑义/条件适用性/普通自动professional dossier/旧CLI及另一使用者18项/Office用途仍不默认关闭，AI不代签。
+最终只读v4收口：US15/JP11共26页独立AI全看、根另看3页，0字段错/裁切/重叠/缺字/机械越界；US3005/JP4939原文位置SHA及全同次JSON/manifest/PDF/WordZIP字节核等。JP第9稀疏表尾保留改善，最终JP parse_failed不继承旧成功。业务323最终CI38120156646/job114413037613、114413037783、114413037800完整日志核数量一致。本机00_多品种检索与指南库使用入口.html含8品种/14输入与真实指南原件；自有PID32424/58178已由自身启动器停止，原S7ZIP重核保持，个人核验目录不得转发用后data。全局记忆追加按原字节前缀保护；文档归档头/CI以本机远端归档最新JSON续接。

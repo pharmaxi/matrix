@@ -32,7 +32,7 @@ FDA名称关系核查入口为[Drug Trials Snapshots](https://www.fda.gov/drugs/
 |未知英文完整片名只保原词，没有可用成分候选|允许提交仍可能查不到；只给非奈利酮加映射不能解决新药|`drug_identity.py`对明确普通剂型尾部生成有界词候选，原输入仍先查；全盐／复方保留，缓释／特殊释放不擅自删除。候选身份仍未核实|
 |FDA新品牌不在旧drug_map时只查generic字段|Journavx等的generic字段为明确404，旧程序当网络失败；正确brand字段实际有标签|`sources/fda_drugs.py`只认官方JSON `NOT_FOUND / No matches found!`，再以同一原词查另一名称字段一次。无出处别名不自动执行，网络／HTTP拦截／畸形体不能作零结果|
 |FDA Count缺失／相互矛盾可能被默认为0或完整|未取得有效总数不等于0；空列表与正Count不能报告未检出|正Count空列表、Count小于已取记录、未知Count等分别保守处理，Count未知保持未知和partial；不靠返回首条或文本提及补出目标|
-|FDA标签选择与报告身份对象可能不同|原NDA／精确名优先选择的正文可能来自后面的记录，而下游误用`products[0]`身份|当前正在补所选标签的`selected_label_identity`、原`/results/N`定位及查询上下文绑定；编制本文件时最终独立核查／原应用消费验证仍进行中，最终状态以validation为准。不能仅凭商品名相似或申请号字段提升身份|
+|FDA标签选择与报告身份对象可能不同|原NDA／精确名优先选择的正文可能来自后面的记录，而下游误用`products[0]`身份|初版编制时正在补所选标签的`selected_label_identity`、原`/results/N`定位及查询上下文绑定；最终原所选身份和报告消费绑定已修并验证，依据见validation。不能仅凭商品名相似或申请号字段提升身份|
 |DailyMed旧`search/type=brand`不是官方当前参数|HTTP200页面明确“did not enter a keyword”，却被空输入页的0 results误报负检出；三个药甚至取得相同空页原体|`sources/dailymed.py`使用官方`query/labeltype=human`，完整原词编码；未接收关键词页为error。明确有效零结果与访问失败分开|
 |DailyMed单命中自动跳到目标标签|旧代码把标签页当搜索列表，在图像／导航锚里找药，反而报未匹配；固定旧详情URL还可能访问失败|仅官方标签URL与实际Label H1内`drug-label`名称容器匹配才接受直接原体；列表使用真正官方标签链接。搜索／验证／访问错误H1和正文相互作用提及拒绝|
 |PMDA旧猜测GET搜索URL和简化POST|旧URL真实404；最小POST即使200也只是表单；英文名称在日文名称字段可以明确0|`sources/pmda.py`识别当前`iyakuSearchForm`并保必要默认字段，按官方POST执行；英文一般名在第19节范围发现，英文品牌有界发现后必须核对`販売名英語表記`|
@@ -82,7 +82,7 @@ FDA完整原API对象、实际请求、原体SHA、Count及返回身份保留；
 
 ## 防复发门禁与未关闭边界
 
-相关实现和反例包括`tests/unit/test_new_drug_literal_forms.py`、`test_custom_name_routing.py`、`test_fda_literal_identity.py`、`test_fda_new_names.py`、`test_dailymed_query_contract.py`、`test_pmda_native_form.py`、`test_pmda_json_evidence_roundtrip.py`、`test_library_github_links.py`、`test_portable_reference_binding.py`及`tests/sources/test_pubmed_corpus.py`。前端指南原件动作见`tests/unit/library_github_ui.test.cjs`；原应用与生产构建门禁继续由`.github/workflows/matrix-drug-input-20261009.yml`承担。最终合集、固定业务SHA、真实12输入应用运行及CI以本轮validation的实际记录为准，此处不预填通过。
+相关实现和反例包括`tests/unit/test_new_drug_literal_forms.py`、`test_custom_name_routing.py`、`test_fda_literal_identity.py`、`test_fda_new_names.py`、`test_dailymed_query_contract.py`、`test_pmda_native_form.py`、`test_pmda_json_evidence_roundtrip.py`、`test_library_github_links.py`、`test_portable_reference_binding.py`及`tests/sources/test_pubmed_corpus.py`。前端指南原件动作见`tests/unit/library_github_ui.test.cjs`；原应用与生产构建门禁继续由`.github/workflows/matrix-drug-input-20261009.yml`承担。原应用初版12输入、后续14输入（含2反例）及最终代表补核分别保留；与日本轻量适配器的12正例不同。最终合集、固定业务SHA、应用运行及CI以本轮validation实际记录为准。
 
 仍分别保留：
 
