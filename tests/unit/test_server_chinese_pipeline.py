@@ -162,7 +162,7 @@ def web_pipeline(monkeypatch, tmp_path):
     tasks = FakeTaskStore()
     configs = {"fda": {"name": "FDA (openFDA)", "result_key": "fda",
                        "enabled": True, "source_module": "sources.fda_drugs"}}
-    config = SimpleNamespace(DATASOURCES_CONFIG=configs, ENABLE_LLM=False, OUTPUT_DIR=tmp_path,
+    config = SimpleNamespace(DATASOURCES_CONFIG=configs, ENABLE_LLM=False, OUTPUT_DIR=tmp_path, CACHE_DIR=tmp_path / "cache",
                              get_enabled_datasources=lambda: list(configs.values()),
                              get_datasource_query_fn=Mock(return_value=AsyncMock()))
     parsed = {"fda_label": {"translated_test_marker": "解析数据已定义"}}

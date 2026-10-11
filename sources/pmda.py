@@ -15,6 +15,7 @@ v2.4 变化：
 """
 
 import re
+import asyncio
 import logging
 import hashlib
 import unicodedata
@@ -25,6 +26,7 @@ from bs4 import BeautifulSoup
 from .base import BaseDataSource, DataSourceResult
 from . import config as _config
 from parser import pdf_parser
+from parser.pdf_worker import parse_pdf_file_isolated, PDFWorkerError
 from utils.pk_extractor import extract_pk_from_text
 
 # 导入HTTP连接池（用于连接复用，提升40%+网络性能）
@@ -405,6 +407,12 @@ class PMDASource(BaseDataSource):
                 first["if_data"] = if_result.get("if_data", {})
                 first["if_text"] = if_result.get("if_text", "")
                 first["text_acquisition_scope"] = if_result.get("text_acquisition_scope", "not_acquired")
+                first["pdf_download_status"] = if_result.get("pdf_download_status", "not_acquired")
+                first["pdf_parse_status"] = if_result.get("pdf_parse_status", "not_attempted")
+                first["pdf_process_isolation"] = if_result.get("pdf_process_isolation", {})
+                first["pdf_parse_metadata"] = if_result.get("pdf_parse_metadata", {})
+                first["pdf_parse_errors"] = if_result.get("pdf_parse_errors", [])
+                first["if_pdf_tables"] = if_result.get("if_pdf_tables", [])
                 first["professional_review_state"] = "pending"
                 if if_result["error"]:
                     first["note"] = if_result["error"]
@@ -417,7 +425,7 @@ class PMDASource(BaseDataSource):
 
             from .force_persist import force_persist
             success_result = {
-                "status": "success",
+                "status": "partial" if first.get("pdf_parse_status") in {"parse_failed", "partial"} else "success",
                 "drug_name": drug_name,
                 "source": "PMDA",
                 "products": all_results,
@@ -696,6 +704,9 @@ async def _fetch_and_parse_if_pdf(
         "pdf_parsed": False,
         "pk_parameters": "",
         "if_data": {},
+        "pdf_download_status": "not_acquired",
+        "pdf_parse_status": "not_attempted",
+        "pdf_process_isolation": {},
         "error": None,
     }
 
@@ -728,13 +739,16 @@ async def _fetch_and_parse_if_pdf(
         return _empty
     if dl.get("size", 0) < 1024:
         _empty.update(pdf_path=dl["path"], pdf_url=target_url,
+                      pdf_download_status="acquired", pdf_parse_status="parse_failed",
                       error=f"IF PDF文件过小({dl.get('size', 0)}B)，可能为错误页面或空文件")
         return _empty
     try:
-        parsed = pdf_parser.parse_pdf_file(dl["path"], doc_type="if")
+        parsed = await asyncio.to_thread(parse_pdf_file_isolated, dl["path"], doc_type="if")
         text = parsed.get("text", "") if isinstance(parsed, dict) else str(parsed)
         if len(text) < 50:
-            _empty.update(pdf_path=dl["path"], pdf_url=target_url, error="IF PDF文本提取过短，可能为扫描/加密文件")
+            _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                          pdf_parse_status="parse_failed", pdf_process_isolation=parsed.get("process_isolation", {}),
+                          error="IF PDF文本提取过短，可能为扫描/加密文件")
             return _empty
         if_data = _parse_if_text_to_structured(text)
         pk = "; ".join(f"{key}: {value}" for key, value in if_data.get("pk_parameters", {}).items()
@@ -742,9 +756,22 @@ async def _fetch_and_parse_if_pdf(
         return {"pdf_path": dl["path"], "pdf_url": target_url, "pdf_parsed": True,
                 "pk_parameters": pk or text[:3000], "if_data": if_data,
                 "if_text": text, "text_acquisition_scope": "downloaded_if_extracted_text",
+                "pdf_download_status": "acquired",
+                "pdf_parse_status": "partial" if parsed.get("partial") or parsed.get("errors") else "parsed",
+                "pdf_process_isolation": parsed.get("process_isolation", {}),
+                "pdf_parse_metadata": parsed.get("metadata", {}), "pdf_parse_errors": parsed.get("errors", []),
+                "if_pdf_tables": parsed.get("tables", []),
                 "professional_review_state": "pending", "error": None}
+    except PDFWorkerError as exc:
+        _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                      pdf_parse_status="parse_failed", pdf_process_isolation={"status": "failed", "code": exc.code,
+                                                                             **exc.diagnostics},
+                      text_acquisition_scope="downloaded_if_pdf_text_not_acquired",
+                      error=f"IF PDF隔离解析失败 ({exc.code})；已下载PDF及产品候选保留，文本/表格未完整取得")
+        return _empty
     except Exception as exc:
-        _empty.update(pdf_path=dl["path"], pdf_url=target_url, error=f"IF PDF解析异常 ({type(exc).__name__}): {exc}")
+        _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
+                      pdf_parse_status="parse_failed", error=f"IF PDF解析异常 ({type(exc).__name__}): {exc}")
         return _empty
 
 
