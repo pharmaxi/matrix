@@ -57,6 +57,7 @@ jobs:
           tests/unit/test_pk_clearance_context.py tests/sources/test_dailymed.py
           tests/unit/test_report_closeout_scope.py
           tests/unit/test_llm_integration.py
+          tests/unit/test_runtime_source_documents.py
           -q -m "not integration" -o addopts='' --timeout=60 --junitxml=drug-input-tests.xml
       - uses: actions/upload-artifact@v4
         if: always()

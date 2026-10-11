@@ -622,14 +622,15 @@ def _add_sources_page(doc: Document, raw_data: dict, output_dir: Path) -> None:
         doc.add_paragraph("本次未提供来源数据；不能据此作证据支持。")
         return
 
-    # ZIP 文件说明
+    # Describe the actual ordinary-query download contract; no promised sibling.
     p_note = doc.add_paragraph()
     p_note.add_run(
-        "📦 原始返回数据与已取得的PDF打包至 "
+        "请同时保存本次报告与对应原始资料、翻译审计及候选整理附件。具体文件和已取得原件以 "
     )
-    p_note.add_run("sources.zip").bold = True
+    p_note.add_run("同次下载包清单及README").bold = True
     p_note.add_run(
-        "，请在报告同级目录解压查阅。未取得原文见sources.json缺失记录。"
+        "为准，各入口的附件组织可能不同。未取得的全文、图片及未完成的医学审阅仍需补齐；"
+        "本地文件可用状态不表示它已包含在所下载附件中，单独Word不包含原件及完整审计。"
     )
     doc.add_paragraph()
 
@@ -728,6 +729,8 @@ def _set_document_styles(doc: Document):
             fonts.set(qn("w:" + attr), values["latin_font"])
         fonts.set(qn("w:eastAsia"), values["east_asia_font"])
         style.font.color.rgb = RGBColor(0, 0, 0)
+        if name.startswith("Heading"):
+            style.paragraph_format.keep_with_next = True
     normal = doc.styles["Normal"]
     normal.font.size = Pt(values["body_pt"])
     normal.paragraph_format.line_spacing = values["line_spacing"]
@@ -795,6 +798,8 @@ def _finish_document(doc):
                 for paragraph in cell.paragraphs:
                     paragraph.paragraph_format.line_spacing = 1.15
                     paragraph.paragraph_format.space_after = Pt(3)
+                    if ri == 0:
+                        paragraph.paragraph_format.keep_with_next = True
                     for run in paragraph.runs:
                         run.font.size = Pt(9.5)
 
@@ -901,7 +906,9 @@ def _markdown_to_doc(doc: Document, markdown_text: str):
         elif "**" in line:
             _add_bold_paragraph(doc, line)
         elif not line.strip():
-            doc.add_paragraph()
+            # Paragraph spacing already separates blocks. Empty paragraphs
+            # break heading/next-content chains and can create orphan titles.
+            continue
         else:
             _inline(doc.add_paragraph(), line)
 

@@ -36,12 +36,20 @@ import json
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 from typing import Optional, List
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 
 from logging_config import setup_logging, get_logger, set_request_id, LogContext, clear_log_context
 
 logger = get_logger(__name__)
+
+
+def _download_disposition(filename: str) -> str:
+    """ASCII-safe header plus the real UTF-8 download name (RFC 5987)."""
+    fallback = ''.join(c for c in filename if c.isascii() and (c.isalnum() or c in '._- ')).strip(' .')
+    fallback = fallback or 'Matrix-download'
+    return f'attachment; filename="{fallback}"; filename*=UTF-8\'\'{quote(filename, safe="")}'
 
 # ── 路径设置 ──────────────────────────────────────────
 BASE_DIR = Path(__file__).parent
@@ -744,6 +752,10 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
         logger.info(f"[Pipeline-{task_id}] 📝 进入解析阶段 | 已收集数据源={success_count}/{len(enabled_datasources)} | 总数据量={total_data_size:.1f}KB")
 
         data["reference_library"] = reference_context
+        # Operator-owned acquisition capture, before JSON persistence. Never
+        # re-discover file paths from a download caller's raw JSON.
+        from runtime_source_documents import capture_documents
+        runtime_source_documents = capture_documents(data, config.CACHE_DIR)
         # Use this task's evidence for every report; shared per-drug files may be stale.
         from main import parse_and_summarize
         parsed_data = parse_and_summarize(data, drug_name)
@@ -806,6 +818,7 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             "runtime_candidate_ledger": dual_result.get("runtime_candidate_ledger"),
             "parsed_data": parsed_data,
             "runtime_report_binding": runtime_report_binding,
+            "runtime_source_documents": runtime_source_documents,
             "report_bridge": dual_result.get("report_bridge", {
                 "state": "not_provided", "medical_approval": False,
                 "message": "未提供受控证据包；证据到十四章中文报告尚未贯通。",
@@ -2407,7 +2420,7 @@ Kubernetes 存活探针端点。
             content=report_text,
             media_type="text/markdown",
             headers={
-                "Content-Disposition": f'attachment; filename="{safe_filename}_AI_Report.md"'
+                "Content-Disposition": _download_disposition(f"{safe_filename}_AI_Report.md")
             }
         )
 
@@ -2455,7 +2468,7 @@ Kubernetes 存活探针端点。
             content=report,
             media_type="text/markdown; charset=utf-8",
             headers={
-                "Content-Disposition": f'attachment; filename="{safe_filename}_Standard_Report.md"'
+                "Content-Disposition": _download_disposition(f"{safe_filename}_Standard_Report.md")
             }
         )
 
@@ -2531,9 +2544,11 @@ Kubernetes 存活探针端点。
                             raise ValueError("当前任务生成报告绑定不一致")
                         generated_report = read_generated_report_member(
                             Path(result["report_path"]), config.OUTPUT_DIR, "docx", expected_sha256=report_binding["sha256"])
+                    from runtime_source_documents import export_document_members
+                    documents = export_document_members(result.get("runtime_source_documents"), config.CACHE_DIR)
                     members = runtime_candidate_members(drug_name, data, result.get("parsed_data"),
                                                         result.get("translation_audit"), candidate,
-                                                        generated_report=generated_report)
+                                                        generated_report=generated_report, source_documents=documents)
                 except (ValueError, TypeError, KeyError, OSError) as exc:
                     raise HTTPException(status_code=409, detail={
                         "code": "CANDIDATE_SNAPSHOT_MISMATCH",
@@ -2565,7 +2580,7 @@ Kubernetes 存活探针端点。
             content=zip_buffer.getvalue(),
             media_type="application/zip",
             headers={
-                "Content-Disposition": f'attachment; filename="{safe_filename}_sources_{timestamp}.zip"'
+                "Content-Disposition": _download_disposition(f"{safe_filename}_sources_{timestamp}.zip")
             }
         )
 

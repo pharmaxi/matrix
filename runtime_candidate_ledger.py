@@ -259,7 +259,8 @@ def format_runtime_candidate_markdown(ledger: dict) -> str:
 
 
 def runtime_candidate_members(drug_name: str, raw_data: dict, parsed_data: dict, audit: dict, ledger: dict,
-                              *, generated_report: tuple[str, bytes] | None = None) -> dict[str, bytes]:
+                              *, generated_report: tuple[str, bytes] | None = None,
+                              source_documents: dict[str, bytes] | None = None) -> dict[str, bytes]:
     """Fixed ZIP members from already supplied objects; no input paths are read."""
     expected = build_runtime_candidate_ledger(drug_name, raw_data, parsed_data, audit)
     _require(ledger == expected, "candidate ledger/input/audit snapshot drift")
@@ -274,6 +275,15 @@ def runtime_candidate_members(drug_name: str, raw_data: dict, parsed_data: dict,
         _require(name in {"report.docx", "report.md", "report.zip", "report.pdf"}
                  and isinstance(body, bytes) and bool(body), "unknown/empty generated report member")
         members[name] = body
+    if source_documents is not None:
+        _require(isinstance(source_documents, dict), "source documents require explicit byte members")
+        for name, body in source_documents.items():
+            _require(isinstance(name, str) and isinstance(body, bytes) and bool(body), "invalid source member")
+            _require(name == "runtime_source_documents.json" or
+                     (name.startswith("source_documents/") and name.endswith(".pdf")
+                      and ".." not in name and "\\" not in name and ":" not in name), "unsafe source member")
+            _require(name not in members, "source member collides with report/audit")
+            members[name] = body
     manifest = {"kind": "runtime_candidate_package_manifest", "drug": drug_name,
                 "medical_approval": False, "human_approved": False,
                 "generated_report_included": generated_report is not None,
