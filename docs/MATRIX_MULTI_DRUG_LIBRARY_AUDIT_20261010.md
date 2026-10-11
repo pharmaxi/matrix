@@ -40,6 +40,7 @@ FDA名称关系核查入口为[Drug Trials Snapshots](https://www.fda.gov/drugs/
 |PMDA正Count却名称过滤为空|原Count1可以被过滤成`not_found`，变成假零|正Count但目标名称未解决保持error；原Count、原行数、匹配行数和每式状态保留，不将取得0当官方Count0|
 |PMDA用h3.parent整块绑定名称|一般名称后同级小节的另一药提及可能被误读为名称|只读该标题之后、下一标题之前的字段，嵌套标题也截止。一般名称与英文销售名字段分开，盐与复方原值保留|
 |PMDA覆盖字段未接原报告消费契约|只有`retrieval_status=partial`，原`_retrieval_state`仍读成success；Count／取得数也显示未记录|补原`state/total_hits/retrieved/truncated/search_complete`，每式Count单列；末式Count不冒聚合总量，不把首100行／前10标签检查称查全|
+|PMDA内存表单tuple与JSON保存回读不同|真实原应用JP01／JP02任务DONE且Word取得，但原件包409；三输入SHA及Word绑定均一致，审计／台账先忽略tuple，JSON回读为list后新增340／170表单文字字段|原来源提前把`attempt.form_fields`保存为JSON `list[list]`，原POST继续使用原表单pairs；新增公开源wrapper→审计／台账→JSON回读→完整ZIP的反例。保持遗漏／漂移拒绝，旧任务及稿件不就地重绑；新任务与显式恢复另行核验，不把Word取得当完整附件成功|
 |通用完整PubMed采集器提示仍硬写warfarin／sodium-salt|新药计划和实际查询正确，但输出适用性说明串药|先冻结两药初版原件及旧源码，再改为实际`drug_input/verified_names_declared`和未核适用性；另开新绑定重跑，不修改旧binding冒充新版|
 
 FDA完整原API对象、实际请求、原体SHA、Count及返回身份保留；主要结构化字段／摘要仍只是候选，全部原标签数组另随`raw_api_responses`交接。DailyMed完整取得的搜索页、目标标签HTML／文本及其指纹保留。PMDA完整收到的IF提取文本通过`if_text`保留，轻量建议检索与真实IF获取分别记录。
@@ -81,7 +82,7 @@ FDA完整原API对象、实际请求、原体SHA、Count及返回身份保留；
 
 ## 防复发门禁与未关闭边界
 
-相关实现和反例包括`tests/unit/test_new_drug_literal_forms.py`、`test_custom_name_routing.py`、`test_fda_literal_identity.py`、`test_fda_new_names.py`、`test_dailymed_query_contract.py`、`test_pmda_native_form.py`、`test_library_github_links.py`、`test_portable_reference_binding.py`及`tests/sources/test_pubmed_corpus.py`。前端指南原件动作见`tests/unit/library_github_ui.test.cjs`；原应用与生产构建门禁继续由`.github/workflows/matrix-drug-input-20261009.yml`承担。最终合集、固定业务SHA、真实12输入应用运行及CI以本轮validation的实际记录为准，此处不预填通过。
+相关实现和反例包括`tests/unit/test_new_drug_literal_forms.py`、`test_custom_name_routing.py`、`test_fda_literal_identity.py`、`test_fda_new_names.py`、`test_dailymed_query_contract.py`、`test_pmda_native_form.py`、`test_pmda_json_evidence_roundtrip.py`、`test_library_github_links.py`、`test_portable_reference_binding.py`及`tests/sources/test_pubmed_corpus.py`。前端指南原件动作见`tests/unit/library_github_ui.test.cjs`；原应用与生产构建门禁继续由`.github/workflows/matrix-drug-input-20261009.yml`承担。最终合集、固定业务SHA、真实12输入应用运行及CI以本轮validation的实际记录为准，此处不预填通过。
 
 仍分别保留：
 

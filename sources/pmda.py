@@ -272,7 +272,10 @@ async def _query_pmda_official(drug_name: str) -> dict:
             attempt = {"method": "POST", "url": PMDA_PRODUCT_SEARCH_URL.rstrip("/"), **candidate}
             try:
                 data = _pmda_form_data(form_html, candidate["term"], candidate["scope"])
-                attempt["form_fields"] = data
+                # Persist JSON arrays before the audit walk. Tuple pairs are
+                # encoded as arrays by JSON but are not walked as text fields;
+                # keeping tuples here would silently omit controls until reload.
+                attempt["form_fields"] = [[name, value] for name, value in data]
                 response = await client.post(attempt["url"], content=urlencode(data),
                                              headers={"Content-Type": "application/x-www-form-urlencoded"})
                 response.raise_for_status()

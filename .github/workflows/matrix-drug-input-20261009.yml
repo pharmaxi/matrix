@@ -53,6 +53,9 @@ jobs:
           tests/unit/test_candidate_library_api.py tests/unit/test_portable_reference_binding.py
           tests/sources/test_pubmed_corpus.py
           tests/unit/test_fda_report_product_binding.py
+          tests/unit/test_ordinary_audit_readability.py tests/unit/test_pmda_json_evidence_roundtrip.py
+          tests/unit/test_pk_clearance_context.py tests/sources/test_dailymed.py
+          tests/unit/test_report_closeout_scope.py
           -q -m "not integration" -o addopts='' --timeout=60 --junitxml=drug-input-tests.xml
       - uses: actions/upload-artifact@v4
         if: always()

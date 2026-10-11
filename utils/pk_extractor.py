@@ -42,8 +42,8 @@ _PK_PATTERNS = {
         r"is\s+(?:approximately\s+)?([\d\.]+)\s*(%)\s*(?:protein\s+bound|bound)",
     ],
     "clearance": [
-        r"(?:total\s+)?clearance[^.]*?(?:is|:)?\s*(?:approximately\s+)?([\d\.]+)\s*(L/h/kg|mL/min|L/h)",
-        r"CL[^.]*?(?:is|:)?\s*(?:approximately\s+)?([\d\.]+)\s*(L/h|mL/min)",
+        r"\b(?:total\s+)?clearance\b[^.;]{0,120}?(?:is|:)?\s*(?:approximately\s+)?(\d+(?:\.\d+)?)\s*(L/h/kg|mL/min|L/hours?|L/h)(?![A-Za-z])",
+        r"\bCL(?:/F)?\b[^.;]{0,120}?(?:is|:)?\s*(?:approximately\s+)?(\d+(?:\.\d+)?)\s*(L/h/kg|mL/min|L/hours?|L/h)(?![A-Za-z])",
     ],
     "Vd": [
         r"(?:apparent\s+)?volume\s+of\s+distribution[^.]*?(?:is|:)?\s*(?:approximately\s+)?([\d\.]+)\s*(L/kg|L)",
@@ -66,6 +66,44 @@ def _extract_with_unit(text: str, patterns: list[str]) -> str:
     return ""
 
 
+_RENAL_FUNCTION_MARKER = re.compile(
+    r"\b(?:creatinine|CrCL|CLcr|eGFR|GFR)\b|"
+    r"\bglomerular\s+filtration(?:\s+rate)?\b",
+    re.IGNORECASE,
+)
+_RENAL_CLEARANCE_PREFIX = re.compile(
+    r"(?:\b(?:creatinine|CrCL|CLcr|eGFR|GFR)|"
+    r"\bglomerular\s+filtration(?:\s+rate)?|"
+    r"\bcreatinine\s+clearance)\s*(?:\([^)]{0,60}\))?\s*\(?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _extract_clearance(text: str) -> str:
+    """Keep drug CL candidates separate from kidney-function thresholds.
+
+    This extracts a nearby value followed by its unit, rather than assigning
+    columns from flattened tables or interpreting patient renal-function limits.
+    """
+    for pattern in _PK_PATTERNS["clearance"]:
+        for match in re.finditer(pattern, text, re.IGNORECASE):
+            prefix = text[max(0, match.start() - 100):match.start()]
+            if (_RENAL_CLEARANCE_PREFIX.search(prefix)
+                    or _RENAL_FUNCTION_MARKER.search(match.group(0))):
+                continue
+            # mL/min indexed to body surface area is a renal-function measure,
+            # not the unindexed drug CL unit represented by this scalar field.
+            if re.match(r"\s*/\s*\d", text[match.end():]):
+                continue
+            value = match.group(1)
+            unit = match.group(2)
+            approximate = "约 " if re.search(
+                r"\b(?:approximately|about)\b", match.group(0), re.IGNORECASE
+            ) else ""
+            return f"{approximate}{value} {unit}"
+    return ""
+
+
 def extract_pk_from_text(text: Optional[str], max_chars: int = 15000) -> dict:
     if not text:
         return {}
@@ -78,7 +116,7 @@ def extract_pk_from_text(text: Optional[str], max_chars: int = 15000) -> dict:
     auc = _extract_with_unit(t, _PK_PATTERNS["AUC"])
     ba = _extract_with_unit(t, _PK_PATTERNS["bioavailability"])
     pb = _extract_with_unit(t, _PK_PATTERNS["protein_binding"])
-    cl = _extract_with_unit(t, _PK_PATTERNS["clearance"])
+    cl = _extract_clearance(t)
     vd = _extract_with_unit(t, _PK_PATTERNS["Vd"])
 
     return {

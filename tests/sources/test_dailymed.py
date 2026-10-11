@@ -200,7 +200,7 @@ class TestQueryAsync:
         return '''
         <html>
         <body>
-        <h1>Atorvastatin Label</h1>
+        <h1>Label: <span id="drug-label">Atorvastatin</span></h1>
         <p>12.3 Pharmacokinetics</p>
         <p>Cmax: 27 ng/mL</p>
         <p>6 Adverse Reactions</p>
