@@ -59,6 +59,7 @@ jobs:
           tests/unit/test_report_closeout_scope.py
           tests/unit/test_llm_integration.py
           tests/unit/test_runtime_source_documents.py
+          tests/unit/test_runtime_source_extractions.py
           tests/unit/test_pmda_pdf_process_isolation.py
           tests/unit/test_pdf_extraction_coverage.py
           tests/unit/test_pdf_report_completeness_gate.py
