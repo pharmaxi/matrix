@@ -90,4 +90,3 @@ def test_actual_default_missing_pdf_path_is_typed_and_restricted(tmp_path):
 @pytest.mark.parametrize("kind", ["PDF", "application/pdf", "application/pdf; charset=binary"])
 def test_declared_legacy_pdf_type_case_and_mime(kind):
     assert assess_pdf_report_policy({"file": {"type": kind, "text": "SYNTHETIC source"}})["restricted"]
-

@@ -126,4 +126,3 @@ def test_restricted_appendix_does_not_reintroduce_medical_fields():
     assert "SYNTHETIC_COMPLETE_ORIGINAL_TEXT" not in text
     assert "source_extractions/" in text and "raw_data.json" in text
     assert raw["pmda"]["if_text"] == "SYNTHETIC_COMPLETE_ORIGINAL_TEXT"
-

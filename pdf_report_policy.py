@@ -244,9 +244,9 @@ def render_pdf_restricted_report(drug_name, policy):
                          + number("detected_table_fragments") + "；表格失败或降级 " + number("table_failure_pages") + " 页。")
     lines += ["", "以上仅记录本次技术观察，不表示物理页面、全部表图内容、OCR、翻译或医学语义已经完整核对。", ""]
     lines += ["", "## 原件定位与人工核对路径", "",
-              "1. 从本次资料包的 source_documents/、source_extractions/ 及 runtime_source_documents.json 核对实际取得的PDF、完整提取JSON附件、文件哈希与来源；旧入口未附包时按其源文件清单人工定位，不能把路径存在当成已经读取。", 
-              "2. 按原件页码逐页核对文本、全部表格及脚注、图片/扫描页和公式；失败页、空白提取页、未识别图像及未取得附件分别登记，不以其他产品或解析副本补成已完成。", 
-              "3. 将所选原句、完整中译、产品/盐型/研究条件、页码和不利观察绑定到证据台账；医学语义、适用性与独立专业复核仍待执行。", 
+              "1. 从本次资料包的 source_documents/、source_extractions/ 及 runtime_source_documents.json 核对实际取得的PDF、完整提取JSON附件、文件哈希与来源；旧入口未附包时按其源文件清单人工定位，不能把路径存在当成已经读取。",
+              "2. 按原件页码逐页核对文本、全部表格及脚注、图片/扫描页和公式；失败页、空白提取页、未识别图像及未取得附件分别登记，不以其他产品或解析副本补成已完成。",
+              "3. 将所选原句、完整中译、产品/盐型/研究条件、页码和不利观察绑定到证据台账；医学语义、适用性与独立专业复核仍待执行。",
               "4. 完成逐页核对及所选证据的专业复核后，通过已有受控证据质量门编制报告草稿；普通PDF提取或更改覆盖状态不能代替该路径，也不能解锁未经支持的模型完整性断言。", ""]
     for document in policy["documents"]:
         lines.append("- `" + _cell(document["input_location"]) + "`：")
