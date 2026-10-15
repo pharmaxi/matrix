@@ -6,13 +6,13 @@ parser/pdf_parser.py
 核心改进（v3.0）：
   1. 解析成功率统计（success_count / total_count）
   2. 分类型异常捕获与详细错误日志
-  3. 多策略表格提取（跨页表格、合并单元格、多检测算法）
+  3. 多策略表格提取，保留页/表/空单元格边界及每次失败
   4. 多模板支持（EMA SmPC / PMDA IF / FDA PSG / ICH M13A）
 
 四级解析策略（按优先级，从高到低）：
   1. pdfplumber — 表格检测+文本提取，对药品PDF最优
   2. pypdf — 基础文本提取，备选
-  3. 正则二进制提取（兜底，永不失败）
+  3. 正则二进制提取（部分原始字符串候选，不证明完整读取）
 
 对外接口：
   parse_pdf_bytes(pdf_bytes: bytes, doc_type: str = "") -> dict
@@ -31,12 +31,13 @@ parser/pdf_parser.py
 from __future__ import annotations
 
 import logging
+import io
 import os
 import re
 import traceback
 import zlib
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import config
 
@@ -48,6 +49,24 @@ MINERU_API_KEY = getattr(config, "MINERU_API_KEY", "")
 # ── 全局解析统计 ────────────────────────────────────────
 _success_count: int = 0
 _total_count: int = 0
+_progress_callback: Callable[..., Any] | None = None
+
+
+def set_progress_callback(callback: Callable[..., Any] | None) -> None:
+    """Set a process-local, source-free diagnostic callback, or clear it."""
+    global _progress_callback
+    if callback is not None and not callable(callback):
+        raise TypeError("progress callback must be callable or None")
+    _progress_callback = callback
+
+
+def _progress(stage: str, **details: Any) -> None:
+    """Diagnostics must never change extraction or expose document prose."""
+    if _progress_callback is not None:
+        try:
+            _progress_callback(stage, **details)
+        except Exception:
+            logger.debug("[PDFParser] progress callback failed", exc_info=True)
 
 
 def get_parse_success_rate() -> float:
@@ -200,7 +219,7 @@ def _mineru_extract(pdf_bytes_or_path, doc_type: str = "") -> dict:
                 processed_tables = []
                 for table in tables_data:
                     if isinstance(table, (list, dict)):
-                        cleaned = self._normalize_mineru_table(table)
+                        cleaned = _normalize_mineru_table(table)
                         if cleaned:
                             processed_tables.append(cleaned)
                 result["tables"] = processed_tables
@@ -279,9 +298,9 @@ def _normalize_mineru_table(table_data) -> Optional[dict]:
         headers = table_data[0]
         rows = table_data[1:] if len(table_data) > 1 else []
 
-        normalized_headers = [str(h).strip() for h in headers]
+        normalized_headers = ["" if h is None else str(h).strip() for h in headers]
         normalized_rows = [
-            [str(cell).strip() if cell else "" for cell in row]
+            [str(cell).strip() if cell is not None else "" for cell in row]
             for row in rows
         ]
 
@@ -296,8 +315,8 @@ def _normalize_mineru_table(table_data) -> Optional[dict]:
 
         if headers or rows:
             return {
-                "headers": [str(h).strip() for h in headers],
-                "rows": [[str(c).strip() if c else "" for c in row] for row in rows],
+                "headers": [str(h).strip() if h is not None else "" for h in headers],
+                "rows": [[str(c).strip() if c is not None else "" for c in row] for row in rows],
             }
 
     return None
@@ -308,64 +327,37 @@ def _normalize_mineru_table(table_data) -> Optional[dict]:
 # ════════════════════════════════════════════════════════════
 
 def _pdfplumber_extract(pdf_bytes_or_path, doc_type: str = "") -> dict:
-    """
-    使用 pdfplumber 提取 PDF 文本和表格（结构化结果）
-
-    增强点：
-      - 按文档类型选择最优表格提取策略
-      - 跨页表格自动合并
-      - 合并单元格处理
-      - 分类型异常捕获
-    """
+    """Extract page-bound native text/tables; image content remains unreviewed."""
     result = {
         "text": "",
         "tables": [],
         "metadata": {"pages": 0, "method": "pdfplumber"},
         "errors": [],
         "partial": False,
+        "pages": [],
     }
-
+    pages_text: list[str] = []
+    all_tables: list[dict] = []
+    temporary = None
     try:
         import pdfplumber
-
-        pages_text: list[str] = []
-        all_tables: list[list[list[Any]]] = []
-        prev_table_tail: list[Any] | None = None
-
         if isinstance(pdf_bytes_or_path, bytes):
-            tmp_path = tempfile_input(pdf_bytes_or_path)
-            try:
-                with pdfplumber.open(tmp_path) as pdf:
-                    result["metadata"]["pages"] = len(pdf.pages)
-                    for page_idx, page in enumerate(pdf.pages):
-                        page_result = _extract_page_data(page, page_idx, doc_type)
-                        pages_text.append(page_result["text"])
-                        all_tables.extend(page_result["tables"])
-                        result["errors"].extend(page_result["errors"])
-                        if page_result["partial"]:
-                            result["partial"] = True
-            finally:
-                try:
-                    os.unlink(tmp_path)
-                except Exception:
-                    pass
-        else:
-            with pdfplumber.open(str(pdf_bytes_or_path)) as pdf:
-                result["metadata"]["pages"] = len(pdf.pages)
-                for page_idx, page in enumerate(pdf.pages):
-                    page_result = _extract_page_data(page, page_idx, doc_type)
-                    pages_text.append(page_result["text"])
-                    all_tables.extend(page_result["tables"])
-                    result["errors"].extend(page_result["errors"])
-                    if page_result["partial"]:
-                        result["partial"] = True
-
-        # 跨页表格合并：如果相邻两页的表头相同，合并数据行
-        merged_tables = _merge_cross_page_tables(all_tables)
-        result["tables"] = merged_tables
-        result["text"] = "\n".join(t for t in pages_text if t)
-        return result
-
+            temporary = tempfile_input(pdf_bytes_or_path)
+        _progress("document.open.start", method="pdfplumber")
+        with pdfplumber.open(temporary or str(pdf_bytes_or_path)) as pdf:
+            result["metadata"]["pages"] = len(pdf.pages)
+            _progress("document.open.end", method="pdfplumber", pages_total=len(pdf.pages))
+            for page_idx, page in enumerate(pdf.pages):
+                page_result = _extract_page_data(page, page_idx, doc_type)
+                result["pages"].append(page_result)
+                pages_text.append(page_result["text"])
+                for table_index, table in enumerate(page_result["tables"], 1):
+                    all_tables.append({"page": page_idx + 1, "table_index": table_index,
+                                       "data": table, "raw_data": page_result["raw_tables"][table_index - 1]})
+                result["errors"].extend(page_result["errors"])
+                result["partial"] |= page_result["partial"]
+            _progress("document.close.start", method="pdfplumber")
+        _progress("document.close.end", method="pdfplumber")
     except Exception as e:
         tb_summary = traceback.format_exc(limit=5).splitlines()[-1] if traceback.format_exc() else str(e)
         error_detail = {
@@ -380,7 +372,18 @@ def _pdfplumber_extract(pdf_bytes_or_path, doc_type: str = "") -> dict:
             f"[PDFParser] pdfplumber 提取异常 | 类型={doc_type} | "
             f"错误={type(e).__name__}: {e}"
         )
-        return result
+    finally:
+        if temporary:
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+    # Equal headers alone are not evidence that two tables continue each other.
+    result["tables"] = _merge_cross_page_tables(all_tables)
+    result["text"] = "\n".join(pages_text)
+    result["coverage"] = _page_coverage(result, table_capable=True)
+    result["partial"] |= not result["coverage"]["native_content_complete"]
+    return result
 
 
 def _extract_page_data(page, page_idx: int, doc_type: str = "") -> dict:
@@ -394,56 +397,82 @@ def _extract_page_data(page, page_idx: int, doc_type: str = "") -> dict:
       - ICH M13A: 标准学术格式
       - 默认: 通用策略
     """
-    page_result = {"text": "", "tables": [], "errors": [], "partial": False}
+    page_number = page_idx + 1
+    page_result = {"page": page_number, "text": "", "tables": [], "raw_tables": [],
+                   "errors": [], "partial": False, "raw_table_attempts": [],
+                   "coverage": {"text_status": "not_attempted", "table_status": "not_attempted",
+                                "image_status": "not_assessed", "image_count": None,
+                                "table_attempts": []}}
+    coverage = page_result["coverage"]
+
+    _progress("page.text.start", method="pdfplumber", page=page_number)
+    try:
+        text = page.extract_text()
+        if text is not None and not isinstance(text, str):
+            raise TypeError("text result is not a string or None")
+        page_result["text"] = text or ""
+        coverage["text_status"] = "extracted" if (text or "").strip() else "empty"
+        if coverage["text_status"] == "empty":
+            page_result["partial"] = True
+    except Exception as error:
+        coverage["text_status"] = "failed"
+        page_result["partial"] = True
+        page_result["errors"].append({"page": page_number, "strategy": "text",
+                                      "type": type(error).__name__, "error": f"文本提取失败: {error}"})
+    _progress("page.text.end", method="pdfplumber", page=page_number,
+              status=coverage["text_status"], text_characters=len(page_result["text"]))
+
+    _progress("page.images.start", method="pdfplumber", page=page_number)
+    try:
+        images = page.images
+        if not isinstance(images, (list, tuple)):
+            raise TypeError("image inventory is not a list")
+        coverage["image_count"] = len(images)
+        coverage["image_status"] = "unreviewed" if images else "none_detected"
+    except Exception as error:
+        page_result["errors"].append({"page": page_number, "strategy": "image_inventory",
+                                      "type": type(error).__name__, "error": str(error)})
+    if coverage["image_status"] != "none_detected":
+        page_result["partial"] = True
+    _progress("page.images.end", method="pdfplumber", page=page_number,
+              status=coverage["image_status"], image_count=coverage["image_count"])
 
     try:
         # 根据文档类型配置表格提取参数
         table_settings = _get_table_settings(doc_type)
 
-        # 策略1：使用配置的 table_settings 提取表格
-        try:
-            tables = page.extract_tables(table_settings=table_settings)
-            processed_tables = []
-            for table in tables:
-                cleaned = _clean_table_data(table)
-                if cleaned and len(cleaned) >= 1:
-                    processed_tables.append(cleaned)
-            page_result["tables"] = processed_tables
-        except Exception as e:
-            page_result["errors"].append({
-                "page": page_idx + 1,
-                "strategy": "table_settings",
-                "error": f"表格提取失败: {e}",
-            })
-            # 策略1失败时尝试策略2
+        for strategy in ("table_settings", "fallback"):
+            _progress("page.tables.start", method="pdfplumber", page=page_number, strategy=strategy)
             try:
-                fallback_tables = page.extract_tables()
-                processed_fallback = []
-                for table in fallback_tables:
+                tables = (page.extract_tables(table_settings=table_settings)
+                          if strategy == "table_settings" else page.extract_tables())
+                if not isinstance(tables, list):
+                    raise TypeError("table result is not a list")
+                page_result["raw_table_attempts"].append({"strategy": strategy, "tables": tables})
+                cleaned_tables, raw_tables = [], []
+                for table in tables:
                     cleaned = _clean_table_data(table)
-                    if cleaned and len(cleaned) >= 1:
-                        processed_fallback.append(cleaned)
-                page_result["tables"] = processed_fallback
-            except Exception as e2:
+                    if any(any(cell for cell in row) for row in cleaned):
+                        cleaned_tables.append(cleaned)
+                        raw_tables.append(table)
+                page_result["tables"] = cleaned_tables
+                page_result["raw_tables"] = raw_tables
+                coverage["table_status"] = "extracted" if strategy == "table_settings" else "fallback_extracted"
+                coverage["table_attempts"].append({"strategy": strategy, "status": "completed",
+                                                     "table_count": len(page_result["tables"])})
+                _progress("page.tables.end", method="pdfplumber", page=page_number,
+                          strategy=strategy, status="completed", table_count=len(page_result["tables"]))
+                break
+            except Exception as error:
                 page_result["errors"].append({
-                    "page": page_idx + 1,
-                    "strategy": "fallback",
-                    "error": f"备用表格提取也失败: {e2}",
-                })
+                    "page": page_number, "strategy": strategy, "type": type(error).__name__,
+                    "error": f"表格提取失败: {error}"})
                 page_result["partial"] = True
-
-        # 提取普通文本
-        try:
-            text = page.extract_text()
-            if text:
-                page_result["text"] = text
-        except Exception as e:
-            page_result["errors"].append({
-                "page": page_idx + 1,
-                "error": f"文本提取失败: {e}",
-            })
-            page_result["partial"] = True
-
+                coverage["table_status"] = "failed"
+                coverage["table_attempts"].append({"strategy": strategy, "status": "failed",
+                                                 "error_type": type(error).__name__})
+                _progress("page.tables.end", method="pdfplumber", page=page_number,
+                          strategy=strategy, status="failed", error_type=type(error).__name__)
     except Exception as e:
         page_result["errors"].append({
             "page": page_idx + 1,
@@ -455,6 +484,39 @@ def _extract_page_data(page, page_idx: int, doc_type: str = "") -> dict:
         )
 
     return page_result
+
+
+def _page_coverage(result: dict, *, table_capable: bool) -> dict:
+    """Mechanical extraction coverage only; never a scientific approval."""
+    pages = result.get("pages", [])
+    expected = result.get("metadata", {}).get("pages", 0)
+    observed_all = isinstance(expected, int) and expected > 0 and len(pages) == expected
+    text_complete = observed_all and all(p["coverage"]["text_status"] == "extracted" for p in pages)
+    tables_complete = table_capable and observed_all and all(
+        p["coverage"]["table_status"] == "extracted" for p in pages)
+    images_complete = observed_all and all(p["coverage"]["image_status"] == "none_detected" for p in pages)
+    page_states = [{"page": page["page"], **page["coverage"], "partial": page["partial"]} for page in pages]
+    failed_strategies = [{key: error[key] for key in ("page", "strategy", "type") if key in error}
+                         for error in result.get("errors", []) if isinstance(error, dict)]
+    return {"schema_version": "matrix-pdf-extraction-coverage/v1", "pages_total": expected,
+            "pages_observed": len(pages), "text_complete": bool(text_complete),
+            "text_pages": sum(p["coverage"]["text_status"] == "extracted" for p in pages),
+            "empty_text_pages": sum(p["coverage"]["text_status"] == "empty" for p in pages),
+            "failed_text_pages": sum(p["coverage"]["text_status"] == "failed" for p in pages),
+            "image_unreviewed_pages": sum(p["coverage"]["image_status"] != "none_detected" for p in pages),
+            "table_failure_pages": sum(p["coverage"]["table_status"] in {"failed", "fallback_extracted"} for p in pages),
+            "pages": page_states, "failed_strategies": failed_strategies,
+            "text_status": "extracted" if text_complete else "partial_or_unavailable",
+            "table_status": ("detected_tables_extracted" if tables_complete else
+                             "partial" if table_capable else "not_supported"),
+            "image_review_status": "no_images_detected" if images_complete else "not_performed",
+            "ocr_status": "not_performed", "semantic_review": "not_performed",
+            "tables_complete": bool(tables_complete), "images_reviewed": False,
+            "native_content_complete": bool(text_complete and tables_complete and images_complete
+                                              and not result.get("errors")),
+            "document_content_complete": False,
+            "scope": "native text and detected tables only; visual and semantic review not performed",
+            "medical_review": "not_performed", "ocr_performed": False}
 
 
 def _get_table_settings(doc_type: str) -> dict:
@@ -535,46 +597,26 @@ def _clean_table_data(raw_table: list) -> list[list[str]]:
 
     处理逻辑：
       - None → 空字符串
-      - 合并单元格（None值继承左侧或上方单元格）
       - 去除首尾空白
-      - 过滤全空行
+      - 保留空行及列位置；None不推断为重复数值或合并语义
     """
     if not raw_table:
         return []
 
     cleaned_rows: list[list[str]] = []
-    prev_row: list[str] | None = None
-
     for row in raw_table:
-        cells: list[str] = []
-        for col_idx, cell in enumerate(row):
-            if cell is None:
-                # 尝试从上一行同列继承（纵向合并单元格）
-                inherited = ""
-                if prev_row and col_idx < len(prev_row):
-                    inherited = prev_row[col_idx]
-                cells.append(inherited)
-            else:
-                cells.append(str(cell).strip())
-
-        # 跳过全空行
-        non_empty = [c for c in cells if c]
-        if non_empty:
-            cleaned_rows.append(cells)
-            prev_row = cells
-        elif cleaned_rows:
-            # 保留空行作为行分隔标记（可能是格式需要）
-            pass
-
+        if not isinstance(row, (list, tuple)):
+            raise TypeError("table row is not a list or tuple")
+        cleaned_rows.append(["" if cell is None else str(cell).strip() for cell in row])
     return cleaned_rows
 
 
-def _merge_cross_page_tables(tables: list[list[list[Any]]]) -> list[dict]:
+def _merge_cross_page_tables(tables: list) -> list[dict]:
     """
-    合并跨页表格
+    保留独立表格边界；仅相同表头不证明跨页连续。
 
-    当一个表格在页面底部被截断并在下一页继续时，
-    通过比较表头来识别并合并这些分片。
+    历史函数名保留兼容。原始extract_tables不提供可信的连续关系，
+    因此不再将相邻表、同页表或跨多页同表头的数据静默拼接。
 
     Returns:
         结构化表格列表 [{"headers": [...], "rows": [[...], ...]}, ...]
@@ -584,24 +626,21 @@ def _merge_cross_page_tables(tables: list[list[list[Any]]]) -> list[dict]:
 
     structured: list[dict] = []
 
-    for table in tables:
+    for item in tables:
+        binding = item if isinstance(item, dict) else {}
+        table = binding.get("data", []) if binding else item
         if not table or len(table) == 0:
             continue
 
         headers = table[0]
         rows = table[1:] if len(table) > 1 else []
 
-        # 尝试与前一个表格合并（相同表头则追加行）
-        if (
-            structured
-            and _headers_match(structured[-1]["headers"], headers)
-        ):
-            structured[-1]["rows"].extend(rows)
-        else:
-            structured.append({
-                "headers": [str(h) for h in headers],
-                "rows": [[str(c) if c else "" for c in row] for row in rows],
-            })
+        structured.append({
+            "headers": ["" if h is None else str(h) for h in headers],
+            "rows": [["" if c is None else str(c) for c in row] for row in rows],
+            "page": binding.get("page"), "table_index": binding.get("table_index"),
+            "raw_data": binding.get("raw_data", table), "cross_page_merged": False,
+        })
 
     return structured
 
@@ -612,9 +651,10 @@ def _headers_match(h1: list, h2: list, threshold: float = 0.7) -> bool:
         return False
     if len(h1) != len(h2):
         return False
-    s1 = [str(x).lower().strip() for x in h1]
-    s2 = [str(x).lower().strip() for x in h1]
-    matches = sum(1 for a, b in zip(s1, s2) if a == b or a in b or b in a)
+    s1 = [str(x).lower().strip() if x is not None else "" for x in h1]
+    s2 = [str(x).lower().strip() if x is not None else "" for x in h2]
+    # Empty cells and substrings (e.g. AUC versus AUC0-t) are not equivalent.
+    matches = sum(1 for a, b in zip(s1, s2) if a and b and a == b)
     return (matches / len(s1)) >= threshold
 
 
@@ -623,58 +663,45 @@ def _headers_match(h1: list, h2: list, threshold: float = 0.7) -> bool:
 # ════════════════════════════════════════════════════════════
 
 def _pypdf_extract(pdf_bytes_or_path, doc_type: str = "") -> dict:
-    """使用 pypdf 提取 PDF 文本（结构化结果）"""
+    """Text-only fallback: page coverage and table/image gaps stay explicit."""
     result = {
         "text": "",
         "tables": [],
         "metadata": {"pages": 0, "method": "pypdf"},
         "errors": [],
-        "partial": False,
+        "partial": True,
+        "pages": [],
     }
-
+    pages_text: list[str] = []
     try:
         import pypdf
-
-        pages_text: list[str] = []
-        if isinstance(pdf_bytes_or_path, bytes):
-            tmp_path = tempfile_input(pdf_bytes_or_path)
+        reader = pypdf.PdfReader(io.BytesIO(pdf_bytes_or_path) if isinstance(pdf_bytes_or_path, bytes)
+                                 else str(pdf_bytes_or_path))
+        result["metadata"]["pages"] = len(reader.pages)
+        for page_idx, page in enumerate(reader.pages):
+            page_number = page_idx + 1
+            page_result = {"page": page_number, "text": "", "tables": [], "errors": [], "partial": True,
+                           "coverage": {"text_status": "not_attempted", "table_status": "not_extracted",
+                                        "image_status": "not_assessed", "image_count": None,
+                                        "table_attempts": []}}
+            _progress("page.text.start", method="pypdf", page=page_number)
             try:
-                reader = pypdf.PdfReader(tmp_path)
-                result["metadata"]["pages"] = len(reader.pages)
-                for page_idx, page in enumerate(reader.pages):
-                    try:
-                        t = page.extract_text()
-                        if t:
-                            pages_text.append(t)
-                    except Exception as e:
-                        result["errors"].append({
-                            "page": page_idx + 1,
-                            "error": f"pypdf 页面提取失败: {e}",
-                        })
-                        result["partial"] = True
-            finally:
-                try:
-                    os.unlink(tmp_path)
-                except Exception:
-                    pass
-        else:
-            reader = pypdf.PdfReader(str(pdf_bytes_or_path))
-            result["metadata"]["pages"] = len(reader.pages)
-            for page_idx, page in enumerate(reader.pages):
-                try:
-                    t = page.extract_text()
-                    if t:
-                        pages_text.append(t)
-                except Exception as e:
-                    result["errors"].append({
-                        "page": page_idx + 1,
-                        "error": f"pypdf 页面提取失败: {e}",
-                    })
-                    result["partial"] = True
-
-        result["text"] = "\n".join(pages_text)
-        return result
-
+                text = page.extract_text()
+                if text is not None and not isinstance(text, str):
+                    raise TypeError("text result is not a string or None")
+                page_result["text"] = text or ""
+                page_result["coverage"]["text_status"] = "extracted" if (text or "").strip() else "empty"
+            except Exception as error:
+                page_result["coverage"]["text_status"] = "failed"
+                page_result["errors"].append({"page": page_number, "strategy": "text",
+                                              "type": type(error).__name__, "error": f"pypdf 页面提取失败: {error}"})
+                result["errors"].extend(page_result["errors"])
+            _progress("page.text.end", method="pypdf", page=page_number,
+                      status=page_result["coverage"]["text_status"], text_characters=len(page_result["text"]))
+            _progress("page.tables.start", method="pypdf", page=page_number)
+            _progress("page.tables.end", method="pypdf", page=page_number, status="not_supported", table_count=0)
+            result["pages"].append(page_result)
+            pages_text.append(page_result["text"])
     except Exception as e:
         tb_summary = traceback.format_exc(limit=5).splitlines()[-1] if traceback.format_exc() else str(e)
         result["errors"].append({
@@ -685,7 +712,9 @@ def _pypdf_extract(pdf_bytes_or_path, doc_type: str = "") -> dict:
         })
         result["partial"] = True
         logger.error(f"[PDFParser] pypdf 提取异常 | 类型={doc_type} | 错误={e}")
-        return result
+    result["text"] = "\n".join(pages_text)
+    result["coverage"] = _page_coverage(result, table_capable=False)
+    return result
 
 
 # ════════════════════════════════════════════════════════════
@@ -700,6 +729,8 @@ def _regex_binary_extract(pdf_bytes: bytes, doc_type: str = "") -> dict:
         "metadata": {"pages": 0, "method": "regex_binary"},
         "errors": [],
         "partial": True,
+        "pages": [],
+        "stream_attempts": [],
     }
     text_parts: list[str] = []
 
@@ -718,18 +749,23 @@ def _regex_binary_extract(pdf_bytes: bytes, doc_type: str = "") -> dict:
 
     # 方法2：FlateDecode 压缩流
     try:
-        for match in re.finditer(rb"stream[\r\n]+(.*?)[\r\n]+endstream", pdf_bytes, re.DOTALL):
+        for stream_index, match in enumerate(re.finditer(rb"stream[\r\n]+(.*?)[\r\n]+endstream", pdf_bytes, re.DOTALL), 1):
             try:
                 decompressed = zlib.decompress(match.group(1))
                 text = decompressed.decode("latin-1", errors="ignore")
                 if re.search(r"[A-Za-z]{4,}", text):
                     text_parts.append(text)
-            except Exception:
-                pass
+                result["stream_attempts"].append({"stream": stream_index, "status": "decoded"})
+            except Exception as error:
+                # This blind fallback cannot determine whether a stream is
+                # compressed or content-bearing; retain the failed attempt.
+                result["stream_attempts"].append({"stream": stream_index, "status": "decode_failed",
+                                                  "error_type": type(error).__name__})
     except Exception as e:
         result["errors"].append({"strategy": "flate_decode", "error": str(e)})
 
     result["text"] = "\n".join(text_parts)
+    result["coverage"] = _page_coverage(result, table_capable=False)
     return result
 
 
@@ -760,7 +796,7 @@ def parse_pdf_bytes(pdf_bytes: bytes, doc_type: str = "") -> dict:
       0. MinerU API - 基于深度学习的高质量解析（需配置API Key）
       1. pdfplumber - 表格检测+文本提取，对药品PDF最优
       2. pypdf - 基础文本提取，备选
-      3. 正则二进制提取（兜底，永不失败）
+      3. 正则二进制提取（始终仅部分候选，不证明全文完整）
 
     v3.1 返回结构化字典（而非纯文本），包含：
       - text: 提取的纯文本
@@ -769,7 +805,8 @@ def parse_pdf_bytes(pdf_bytes: bytes, doc_type: str = "") -> dict:
       - markdown: MinerU 的 Markdown 输出（如有）
       - errors: 错误列表（即使部分成功也会记录）
       - partial: 是否为部分成功
-      - success: 是否整体成功（文本长度 > 阈值）
+      - success: 本机原生文本/检测表格技术提取是否无已知缺口；非全文/医学批准
+      - attempts/pages/coverage: 每次策略及页级原文、错误与覆盖缺口
 
     Args:
         pdf_bytes: PDF 文件的字节内容
@@ -780,62 +817,61 @@ def parse_pdf_bytes(pdf_bytes: bytes, doc_type: str = "") -> dict:
     """
     global _total_count, _success_count
     _total_count += 1
-
-    result = {
-        "text": "",
-        "tables": [],
-        "metadata": {"pages": 0, "method": "none"},
-        "errors": [],
-        "partial": False,
-        "success": False,
-        "doc_type": doc_type,
-        "markdown": "",
-    }
-
-    # 层级零：MinerU（最高优先级，需API Key）
-    if MINERU_AVAILABLE:
-        parsed = _mineru_extract(pdf_bytes, doc_type)
-        if parsed and len(parsed.get("text", "")) > 100:
-            result.update(parsed)
-            result["success"] = not result["partial"]
-            _success_count += int(result["success"])
-            _log_parse_result(result, "mineru")
-            return result
-        else:
-            logger.info("[PDFParser] MinerU 解析未达到质量标准，降级到下一策略")
-
-    # 层级一：pdfplumber（主解析器）
-    if PDFPLUMBER_AVAILABLE:
-        parsed = _pdfplumber_extract(pdf_bytes, doc_type)
-        if parsed and len(parsed.get("text", "")) > 100:
-            result.update(parsed)
-            result["success"] = not result["partial"]
-            _success_count += int(result["success"])
-            _log_parse_result(result, "pdfplumber")
-            return result
-
-    # 层级二：pypdf（备选）
-    if PYPDF_AVAILABLE:
-        parsed = _pypdf_extract(pdf_bytes, doc_type)
-        if parsed and len(parsed.get("text", "")) > 100:
-            result.update(parsed)
-            result["success"] = not result["partial"]
-            _success_count += int(result["success"])
-            _log_parse_result(result, "pypdf")
-            return result
-
-    # 层级三：正则兜底
-    parsed = _regex_binary_extract(pdf_bytes, doc_type)
-    if parsed and parsed.get("text"):
-        result.update(parsed)
-        result["success"] = len(result["text"]) > 50
-        _success_count += int(result["success"])
-        _log_parse_result(result, "regex_binary")
-        return result
-
-    # 全部失败
-    result["success"] = False
-    _log_parse_result(result, "none")
+    _progress("parser.start", bytes_count=len(pdf_bytes))
+    attempts: list[dict] = []
+    accumulated_errors: list[dict] = []
+    selected = None
+    selected_method = "none"
+    strategies = [("mineru", MINERU_AVAILABLE, _mineru_extract),
+                  ("pdfplumber", PDFPLUMBER_AVAILABLE, _pdfplumber_extract),
+                  ("pypdf", PYPDF_AVAILABLE, _pypdf_extract),
+                  ("regex_binary", True, _regex_binary_extract)]
+    for method, available, extract in strategies:
+        if not available:
+            continue
+        _progress("parser.attempt.start", method=method)
+        try:
+            parsed = extract(pdf_bytes, doc_type)
+            if not isinstance(parsed, dict):
+                raise TypeError("parser result is not a dictionary")
+        except Exception as error:
+            parsed = {"text": "", "tables": [], "metadata": {"pages": 0, "method": method},
+                      "errors": [{"type": type(error).__name__, "message": str(error)}], "partial": True}
+        has_content = bool(str(parsed.get("text", "")).strip() or parsed.get("tables"))
+        attempt = {"method": method, "status": "content_extracted" if has_content else "no_content",
+                   "result": parsed}
+        attempts.append(attempt)
+        accumulated_errors.extend({**error, "method": method} if isinstance(error, dict)
+                                  else {"method": method, "error": str(error)}
+                                  for error in parsed.get("errors", []))
+        if not has_content:
+            accumulated_errors.append({"method": method, "type": "NoContentExtracted",
+                                       "message": "No native text or detected table content was extracted"})
+        _progress("parser.attempt.end", method=method, status=attempt["status"],
+                  text_characters=len(parsed.get("text", "")), table_count=len(parsed.get("tables", [])))
+        # Preserve the richest page-bound result if every strategy is empty.
+        if (selected is None or (not selected.get("pages") and parsed.get("pages"))
+                or (not selected.get("text", "").strip() and not selected.get("tables") and has_content)):
+            selected, selected_method = parsed, method
+        if parsed.get("text", "").strip():
+            selected, selected_method = parsed, method
+            break
+    selected = selected or {"text": "", "tables": [], "metadata": {"pages": 0, "method": "none"}}
+    coverage = selected.get("coverage") or _page_coverage(selected, table_capable=False)
+    coverage = {**coverage, "attempted_methods": [attempt["method"] for attempt in attempts],
+                "failed_strategies": [{key: error[key] for key in ("method", "page", "strategy", "type") if key in error}
+                                      for error in accumulated_errors]}
+    partial = bool(selected.get("partial") or accumulated_errors or len(attempts) > 1
+                   or not coverage.get("native_content_complete"))
+    result = {"doc_type": doc_type, "markdown": "", **selected,
+              "schema_version": "matrix-pdf-extraction/v1", "errors": accumulated_errors,
+              "attempts": attempts, "coverage": coverage, "partial": partial,
+              "success": bool((selected.get("text", "").strip() or selected.get("tables")) and not partial)}
+    _success_count += int(result["success"])
+    _log_parse_result(result, selected_method)
+    _progress("parser.end", method=selected_method, status="partial" if partial else "completed",
+              text_characters=len(result["text"]), table_count=len(result["tables"]),
+              pages_total=result.get("metadata", {}).get("pages", 0), error_count=len(accumulated_errors))
     return result
 
 
@@ -853,13 +889,17 @@ def parse_pdf_file(pdf_path: str | Path, doc_type: str = "") -> dict:
     p = Path(pdf_path)
     if not p.exists():
         return {
+            "schema_version": "matrix-pdf-extraction/v1",
             "text": "",
             "tables": [],
             "metadata": {"pages": 0, "method": "none"},
             "errors": [{"error": f"文件不存在: {pdf_path}"}],
-            "partial": False,
+            "partial": True,
             "success": False,
             "doc_type": doc_type,
+            "pages": [],
+            "attempts": [],
+            "coverage": _page_coverage({"metadata": {"pages": 0}, "pages": []}, table_capable=False),
         }
     return parse_pdf_bytes(p.read_bytes(), doc_type)
 

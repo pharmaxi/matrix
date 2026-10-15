@@ -1,4 +1,4 @@
-"""Bind PDFs acquired by a worker to its source package, without approval.
+"""Bind worker-acquired PDFs and their complete extraction JSON, without approval.
 
 The caller supplies the operator-owned cache root, never an HTTP path.  Capture
 only the named PDF fields of known internal source results.  Downloads consume
@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 
 SCHEMA = "matrix-runtime-source-documents/v1"
+EXTRACTION_SCHEMA = "matrix-pdf-extraction-artifact/v1"
 MAX_DOCUMENT_BYTES = 50 * 1024 * 1024
 MAX_TOTAL_BYTES = 100 * 1024 * 1024
 MAX_DOCUMENTS = 40
@@ -65,18 +66,18 @@ def _cache_root(cache_root: Path) -> Path:
     return root
 
 
-def _relative_path(value: str) -> PurePosixPath:
+def _relative_path(value: str, suffix: str = ".pdf") -> PurePosixPath:
     _require(isinstance(value, str) and bool(value) and "\\" not in value
              and ":" not in value and not any(ord(c) < 32 for c in value),
              "invalid captured relative path")
     path = PurePosixPath(value)
     _require(not path.is_absolute() and all(p not in {".", "..", ""} for p in path.parts)
              and path.as_posix() == value, "relative path traversal/noncanonical path")
-    _require(path.suffix.lower() == ".pdf", "only PDF files may be bound")
+    _require(path.suffix.lower() == suffix, "only PDF files may be bound" if suffix == ".pdf" else "only extraction JSON may be bound")
     return path
 
 
-def _capture_relative(value: str, root: Path) -> str:
+def _capture_relative(value: str, root: Path, suffix: str = ".pdf") -> str:
     _require(isinstance(value, str) and bool(value) and not any(ord(c) < 32 for c in value),
              "invalid source PDF path")
     path = Path(value)
@@ -87,7 +88,7 @@ def _capture_relative(value: str, root: Path) -> str:
         relative = path.relative_to(root).as_posix()
     except ValueError as exc:
         raise ValueError("runtime_source_documents: source file outside cache root") from exc
-    _relative_path(relative)
+    _relative_path(relative, suffix)
     return relative
 
 
@@ -112,8 +113,8 @@ def _opened_path(fd: int) -> Path | None:
     return None
 
 
-def _read_pdf(root: Path, relative: str, max_bytes: int) -> bytes:
-    path = root.joinpath(*_relative_path(relative).parts)
+def _read_cached(root: Path, relative: str, max_bytes: int, suffix: str) -> bytes:
+    path = root.joinpath(*_relative_path(relative, suffix).parts)
     before = _no_links(path)
     _require(path.resolve(strict=True) == path and path.is_relative_to(root), "noncanonical cache file")
     _require(stat.S_ISREG(before.st_mode), "PDF must be a regular file")
@@ -136,8 +137,49 @@ def _read_pdf(root: Path, relative: str, max_bytes: int) -> bytes:
                  and len(body) == opened.st_size, "source file changed during read")
     _no_links(path)
     _require(0 < len(body) <= max_bytes, "empty/oversized source PDF")
+    return body
+
+
+def _read_pdf(root: Path, relative: str, max_bytes: int) -> bytes:
+    body = _read_cached(root, relative, max_bytes, ".pdf")
     _require(re.match(rb"%PDF-\d\.\d", body[:8]) is not None, "file lacks PDF header")
     return body
+
+
+def _validate_extraction(body: bytes, source_pdf_sha256: str) -> str:
+    """Only an internal complete result container is attachable, even if partial.
+
+    This validates container shape, not extraction completeness or medical
+    semantics. The original JSON bytes remain unmodified in the ZIP.
+    """
+    try:
+        def reject_constant(value):
+            raise ValueError("non-finite extraction JSON")
+        payload = json.loads(body.decode("utf-8"), parse_constant=reject_constant)
+    except (ValueError, UnicodeError) as exc:
+        raise ValueError("runtime_source_documents: invalid extraction JSON") from exc
+    result = payload.get("result") if isinstance(payload, dict) else None
+    schema = payload.get("schema_version") if isinstance(payload, dict) else None
+    _require(schema in {"matrix-pdf-worker/v1", "matrix-pdf-extraction-file/v1"}
+             and isinstance(result, dict) and isinstance(result.get("text"), str)
+             and isinstance(result.get("metadata"), dict) and isinstance(result.get("tables"), list)
+             and isinstance(result.get("errors"), list)
+             and type(result.get("partial")) is bool and type(result.get("success")) is bool,
+             "unsupported extraction worker envelope")
+    if schema == "matrix-pdf-worker/v1":
+        _require(isinstance(result.get("pages"), list) and isinstance(result.get("attempts"), list)
+                 and isinstance(result.get("coverage"), dict), "worker extraction coverage container missing")
+    else:
+        _require(payload.get("source_pdf_sha256") == source_pdf_sha256,
+                 "file extraction envelope parent PDF SHA mismatch")
+    if "source_pdf_sha256" in payload:
+        _require(payload["source_pdf_sha256"] == source_pdf_sha256, "extraction envelope parent PDF SHA mismatch")
+    return schema
+
+
+def _extraction_member(index: int, relative: str) -> str:
+    stem = re.sub(r"[^\w.-]", "_", PurePosixPath(relative).stem)[:120] or "extraction"
+    return f"source_extractions/{index:04d}_{stem}.json"
 
 
 def _url(record: dict, path_key: str) -> tuple[str | None, str | None]:
@@ -161,10 +203,13 @@ def _member(index: int, relative: str) -> str:
     return f"source_documents/{index:04d}_{stem}.pdf"
 
 
-def _envelope(status: str, documents: list, missing: list) -> dict:
-    return {"schema_version": SCHEMA, "kind": "runtime_source_document_bindings", "status": status,
+def _envelope(status: str, documents: list, missing: list, extractions: list | None = None) -> dict:
+    result = {"schema_version": SCHEMA, "kind": "runtime_source_document_bindings", "status": status,
             "capture_origin": "worker_owned_source_result", "documents": documents, "not_acquired": missing,
             "professional_review_status": "pending", "medical_approval": False, "human_approval": False}
+    if extractions:
+        result["extractions"] = extractions
+    return result
 
 
 def capture_documents(raw_data: dict, cache_root: Path, *,
@@ -174,7 +219,7 @@ def capture_documents(raw_data: dict, cache_root: Path, *,
     _require(isinstance(raw_data, dict), "raw source results must be an object")
     _require(type(max_document_bytes) is int and max_document_bytes > 0
              and type(max_total_bytes) is int and max_total_bytes > 0, "invalid size limits")
-    documents, missing = [], []
+    documents, missing, extractions = [], [], []
     root, total = None, 0
 
     def walk(node, source_key, parts):
@@ -187,7 +232,7 @@ def capture_documents(raw_data: dict, cache_root: Path, *,
                         missing.append({"source_key": source_key, "json_pointer": pointer,
                                         "reason": "source_pdf_not_acquired"})
                         continue
-                    _require(len(documents) < MAX_DOCUMENTS, "too many source PDFs")
+                    _require(len(documents) + len(extractions) < MAX_DOCUMENTS, "too many source files")
                     root = root or _cache_root(cache_root)
                     relative = _capture_relative(value, root)
                     body = _read_pdf(root, relative, min(max_document_bytes, max_total_bytes - total))
@@ -198,6 +243,32 @@ def capture_documents(raw_data: dict, cache_root: Path, *,
                                       "sha256": hashlib.sha256(body).hexdigest(),
                                       "source_url": source_url, "source_url_key": url_key,
                                       "zip_member": _member(len(documents) + 1, relative)})
+                elif key == "extraction_artifact":
+                    _require(isinstance(value, dict) and value.get("schema_version") == EXTRACTION_SCHEMA
+                             and value.get("media_type") == "application/json", "unsupported extraction artifact")
+                    _require(len(documents) + len(extractions) < MAX_DOCUMENTS, "too many source files")
+                    root = root or _cache_root(cache_root)
+                    parent_key = next((k for k in PDF_PATH_KEYS if node.get(k)), None)
+                    _require(parent_key is not None, "extraction has no adjacent acquired PDF")
+                    parent_relative = _capture_relative(node[parent_key], root)
+                    parent_body = _read_pdf(root, parent_relative, max_document_bytes)
+                    parent_sha = hashlib.sha256(parent_body).hexdigest()
+                    _require(value.get("source_pdf_sha256") == parent_sha, "extraction parent PDF SHA mismatch")
+                    relative = _capture_relative(value.get("path"), root, ".json")
+                    body = _read_cached(root, relative, min(max_document_bytes, max_total_bytes - total), ".json")
+                    _require(type(value.get("bytes")) is int and value["bytes"] == len(body)
+                             and value.get("sha256") == hashlib.sha256(body).hexdigest(), "extraction SHA/size drift")
+                    envelope_schema = _validate_extraction(body, parent_sha)
+                    total += len(body)
+                    extractions.append({"source_key": source_key, "json_pointer": pointer,
+                        "kind": "pdf_extraction_artifact", "media_type": "application/json",
+                        "artifact_schema_version": EXTRACTION_SCHEMA,
+                        "extraction_envelope_schema": envelope_schema,
+                        "relative_path": relative, "bytes": len(body), "sha256": value["sha256"],
+                        "source_pdf_sha256": parent_sha, "source_pdf_relative_path": parent_relative,
+                        "zip_member": _extraction_member(len(extractions) + 1, relative),
+                        "content_scope": "complete original parser JSON; extraction candidate, not PDF original or professional approval",
+                        "translation_scope": "externalized extraction fields are outside the payload translation denominator"})
                 elif key not in _EXCLUDED_CONTAINERS:
                     walk(value, source_key, parts + (key,))
         elif isinstance(node, list):
@@ -210,7 +281,7 @@ def capture_documents(raw_data: dict, cache_root: Path, *,
     if not documents and not missing:
         missing.append({"source_key": None, "json_pointer": "/raw_data",
                         "reason": "no_worker_pdf_path_binding"})
-    return _envelope("captured" if documents else "not_acquired", documents, missing)
+    return _envelope("captured" if documents else "not_acquired", documents, missing, extractions)
 
 
 def export_document_members(bindings: dict | None, cache_root: Path, *,
@@ -228,8 +299,11 @@ def export_document_members(bindings: dict | None, cache_root: Path, *,
              and bindings.get("medical_approval") is False and bindings.get("human_approval") is False,
              "source capture cannot grant approval")
     documents, missing = bindings.get("documents"), bindings.get("not_acquired")
+    extractions = bindings.get("extractions", [])
     _require(isinstance(documents, list) and len(documents) <= MAX_DOCUMENTS and isinstance(missing, list),
              "invalid capture document/missing arrays")
+    _require(isinstance(extractions, list) and len(documents) + len(extractions) <= MAX_DOCUMENTS,
+             "invalid extraction binding array")
     _require(bindings.get("status") == ("captured" if documents else "not_acquired"), "capture status mismatch")
     _require(bool(documents) or bool(missing), "empty capture must explain missing acquisition")
     _require(type(max_document_bytes) is int and max_document_bytes > 0
@@ -260,5 +334,34 @@ def export_document_members(bindings: dict | None, cache_root: Path, *,
                  "source PDF SHA/size drift")
         total += len(body)
         members[document["zip_member"]] = body
+    for index, extraction in enumerate(extractions, 1):
+        _require(isinstance(extraction, dict) and extraction.get("source_key") in SOURCE_KEYS
+                 and extraction.get("kind") == "pdf_extraction_artifact"
+                 and extraction.get("artifact_schema_version") == EXTRACTION_SCHEMA
+                 and extraction.get("media_type") == "application/json", "invalid extraction binding")
+        pointer = extraction.get("json_pointer")
+        _require(isinstance(pointer, str) and pointer.startswith(f"/raw_data/{extraction['source_key']}/")
+                 and pointer.endswith("/extraction_artifact") and pointer not in pointers,
+                 "invalid/duplicate extraction pointer")
+        pointers.add(pointer)
+        relative = extraction.get("relative_path")
+        _relative_path(relative, ".json")
+        _require(extraction.get("zip_member") == _extraction_member(index, relative), "extraction ZIP member drift")
+        _require(type(extraction.get("bytes")) is int and 0 < extraction["bytes"] <= max_document_bytes
+                 and isinstance(extraction.get("sha256"), str)
+                 and re.fullmatch(r"[0-9a-f]{64}", extraction["sha256"]) is not None, "invalid extraction size/SHA")
+        parent_pointer = pointer.rsplit("/", 1)[0] + "/"
+        parent = next((d for d in documents if d["source_key"] == extraction["source_key"]
+                       and d["relative_path"] == extraction.get("source_pdf_relative_path")
+                       and d["sha256"] == extraction.get("source_pdf_sha256")
+                       and d["json_pointer"].rsplit("/", 1)[0] + "/" == parent_pointer), None)
+        _require(parent is not None, "extraction lacks its captured parent PDF binding")
+        body = _read_cached(root, relative, min(max_document_bytes, max_total_bytes - total), ".json")
+        _require(len(body) == extraction["bytes"] and hashlib.sha256(body).hexdigest() == extraction["sha256"],
+                 "extraction SHA/size drift")
+        envelope_schema = _validate_extraction(body, extraction["source_pdf_sha256"])
+        _require(extraction.get("extraction_envelope_schema") == envelope_schema, "extraction envelope schema drift")
+        total += len(body)
+        members[extraction["zip_member"]] = body
     members["runtime_source_documents.json"] = (json.dumps(bindings, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     return members

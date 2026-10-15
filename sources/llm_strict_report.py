@@ -782,6 +782,52 @@ def format_markdown_report(raw_response: str, drug_name: str, task_id: str) -> s
     return header + raw_response + footer
 
 
+def _strict_pdf_policy(drug_name: str, base_dir: Path, discovered: list) -> dict:
+    """Assess exactly the legacy prompt's known files, before parsing/model use.
+
+    A discovered PDF has no trustworthy page/image coverage in the old string
+    parser. Its filename is a locator, never an instruction to read a path from
+    source JSON. Existing source JSON may independently retain failed PDF
+    metadata, including when a PDF file was not acquired.
+    """
+    from pdf_report_policy import assess_pdf_report_policy
+    safe_name = drug_name.replace("/", "_").replace("\\", "_").replace(":", "_")
+    sources = {}
+    for source, suffix in (("fda_drugs", "fda"), ("ema", "ema"), ("cde_trials", "trials"),
+                           ("cde_reflisted", "reflisted"), ("pmda", "pmda"), ("pubmed", "pubmed"),
+                           ("dailymed", "dailymed"), ("fda_guidance", "guidance"), ("ich_m13a", "ich"),
+                           ("nmpa", "nmpa"), ("fda_review", "review")):
+        sources[source] = read_json_safe(base_dir / source / (safe_name + "_" + suffix + ".json"))
+    sources["discovered_documents"] = [
+        {"type": "pdf", "path": str(record.get("path", "")),
+         "name": str(record.get("path", "")), "pdf_parse_status": "not_attempted",
+         "professional_review_state": "pending"}
+        for record in discovered if isinstance(record, dict) and
+        (str(record.get("type", "")).lower() == "pdf" or
+         Path(str(record.get("path", ""))).suffix.lower() == ".pdf")]
+    return assess_pdf_report_policy(sources)
+
+
+def _save_strict_pdf_inventory(drug_name, task_id, base_dir, policy, started):
+    """Keep the public return shape, with an explicit candidate-only result."""
+    from pdf_report_policy import render_pdf_restricted_report
+    report = render_pdf_restricted_report(drug_name, policy)
+    reports = base_dir / "reports"
+    reports.mkdir(parents=True, exist_ok=True)
+    report_path = reports / (task_id + "_llm_report.md")
+    raw_path = reports / (task_id + "_llm_raw.json")
+    report_path.write_text(report, encoding="utf-8")
+    raw_path.write_text(json.dumps({"metadata": {"task_id": task_id, "drug_name": drug_name,
+        "mode": "pdf_candidate_inventory", "models_called": 0, "review_status": "pending",
+        "medical_approval": False}, "pdf_report_policy": policy, "response": report},
+        ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    return {"status": "success", "report_path": str(report_path), "raw_response_path": str(raw_path),
+            "prompt_path": "", "prompt_length": 0, "report_length": len(report),
+            "duration_seconds": round(time.time() - started, 2), "llm_duration_seconds": 0,
+            "parsed_documents": 0, "report_mode": policy["mode"], "llm_status": "pdf_restricted",
+            "pdf_report_policy": policy, "review_status": "pending", "medical_approval": False}
+
+
 async def generate_llm_report_strict(drug_name: str, task_id: str, base_dir: Optional[Path] = None) -> dict:
     """
     严格执行 LLM 报告生成流程（严格模式）
@@ -837,6 +883,11 @@ async def generate_llm_report_strict(drug_name: str, task_id: str, base_dir: Opt
     logger.info(f"[LLM-Strict] 📄 开始解析文档...")
     
     doc_list = discover_documents(drug_name, base_dir)
+    pdf_policy = _strict_pdf_policy(drug_name, base_dir, doc_list)
+    if pdf_policy["restricted"]:
+        # The legacy text-only parser cannot establish page/table/image
+        # coverage. Do not invoke it, build a medical prompt, or call a model.
+        return _save_strict_pdf_inventory(drug_name, task_id, base_dir, pdf_policy, start_time)
     
     if doc_list:
         parsed_docs = batch_parse_documents(doc_list, base_dir)

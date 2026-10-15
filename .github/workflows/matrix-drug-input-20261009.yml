@@ -1,9 +1,9 @@
 name: Matrix literal drug input and source contracts
 on:
   push:
-    branches: ['agent/matrix-free-drug-search-20261009', 'agent/matrix-drug-library-validation-20261010']
+    branches: ['agent/matrix-free-drug-search-20261009', 'agent/matrix-drug-library-validation-20261010', 'agent/matrix-pdf-remediation-20261015']
   pull_request:
-    branches: ['agent/matrix-portable-windows-20261008', 'agent/matrix-free-drug-search-20261009']
+    branches: ['agent/matrix-portable-windows-20261008', 'agent/matrix-free-drug-search-20261009', 'agent/matrix-drug-library-validation-20261010']
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        python: ['3.12', '3.13']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -25,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       - name: Isolated application dependencies
         run: python -m pip install -r portable/requirements.in pytest pytest-asyncio pytest-httpx pytest-timeout
       - name: Original report toolkit
@@ -59,11 +60,18 @@ jobs:
           tests/unit/test_llm_integration.py
           tests/unit/test_runtime_source_documents.py
           tests/unit/test_pmda_pdf_process_isolation.py
+          tests/unit/test_pdf_extraction_coverage.py
+          tests/unit/test_pdf_report_completeness_gate.py
+          tests/unit/test_pdf_policy_legacy_metadata.py
+          tests/unit/test_pdf_worker_diagnostics.py
+          tests/unit/test_pdf_diagnostic_resilience.py
+          tests/unit/test_pdf_legacy_source_contracts.py
+          tests/sources/test_ich_m13a.py
           -q -m "not integration" -o addopts='' --timeout=60 --junitxml=drug-input-tests.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: drug-input-${{ matrix.os }}
+          name: drug-input-${{ matrix.os }}-${{ matrix.python }}
           path: drug-input-tests.xml
           retention-days: 14
   frontend:

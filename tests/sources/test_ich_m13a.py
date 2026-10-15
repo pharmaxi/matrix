@@ -47,8 +47,9 @@ def test_draft_is_not_an_automatic_fallback():
 def acquisition(monkeypatch, tmp_path):
     cache = tmp_path / "ich_m13a.pdf"
     monkeypatch.setattr(source, "CACHE_FILE", cache)
+    monkeypatch.setattr("config.CACHE_DIR", tmp_path / "operator-cache")
     monkeypatch.setattr(source, "HTTP_POOL_AVAILABLE", True)
-    response = Mock(status_code=200, content=b"%PDF test fixture" * 100)
+    response = Mock(status_code=200, content=b"%PDF-1.7\n" + b"SYNTHETIC test fixture" * 100)
     client = Mock(get=AsyncMock(return_value=response))
     monkeypatch.setattr(source, "get_http_client", AsyncMock(return_value=client))
 
@@ -66,7 +67,9 @@ def acquisition(monkeypatch, tmp_path):
 async def test_download_preserves_unknown_assessment(acquisition):
     cache, client, _ = acquisition
     result = await source.check_low_risk("metoprolol")
-    assert result["status"] == "success"
+    # A legacy string supplies text, but no page/figure/table coverage proof.
+    assert result["status"] == "partial"
+    assert result["pdf_text"] == "metoprolol low risk biowaiver. " * 10
     assert result["is_low_risk"] is None
     assert result["assessment_status"] == "requires_product_evidence"
     assert result["source_url"] == source.ICH_M13A_URLS[0]
@@ -77,9 +80,10 @@ async def test_download_preserves_unknown_assessment(acquisition):
 @pytest.mark.asyncio
 async def test_cache_preserves_unknown_assessment(acquisition):
     cache, client, _ = acquisition
-    cache.write_bytes(b"%PDF cached fixture" * 100)
+    cache.write_bytes(b"%PDF-1.7\n" + b"SYNTHETIC cached fixture" * 100)
     result = await source.check_low_risk("metoprolol")
-    assert result["status"] == "success"
+    assert result["status"] == "partial"
+    assert result["pdf_text"] == "metoprolol low risk biowaiver. " * 10
     assert result["is_low_risk"] is None
     assert result["assessment_status"] == "requires_product_evidence"
     client.get.assert_not_awaited()

@@ -810,6 +810,8 @@ def run_pipeline_sync(drug_name: str, task_id: str, selected_datasources: List[s
             "status":        "DONE",
             "message":       "查询完成",
             "llm_status":   llm_status,
+            "report_mode": dual_result.get("report_mode", "ordinary_candidate_report"),
+            "pdf_report_policy": dual_result.get("pdf_report_policy"),
             "llm_report":    llm_result_info,
             "report_path":   report_path,
             "llm_report_path": llm_report_path,
