@@ -174,3 +174,18 @@ FDA通用双字段/Count一致性/目标字段/局部选中标签PK绑定和译�
 
 业务CI真实Linux77/1165+1平台skip排8、Win1166排8、UI172/18files/lint0错14警告/冻结构建；323提示修改CIsuccess，最终文档头续核。本机持续入口Matrix多品种与指南库核验_20261010，原S7 ZIP14579382保持未发布升级；所有旧失败/Word/原体不改。全五地/当前中国/所有别名全文/专业译审/OCR9图/疑义/条件适用性/普通自动professional dossier/旧CLI及另一使用者18项/Office用途仍不默认关闭，AI不代签。
 最终只读v4收口：US15/JP11共26页独立AI全看、根另看3页，0字段错/裁切/重叠/缺字/机械越界；US3005/JP4939原文位置SHA及全同次JSON/manifest/PDF/WordZIP字节核等。JP第9稀疏表尾保留改善，最终JP parse_failed不继承旧成功。业务323最终CI38120156646/job114413037613、114413037783、114413037800完整日志核数量一致。本机00_多品种检索与指南库使用入口.html含8品种/14输入与真实指南原件；自有PID32424/58178已由自身启动器停止，原S7ZIP重核保持，个人核验目录不得转发用后data。全局记忆追加按原字节前缀保护；文档归档头/CI以本机远端归档最新JSON续接。
+
+# PDF专项修复续记 2026-10-16 PR21
+
+用户要求根据GPT《PDF故障专项复核》继续修复/测试。该GPT轮仅审查、未改业务；完整可得聊天已读，云sandbox Word/ZIP未取得，不冒称读完15组原报告。基PR19 009c0f6；原生fetch恢复，先核e623/009同树保旧ref、diff/状态不变后将本轮新分支继承009，不强推。业务5b6184d，97d1a36只空白，51ee85a只测试ASGI/CI；Draft PR21未合并部署，最终头/CI按最新本机核定。
+
+修h2、停止无连续证据自动并表、保None/0/页表边界；逐页coverage/原文/所有attempt错误、图像/OCR/语义分轴。PDF失败/partial/缺coverage/legacy pypdf-regex/默认缺文件在模型、翻译、缓存、模板、单/双、两阶段、旧目录/strict前置候选清单，raw/parsed不能洗白；目录-only不挡，受控证据桥独立原门。修ICH/PSG dict键数冒文本与旧两阶段未定义dispatcher。完整stderr、超时/子错误JSON、阶段/实际DLL/资源本地私有；诊断自身失败不覆有效结果，未知不伪空stderr。
+
+原应用发现500MB重复视图：全提取JSON外置source_extractions，operator cache+FD/无link/父PDF-SHA/大小哈希绑定、下载漂移409。raw保完整if_text及机械清单，外置部分不计payload翻译分母；不是删原文/自动译成。最终v4两POST-worker-Word/ZIP、全raw/parsed/audit/ledger/manifest/原件匹配，模型/外网/PDF重解析0，Word各4页全8页根+独立AI看图/0字段错裁切重叠缺字。受限标题/覆盖数/来源定位附录不夹未审PK。原PDF4132654B SHA d75ebe...、完整workerJSON5722534B SHA dc770ae...保持；result同indent2 513054682→6745027B，实际compact5293889B，分母范围明确。
+
+Windows旧/新公开JP01各一次rc0，分别121旧合并/155页界片段，161页169895字；33含图页/54原生图像对象未核，仍partial，非155逻辑医学表/54独立插图。3.12环境缺依赖未进解析，不能归因版本。**后续本机frozen宽回归另Windows access violation，栈re.sub→catalog.normalize含invalid frame、无完整JUnit；仅shell exit1未知Python返回码，未归因PDF。此前1329pass/4skip排8不抹中断。** 合成真AV只证隔离；原生dump/最小复现/根因和便携稳定性未闭，CI不替代。
+
+首CI四环境均旧ASGI测试主动过早disconnect导致Starlette1.8文件流200/空body，修测试生命周期，保持/增强完整字节404/安全断言，不改应用路由。首轮失败、未封网旧PSG扩大测试中止和所有中间Word/日志保留，不笼统称整轮0网络。新版四环境/前端日志续核，重复不累计医学率。
+
+QA docs/MATRIX_PDF_REMEDIATION_VALIDATION_20261016.md；本机Matrix_PDF专项修复_20261015/00_PDF专项修复与待关闭事项_20261016.html，目录保15试点日期，收口16，旧源时间不改。原库树/catalog和S7ZIP14579382保持；示例隔离未配实际库error显式，不当无指南/接入回退。EMA/旧router原生隔离、全文专业译审/图表脚注/条件适用性、S8全文索引/当前中国/全五地/9图疑义与另一使用者18任务/Office及旧包升级继续待闭。个人国际化临床/医学撰写/高级PM/QA与原文/完整中文/不利观察/样式/资料库优先、commit/push授权及不合并部署共享安装自动入库定时邮件不变，AI不代签。
+业务CI最后核定51ee85a：PR38776192657四环境与前端success，实际Linux两job各77+1368/3skip排8，Windows两job各1371排8，UI172/冻结生产构建/lint0错14warn，日志在本机远端归档与CI，不累加医学率。CI解释器/依赖与旧便携字节锁不是同一验收；本机后续原生中断仍未闭。原目标仍药名→五地/PubMed→完整中文专业报告/证据贯通，受限清单不冒目标完成或永久缩减；原十四章受控路径保持。

@@ -13,7 +13,7 @@ evidence_report_bridge exceptions health_check http_client_pool inn_extended inn
 logging_config main metrics mineru_client network_security pdf_parser_router pending_workflow
 pk_terminology quality_scorer query rate_limiter report_generator report_renderer_html report_structure
 reviewed_evidence_compiler runtime_candidate_ledger server single_source_analyzer source_health_monitor
-task_queue_persistent translation_quality validation runtime_source_documents'''.split()
+task_queue_persistent translation_quality validation runtime_source_documents pdf_report_policy'''.split()
 PACKAGES = ('sources','parser','sources_data','quality_pipeline','routes','reference_library','utils','prompts','models')
 WORKFLOW_SCRIPTS = ('collect_pubmed_corpus.py','health_canada_pilot.py','pending_workflow_cli.py',
                     'extract_reference_word.py','ocr_local_images.ps1','import_reference_library.py',

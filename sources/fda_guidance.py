@@ -15,6 +15,11 @@ v3.0 更新：
 """
 
 import re
+import os
+import hashlib
+import json
+import tempfile
+import config as app_config
 import time
 import asyncio
 import httpx
@@ -1029,6 +1034,99 @@ async def _download_psg_with_fallback(drug_name: str, psg_url: str) -> dict:
     }
 
 
+def _controlled_pdf_copy(pdf_path: Path, expected_sha256=None):
+    """Copy only this adapter's acquired bytes to the operator-owned cache."""
+    from runtime_source_documents import _cache_root, _no_links, _read_pdf, MAX_DOCUMENT_BYTES
+    source = Path(os.path.abspath(pdf_path))
+    body = _read_pdf(source.parent, source.name, MAX_DOCUMENT_BYTES)
+    digest = hashlib.sha256(body).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ValueError("acquired_pdf_changed_before_binding")
+    root = Path(os.path.abspath(app_config.CACHE_DIR))
+    for parent in [*reversed(root.parents), root]:
+        if parent.exists():
+            _no_links(parent)
+    root.mkdir(parents=True, exist_ok=True)
+    root = _cache_root(root)
+    directory = root / "pdf-source-contracts"
+    if directory.exists():
+        _no_links(directory)
+    directory.mkdir(exist_ok=True)
+    _no_links(directory)
+    target = directory / (digest + ".pdf")
+    temporary = None
+    try:
+        if not target.exists():
+            with tempfile.NamedTemporaryFile(dir=directory, prefix=".copy-", suffix=".pdf", delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(body)
+            _no_links(directory)
+            if not target.exists():
+                os.replace(temporary, target)
+                temporary = None
+        relative = target.relative_to(root).as_posix()
+        if hashlib.sha256(_read_pdf(root, relative, MAX_DOCUMENT_BYTES)).hexdigest() != digest:
+            raise ValueError("controlled_pdf_copy_drift")
+        if hashlib.sha256(_read_pdf(source.parent, source.name, MAX_DOCUMENT_BYTES)).hexdigest() != digest:
+            raise ValueError("acquired_pdf_changed_during_binding")
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    return target, digest
+
+
+def _pdf_extraction_contract(parsed, pdf_path: Path, expected_sha256=None) -> dict:
+    """Consume the structured parser contract; retain its full result locally.
+
+    Only the adapter's already downloaded cache copy is used here. The report
+    receives one text view and technical metadata, not repeated page/attempt
+    prose. The content-addressed sidecar is an acquisition artifact, not a
+    reviewed library record or an independently executed worker result.
+    """
+    if not isinstance(parsed, dict):
+        parsed = {"schema_version": "matrix-pdf-extraction/v1", "text": parsed if isinstance(parsed, str) else "",
+                  "tables": [], "metadata": {"method": "legacy_string"}, "coverage": {}, "partial": True,
+                  "success": False, "errors": [{"type": "LegacyUnverifiedExtraction",
+                      "message": "Legacy parser result has no page/table/image coverage"}]}
+    text = parsed.get("text") if isinstance(parsed.get("text"), str) else ""
+    coverage = parsed.get("coverage") if isinstance(parsed.get("coverage"), dict) else {}
+    errors = parsed.get("errors") if isinstance(parsed.get("errors"), list) else [{"type": "InvalidErrorMetadata"}]
+    partial = bool(parsed.get("partial") is not False or parsed.get("success") is not True or errors or
+                   coverage.get("native_content_complete") is not True)
+    observed = coverage.get("pages_observed")
+    status = "partial" if text or type(observed) is int and observed > 0 else "parse_failed"
+    if text and not partial:
+        status = "parsed"
+    result = {"pdf_path": "", "pdf_text": text, "pdf_parsed": bool(text), "pdf_parse_status": status,
+              "pdf_download_status": "acquired", "partial": partial or status == "parse_failed",
+              "pdf_parse_metadata": parsed.get("metadata", {}), "pdf_parse_coverage": coverage,
+              "pdf_parse_errors": errors, "professional_review_state": "pending", "medical_approval": False}
+    try:
+        source, source_sha = _controlled_pdf_copy(pdf_path, expected_sha256)
+        result["pdf_path"] = str(source)
+        result["pdf_original_download_path"] = str(pdf_path)
+        body = json.dumps({"schema_version": "matrix-pdf-extraction-file/v1", "source_pdf_sha256": source_sha,
+                           "result": parsed}, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        digest = hashlib.sha256(body).hexdigest()
+        artifact = source.parent / ("pdf-extraction-" + digest + ".json")
+        if artifact.is_symlink():
+            raise ValueError("unsafe_extraction_artifact")
+        if not artifact.exists():
+            with artifact.open("xb") as stream:
+                stream.write(body)
+        with artifact.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                raise ValueError("extraction_artifact_drift")
+        result["extraction_artifact"] = {"schema_version": "matrix-pdf-extraction-artifact/v1",
+            "path": str(artifact), "bytes": len(body), "sha256": digest, "source_pdf_sha256": source_sha,
+            "media_type": "application/json"}
+    except (OSError, ValueError, TypeError) as error:
+        result.update(partial=True, pdf_parse_status="partial" if text else "parse_failed",
+                      extraction_artifact_error={"status": "trace_unavailable", "error_type": type(error).__name__})
+    return result
+
+
+
 async def _fetch_and_parse_psg_pdf(drug_name: str, psg_url: str) -> dict:
     """Download PSG PDF, parse it, and extract BE fields. (Enhanced: multi-strategy download + fallback)"""
     dl_result = await _download_psg_with_fallback(drug_name, psg_url)
@@ -1040,6 +1138,11 @@ async def _fetch_and_parse_psg_pdf(drug_name: str, psg_url: str) -> dict:
             "psg_pdf_path": "",
             "psg_parsed": False,
             **dl_result,
+            "pdf_download_status": "not_acquired",
+            "pdf_parse_status": "not_attempted",
+            "professional_review_state": "pending",
+            "partial": True,
+            "status": "error",
             "be_study_type": "（请查阅 PSG PDF）",
             "rld_name": "",
             "sample_size": "",
@@ -1052,34 +1155,56 @@ async def _fetch_and_parse_psg_pdf(drug_name: str, psg_url: str) -> dict:
     best_path = pdf_paths[0]
     
     try:
-        text = pdf_parser.parse_pdf_file(best_path)
-        if len(text) < 200:
+        controlled, source_sha = _controlled_pdf_copy(Path(best_path))
+        extraction = pdf_parser.parse_pdf_file(controlled)
+        contract = _pdf_extraction_contract(extraction, controlled, source_sha)
+        contract["pdf_original_download_path"] = str(best_path)
+        text = contract["pdf_text"]
+        if not text.strip():
             return {
                 "psg_pdf_path": best_path,
+                "pdf_path": best_path,
                 "psg_parsed": False,
                 **dl_result,
+                **contract,
+                "status": "partial" if contract["pdf_parse_status"] == "partial" else "error",
+                "extracted_length": len(text),
                 "be_study_type": "（请查阅 PSG PDF）",
                 "rld_name": "",
                 "sample_size": "",
                 "analytical_method": "",
                 "study_design": "",
                 "pk_parameters": "",
-                "error": f"PDF文本提取过短（{len(text)}字符），可能为扫描版或已加密",
+                "error": "PSG PDF未取得可用原生文本；核对逐页覆盖、错误与原件，不推定扫描版或无指导要求",
             }
 
         parsed = _parse_psg_text(text)
         return {
             "psg_pdf_path": best_path,
+            "pdf_path": best_path,
             "psg_parsed": True,
             **dl_result,
+            **contract,
+            "status": "partial" if contract["partial"] else "success",
+            "extracted_length": len(text),
             **parsed,
             "error": None,
         }
     except Exception as e:
+        failed_extraction = {"schema_version": "matrix-pdf-extraction/v1", "doc_type": "psg", "text": "",
+            "tables": [], "metadata": {"method": "none", "pages": 0}, "coverage": {},
+            "errors": [{"type": type(e).__name__, "error": str(e)}], "partial": True, "success": False}
+        contract = _pdf_extraction_contract(failed_extraction, Path(best_path))
         return {
             "psg_pdf_path": best_path,
             "psg_parsed": False,
             **dl_result,
+            **contract,
+            "pdf_download_status": "acquired",
+            "pdf_parse_status": "parse_failed",
+            "professional_review_state": "pending",
+            "partial": True,
+            "status": "error",
             "be_study_type": "（请查阅 PSG PDF）",
             "rld_name": "",
             "sample_size": "",

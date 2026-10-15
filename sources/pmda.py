@@ -19,6 +19,7 @@ import asyncio
 import logging
 import hashlib
 import unicodedata
+from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlsplit
 import httpx
 from bs4 import BeautifulSoup
@@ -412,7 +413,13 @@ class PMDASource(BaseDataSource):
                 first["pdf_process_isolation"] = if_result.get("pdf_process_isolation", {})
                 first["pdf_parse_metadata"] = if_result.get("pdf_parse_metadata", {})
                 first["pdf_parse_errors"] = if_result.get("pdf_parse_errors", [])
+                first["pdf_parse_coverage"] = if_result.get("pdf_parse_coverage", {})
+                first["pdf_parse_pages"] = if_result.get("pdf_parse_pages", [])
+                first["pdf_parse_attempts"] = if_result.get("pdf_parse_attempts", [])
                 first["if_pdf_tables"] = if_result.get("if_pdf_tables", [])
+                if if_result.get("extraction_artifact"):
+                    first["extraction_artifact"] = if_result["extraction_artifact"]
+                    first["extraction_payload_scope"] = if_result["extraction_payload_scope"]
                 first["professional_review_state"] = "pending"
                 if if_result["error"]:
                     first["note"] = if_result["error"]
@@ -680,6 +687,63 @@ def _parse_if_text_to_structured(text: str) -> dict:
     }
 
 
+def _pdf_payload_trace(parsed: dict) -> dict:
+    """Keep full extraction once in its bound worker artifact, not N copies.
+
+    Native page text/tables/attempts remain byte-complete in the original
+    worker JSON. The ordinary task retains the complete joined text and
+    mechanical page/coverage/table inventories. Externalized fields are not
+    silently counted as translated, reviewed, or missing source evidence.
+    Legacy test/source results without an artifact retain their original shape.
+    """
+    trace = {"pdf_parse_metadata": parsed.get("metadata", {}),
+             "pdf_parse_errors": parsed.get("errors", []),
+             "pdf_parse_coverage": parsed.get("coverage", {}),
+             "pdf_parse_pages": parsed.get("pages", []),
+             "pdf_parse_attempts": parsed.get("attempts", []),
+             "pdf_process_isolation": parsed.get("process_isolation", {}),
+             "if_pdf_tables": parsed.get("tables", [])}
+    artifact = parsed.get("extraction_artifact")
+    if artifact is None:
+        return trace
+    if (not isinstance(artifact, dict) or artifact.get("schema_version") != "matrix-pdf-extraction-artifact/v1"
+            or artifact.get("media_type") != "application/json" or not isinstance(artifact.get("path"), str)
+            or type(artifact.get("bytes")) is not int or artifact["bytes"] <= 0
+            or not isinstance(artifact.get("sha256"), str) or not isinstance(artifact.get("source_pdf_sha256"), str)):
+        raise ValueError("invalid internal PDF extraction artifact")
+    trace["extraction_artifact"] = artifact
+    trace["pdf_parse_coverage"] = {**parsed.get("coverage", {}),
+                                   "detected_table_fragments": len(parsed.get("tables", []))}
+    trace["extraction_payload_scope"] = {
+        "status": "externalized_complete_extraction",
+        "full_extraction_location": "source_extractions/; resolve captured binding in runtime_source_documents.json",
+        "payload_text_scope": "complete joined if_text plus mechanical coverage/page/table inventories",
+        "externalized_scope": "complete per-page text, original detected tables, raw table attempts and extraction attempts",
+        "translation_scope": "externalized fields are not included in payload translation coverage; full professional translation remains pending",
+        "professional_review_state": "pending", "medical_approval": False,
+    }
+    pages = parsed.get("pages", [])
+    trace["pdf_parse_pages"] = [
+        {"page": page.get("page"), "partial": page.get("partial"),
+         "coverage": page.get("coverage", {}),
+         "errors": page.get("errors", []), "json_pointer": f"/result/pages/{index}"}
+        for index, page in enumerate(pages) if isinstance(page, dict)]
+    trace["pdf_parse_attempts"] = [
+        {**{key: attempt[key] for key in ("method", "status", "partial", "success") if key in attempt},
+         "errors_count": len(attempt.get("errors", [])) if isinstance(attempt.get("errors"), list) else None,
+         "json_pointer": f"/result/attempts/{index}"}
+        for index, attempt in enumerate(parsed.get("attempts", [])) if isinstance(attempt, dict)]
+    trace["if_pdf_tables"] = {
+        "status": "externalized_not_payload_translated", "count": len(parsed.get("tables", [])),
+        "json_pointer": "/result/tables",
+        "page_table_inventory": [{"page": page.get("page"), "count": len(page.get("tables", [])),
+                                  "json_pointer": f"/result/pages/{index}/tables"}
+                                 for index, page in enumerate(pages) if isinstance(page, dict)],
+        "scope": "All original table bytes are retained in the bound extraction JSON; inventory is not medical interpretation.",
+        "professional_review_state": "pending"}
+    return trace
+
+
 async def _fetch_and_parse_if_pdf(
     drug_name: str,
     page_url: str,
@@ -743,12 +807,15 @@ async def _fetch_and_parse_if_pdf(
                       error=f"IF PDF文件过小({dl.get('size', 0)}B)，可能为错误页面或空文件")
         return _empty
     try:
-        parsed = await asyncio.to_thread(parse_pdf_file_isolated, dl["path"], doc_type="if")
+        parsed = await asyncio.to_thread(parse_pdf_file_isolated, dl["path"], doc_type="if",
+                                        diagnostics_root=Path(dl["path"]).parent / ".pdf-diagnostics")
         text = parsed.get("text", "") if isinstance(parsed, dict) else str(parsed)
-        if len(text) < 50:
+        trace = _pdf_payload_trace(parsed)
+        if not text.strip():
+            observed = parsed.get("coverage", {}).get("pages_observed", 0)
             _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",
-                          pdf_parse_status="parse_failed", pdf_process_isolation=parsed.get("process_isolation", {}),
-                          error="IF PDF文本提取过短，可能为扫描/加密文件")
+                          pdf_parse_status="partial" if parsed.get("partial") and type(observed) is int and observed > 0 else "parse_failed",
+                          **trace, error="IF PDF未取得可用原生文本，图像/OCR/空白页状态须回查覆盖记录")
             return _empty
         if_data = _parse_if_text_to_structured(text)
         pk = "; ".join(f"{key}: {value}" for key, value in if_data.get("pk_parameters", {}).items()
@@ -758,9 +825,7 @@ async def _fetch_and_parse_if_pdf(
                 "if_text": text, "text_acquisition_scope": "downloaded_if_extracted_text",
                 "pdf_download_status": "acquired",
                 "pdf_parse_status": "partial" if parsed.get("partial") or parsed.get("errors") else "parsed",
-                "pdf_process_isolation": parsed.get("process_isolation", {}),
-                "pdf_parse_metadata": parsed.get("metadata", {}), "pdf_parse_errors": parsed.get("errors", []),
-                "if_pdf_tables": parsed.get("tables", []),
+                **trace,
                 "professional_review_state": "pending", "error": None}
     except PDFWorkerError as exc:
         _empty.update(pdf_path=dl["path"], pdf_url=target_url, pdf_download_status="acquired",

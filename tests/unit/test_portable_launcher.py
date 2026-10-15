@@ -108,23 +108,65 @@ def test_invalid_or_unapproved_settings_refused_without_values(package, changes)
 
 
 async def invoke(application, *, path="/api/test", method="GET", headers=None,
-                 client="127.0.0.1", body=b""):
+                 client="127.0.0.1", body=b"", disconnect_after_request=False):
     events = []
     delivered = False
+    response_complete = asyncio.Event()
     async def receive():
         nonlocal delivered
         if delivered:
+            # A consumed request body is not a disconnected client. In
+            # particular FileResponse may listen here while sending the file.
+            if not disconnect_after_request:
+                await response_complete.wait()
             return {"type": "http.disconnect"}
         delivered = True
         return {"type": "http.request", "body": body, "more_body": False}
     async def send(event):
         events.append(event)
+        if event["type"] == "http.response.body" and not event.get("more_body", False):
+            response_complete.set()
     scope = {"type": "http", "method": method, "path": path, "client": (client, 12345),
              "http_version": "1.1", "scheme": "http", "query_string": b"", "root_path": "",
              "server": ("127.0.0.1", 54321), "asgi": {"version": "3.0"},
              "headers": headers if headers is not None else [(b"host", b"127.0.0.1:54321")]}
     await application(scope, receive, send)
     return events[0]["status"], b"".join(e.get("body", b"") for e in events)
+
+
+def test_request_end_keeps_response_transport_open_until_final_body():
+    async def stream(scope, receive, send):
+        assert "http.response.pathsend" not in scope.get("extensions", {})
+        assert await receive() == {"type": "http.request", "body": b"request", "more_body": False}
+        listening = asyncio.Event()
+        async def watch_disconnect():
+            listening.set()
+            return await receive()
+        listener = asyncio.create_task(watch_disconnect())
+        await listening.wait()
+        try:
+            # The listener has entered receive, but must not cancel a response
+            # merely because the request had no more body to upload.
+            assert not listener.done()
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"first-", "more_body": True})
+            assert not listener.done()
+            await send({"type": "http.response.body", "body": b"last", "more_body": False})
+            assert await listener == {"type": "http.disconnect"}
+        finally:
+            if not listener.done():
+                listener.cancel()
+                await asyncio.gather(listener, return_exceptions=True)
+    assert asyncio.run(invoke(stream, body=b"request")) == (200, b"first-last")
+
+
+def test_explicit_client_disconnect_can_cancel_response_before_body():
+    async def cancelled_stream(scope, receive, send):
+        assert (await receive())["type"] == "http.request"
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        assert await receive() == {"type": "http.disconnect"}
+        # An actual disconnected client need not receive a final response body.
+    assert asyncio.run(invoke(cancelled_stream, disconnect_after_request=True)) == (200, b"")
 
 
 @pytest.fixture
@@ -209,9 +251,11 @@ def test_static_mount_moves_behind_existing_api_without_core_edit(tmp_path, monk
     assert wrapper.app.routes[0] is original
     assert isinstance(wrapper.app.routes[-1], Mount)
     status, raw = asyncio.run(invoke(wrapper, path="/"))
-    assert status == 200 and b"SYNTHETIC real static page" in raw
+    assert status == 200 and raw == (dist / "index.html").read_bytes()
     status, raw = asyncio.run(invoke(wrapper, path="/api/test"))
     assert status == 200 and json.loads(raw) == {"existing": True}
+    status, raw = asyncio.run(invoke(wrapper, path="/missing-static-file.js"))
+    assert status == 404 and raw == b"Not Found"
 
 
 def test_landing_api_alone_cannot_claim_usable_release_without_frontend(tmp_path):

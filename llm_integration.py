@@ -8,6 +8,7 @@ import asyncio
 import config
 from logging_config import get_logger
 from prompts import load_prompt, load_prompt_template
+from pdf_report_policy import assess_pdf_report_policy, render_pdf_restricted_report
 
 logger = get_logger(__name__)
 
@@ -224,11 +225,14 @@ async def generate_report(drug_name: str, raw_data: dict, parsed_data: dict, is_
                                          reviewed_evidence_dossier=reviewed_evidence_dossier)
     raw_data = _with_reference_preflight(drug_name, raw_data)
     attach_application_reference_library(bridge, raw_data["reference_library"])
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
     raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data,
-        allow_llm=allow_llm and bridge["report"] is None)
+        allow_llm=allow_llm and bridge["report"] is None and not pdf_policy["restricted"])
     if bridge["report"] is not None:
         return bridge["markdown"] + _evidence_appendix(raw_data, audit)
-    if allow_llm:
+    if pdf_policy["restricted"]:
+        report = render_pdf_restricted_report(drug_name, pdf_policy)
+    elif allow_llm:
         report = await _generate_report_core(drug_name, raw_zh, parsed_zh, is_combination)
     else:
         builder = _build_combination_template_report if is_combination else _build_template_report
@@ -249,11 +253,14 @@ async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict
                                          reviewed_evidence_dossier=reviewed_evidence_dossier)
     raw_data = _with_reference_preflight(drug_name, raw_data)
     attach_application_reference_library(bridge, raw_data["reference_library"])
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
     raw_zh, parsed_zh, audit = await _prepare_chinese_evidence(raw_data, parsed_data,
-        allow_llm=allow_llm and bridge["report"] is None)
+        allow_llm=allow_llm and bridge["report"] is None and not pdf_policy["restricted"])
     if bridge["report"] is not None:
         result = {"template_report": bridge["markdown"], "llm_report": None,
                   "llm_status": "controlled_evidence", "llm_error": None, "is_combination": is_combination}
+    elif pdf_policy["restricted"]:
+        result = _pdf_restricted_dual_result(drug_name, pdf_policy, is_combination)
     elif allow_llm:
         result = await _generate_dual_report_core(drug_name, raw_zh, parsed_zh, is_combination)
     else:
@@ -269,6 +276,8 @@ async def generate_dual_report(drug_name: str, raw_data: dict, parsed_data: dict
     result["reference_library"] = raw_data["reference_library"]
     result["report_bridge"] = bridge["status"]
     result["controlled_evidence_bridge"] = bridge
+    result["pdf_report_policy"] = {**pdf_policy, "enforced": bridge["report"] is None,
+                                   "applies_to": "ordinary_report_generation"}
     if bridge["report"] is None:
         # This is a review starting point for the actual payload, never a
         # reviewed dossier or an automatically supported medical statement.
@@ -346,7 +355,7 @@ def _llm_cache_key(drug_name: str, raw_data: dict, parsed_data: dict = None, is_
     source_hash = hashlib.sha256(json.dumps({
         "raw": raw_data, "parsed": parsed_data, "combination": is_combination,
         "provider": LLM_PROVIDER, "model": _configured_model(),
-        "prompt_version": "zh-evidence-v1",
+        "prompt_version": "zh-evidence-pdf-gate-v2",
         "prompts": [load_prompt_template("be_report", "prompt_template"),
                     load_prompt_template("combination_drug", "prompt_template")],
     }, sort_keys=True, default=str).encode()).hexdigest()
@@ -597,22 +606,28 @@ class LLMReportGenerator:
             }
 
         detected_type = source_type or self._detect_source_type(sources_dir)
-
-        prompt = self._build_prompt(source_data, detected_type)
-
-        try:
-            report_content = await self._call_llm(prompt)
-        except Exception as e:
-            logger.error(
-                "[LLMReportGenerator] LLM调用失败",
-                extra={"error": str(e), "source_type": detected_type},
-                exc_info=True
-            )
-            report_content = self._generate_fallback_report(
-                source_data, detected_type, str(e)
-            )
+        pdf_policy = assess_pdf_report_policy(source_data)
+        if pdf_policy["restricted"]:
+            report_content = render_pdf_restricted_report(sources_dir.name, pdf_policy)
+        else:
+            prompt = self._build_prompt(source_data, detected_type)
+            try:
+                report_content = await self._call_llm(prompt)
+            except Exception as e:
+                logger.error(
+                    "[LLMReportGenerator] LLM调用失败",
+                    extra={"error": str(e), "source_type": detected_type},
+                    exc_info=True
+                )
+                report_content = self._generate_fallback_report(
+                    source_data, detected_type, str(e)
+                )
 
         quality_check = self._validate_report_quality(report_content)
+        if pdf_policy["restricted"]:
+            quality_check.update(completeness_score=0.0, has_required_sections=False,
+                                 grade="受限候选清单；未进行临床报告质量评分",
+                                 content_review_status="pending")
 
         final_output_path = output_path or self._resolve_default_output_path(
             sources_dir, detected_type
@@ -630,6 +645,8 @@ class LLMReportGenerator:
             "total_data_size_bytes": source_data["total_size"],
             "detected_source_type": detected_type,
             "quality_check": quality_check,
+            "pdf_report_policy": pdf_policy,
+            "report_mode": pdf_policy["mode"],
             "audit_log": list(self._audit_log)
         }
 
@@ -1186,6 +1203,21 @@ def _add_fallback_notice(report: str, reason: str) -> str:
     return report + fallback_notice
 
 
+def _pdf_restricted_dual_result(drug_name, policy, is_combination=False):
+    return {"template_report": render_pdf_restricted_report(drug_name, policy),
+            "llm_report": None, "llm_status": "pdf_restricted",
+            "llm_error": policy["reason"], "is_combination": is_combination,
+            "report_mode": policy["mode"], "pdf_report_policy": policy}
+
+
+def _pdf_restricted_phase_result(drug_name, policy, phase):
+    return {"phase": phase, "report_content": render_pdf_restricted_report(drug_name, policy),
+            "quality_score": 0.0, "quality_score_kind": "not_assessed_pdf_restricted",
+            "llm_status": "pdf_restricted", "report_mode": policy["mode"],
+            "pdf_report_policy": policy, "generated_at": datetime.now().isoformat(),
+            **({"adjustments": [], "phase1_score": 0.0, "improvement": 0.0} if phase == 2 else {})}
+
+
 async def _generate_report_core(drug_name: str, raw_data: dict, parsed_data: dict, is_combination: bool = False) -> str:
     """
     整合所有数据，调用LLM生成专业报告
@@ -1202,6 +1234,9 @@ async def _generate_report_core(drug_name: str, raw_data: dict, parsed_data: dic
     Returns:
         Markdown 格式的报告内容
     """
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return render_pdf_restricted_report(drug_name, pdf_policy)
     if not is_combination:
         try:
             from inn_rules import split_combination_drug
@@ -1321,6 +1356,9 @@ async def _generate_dual_report_core(drug_name: str, raw_data: dict, parsed_data
             "is_combination": bool,
         }
     """
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return _pdf_restricted_dual_result(drug_name, pdf_policy, is_combination)
     if not is_combination:
         try:
             from inn_rules import split_combination_drug
@@ -1891,6 +1929,9 @@ def _build_template_report(drug_name, raw_data, parsed_data):
       - 添加PDF下载状态标注
     """
     from report_structure import generate_pk_table_template
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return render_pdf_restricted_report(drug_name, pdf_policy)
     
     _raw_fda = _get_source_data(raw_data, "fda_drugs") if isinstance(raw_data, dict) else {}
     _par_fda = parsed_data.get("fda_label", {})
@@ -2204,6 +2245,9 @@ def _build_ema_single_source_report(drug_name: str, ema_raw: dict) -> str:
       4. PK参数对比表
       5. 数据来源与置信度
     """
+    pdf_policy = assess_pdf_report_policy(ema_raw)
+    if pdf_policy["restricted"]:
+        return render_pdf_restricted_report(drug_name, pdf_policy)
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     
     status = _retrieval_state(ema_raw)
@@ -2736,6 +2780,9 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
       - 缓释/控释特性突出说明
       - 第6章数据来源与可信度评估
     """
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return render_pdf_restricted_report(drug_name, pdf_policy)
     from datetime import datetime
     from report_structure import generate_pk_table_template
     
@@ -3013,6 +3060,33 @@ def _build_combination_template_report(drug_name: str, raw_data: dict, parsed_da
 # 两阶段报告生成（Task 3.4）
 # ════════════════════════════════════════════════════════════
 
+async def _call_llm(prompt):
+    """Two-phase legacy entry: reuse the configured provider, never enable it."""
+    if not config.ENABLE_LLM:
+        raise ValueError("LLM 已禁用（ENABLE_LLM=False）")
+    if not _provider_has_key():
+        raise ValueError("未配置当前LLM服务的API Key")
+    if LLM_PROVIDER == "anthropic":
+        result = await _call_claude(prompt)
+    elif LLM_PROVIDER == "minimax":
+        result = await _call_minimax(prompt)
+    elif LLM_PROVIDER in ("openai", "deepseek", "siliconflow"):
+        result = await _call_openai_compatible(prompt)
+    else:
+        raise ValueError(f"不支持的LLM Provider: {LLM_PROVIDER}")
+    if not isinstance(result, str) or not result.strip():
+        raise ValueError("模型返回空报告")
+    return result
+
+
+def _two_phase_fallback(drug_name, raw_data, parsed_data, phase, status, reason):
+    report = _add_fallback_notice(_build_template_report(drug_name, raw_data, parsed_data), reason)
+    return {"phase": phase, "report_content": report, "quality_score": 0.0,
+            "quality_score_kind": "not_assessed_model_unavailable", "llm_status": status,
+            "llm_error": reason, "generated_at": datetime.now().isoformat(),
+            **({"phase1_score": 0.0, "improvement": 0.0, "adjustments": []} if phase == 2 else {})}
+
+
 async def generate_two_phase_report(
     drug_name: str,
     raw_data: dict,
@@ -3073,6 +3147,14 @@ async def _generate_phase1_report(
     """
     from datetime import datetime
 
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return _pdf_restricted_phase_result(drug_name, pdf_policy, 1)
+    if not config.ENABLE_LLM:
+        return _two_phase_fallback(drug_name, raw_data, parsed_data, 1, "disabled", "LLM 已禁用（ENABLE_LLM=False）")
+    if not _provider_has_key():
+        return _two_phase_fallback(drug_name, raw_data, parsed_data, 1, "no_api_key", "未配置当前LLM服务的API Key")
+
     source_analyses = []
     sources_order = [
         ('FDA(openFDA)', '🇺🇸 FDA (openFDA)'),
@@ -3114,13 +3196,20 @@ async def _generate_phase1_report(
         source_analyses_text=''.join(source_analyses),
     )
 
-    report_content = await _call_llm(phase1_prompt)
+    try:
+        report_content = await _call_llm(phase1_prompt)
+    except Exception as error:
+        logger.warning("两阶段报告第一阶段调用失败，保留模板候选", extra={"error_type": type(error).__name__})
+        return _two_phase_fallback(drug_name, raw_data, parsed_data, 1, "failed", "两阶段模型调用失败：" + type(error).__name__)
     quality_score = _check_report_quality(report_content)
 
     return {
         'phase': 1,
         'report_content': report_content,
         'quality_score': quality_score,
+        'quality_score_kind': 'mechanical_structure_only',
+        'llm_status': 'success',
+        'llm_error': None,
         'generated_at': datetime.now().isoformat(),
         'source_count': len([s for s in sources_order if raw_data.get(s[0])]),
     }
@@ -3144,7 +3233,14 @@ async def _generate_phase2_report(
     """
     from datetime import datetime
 
+    pdf_policy = assess_pdf_report_policy(raw_data, parsed_data)
+    if pdf_policy["restricted"]:
+        return _pdf_restricted_phase_result(drug_name, pdf_policy, 2)
+
     phase1_result = await _generate_phase1_report(drug_name, raw_data, parsed_data)
+    if phase1_result.get("llm_status") != "success":
+        return {**phase1_result, "phase": 2, "phase1_score": phase1_result.get("quality_score", 0),
+                "improvement": 0.0, "adjustments": []}
     phase1_report = phase1_result['report_content']
 
     phase2_prompt = load_prompt_template("two_phase", "phase2_prompt_template").format(
@@ -3152,13 +3248,22 @@ async def _generate_phase2_report(
         raw_data_json=json.dumps(raw_data, ensure_ascii=False, indent=2)[:30000],
     )
 
-    final_report = await _call_llm(phase2_prompt)
+    try:
+        final_report = await _call_llm(phase2_prompt)
+    except Exception as error:
+        logger.warning("两阶段报告第二阶段调用失败，保留模板候选", extra={"error_type": type(error).__name__})
+        result = _two_phase_fallback(drug_name, raw_data, parsed_data, 2, "failed", "两阶段模型调用失败：" + type(error).__name__)
+        result["phase1_score"] = phase1_result.get("quality_score", 0)
+        return result
     final_quality_score = _check_report_quality(final_report)
 
     return {
         'phase': 2,
         'report_content': final_report,
         'quality_score': final_quality_score,
+        'quality_score_kind': 'mechanical_structure_only',
+        'llm_status': 'success',
+        'llm_error': None,
         'phase1_score': phase1_result.get('quality_score', 0),
         'improvement': final_quality_score - phase1_result.get('quality_score', 0),
         'generated_at': datetime.now().isoformat(),

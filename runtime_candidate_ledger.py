@@ -280,7 +280,8 @@ def runtime_candidate_members(drug_name: str, raw_data: dict, parsed_data: dict,
         for name, body in source_documents.items():
             _require(isinstance(name, str) and isinstance(body, bytes) and bool(body), "invalid source member")
             _require(name == "runtime_source_documents.json" or
-                     (name.startswith("source_documents/") and name.endswith(".pdf")
+                     (((name.startswith("source_documents/") and name.endswith(".pdf")) or
+                       (name.startswith("source_extractions/") and name.endswith(".json") and name.count("/") == 1))
                       and ".." not in name and "\\" not in name and ":" not in name), "unsafe source member")
             _require(name not in members, "source member collides with report/audit")
             members[name] = body

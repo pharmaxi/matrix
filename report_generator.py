@@ -99,6 +99,12 @@ def _safe_drug_filename(drug_name: str) -> str:
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", drug_name).replace(" ", "_").strip(". ") or "drug"
 
 
+def _document_title(markdown_content: str, suffix: str = "") -> str:
+    if re.search(r"(?m)^# PDF资料原件与候选清单（受限模式）\s*$", markdown_content):
+        return "PDF资料原件与候选核对清单"
+    return "仿制药生物等效性情报报告" + suffix
+
+
 def save_report(
     drug_name: str,
     markdown_content: str,
@@ -129,7 +135,7 @@ def save_report(
 
     _set_document_styles(doc)
 
-    title = doc.add_heading("仿制药生物等效性情报报告", level=0)
+    title = doc.add_heading(_document_title(markdown_content), level=0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     subtitle = doc.add_paragraph()
@@ -209,7 +215,8 @@ def save_report(
         row[3].text = fetch_time
         row[4].text = note
 
-    _add_raw_data_appendix(doc, raw_data, parsed_data)
+    _add_raw_data_appendix(doc, raw_data, parsed_data,
+                           new_page=_document_title(markdown_content) != "PDF资料原件与候选核对清单")
 
     try:
         _finish_document(doc)
@@ -285,7 +292,7 @@ def save_dual_report(
         doc = Document()
         _set_document_styles(doc)
 
-        title = doc.add_heading(f"仿制药生物等效性情报报告{title_suffix}", level=0)
+        title = doc.add_heading(_document_title(md_content, title_suffix), level=0)
         title.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
         subtitle = doc.add_paragraph()
@@ -337,7 +344,8 @@ def save_dual_report(
             row[3].text = _source_fetch_time(data)
             row[4].text = note
 
-        _add_raw_data_appendix(doc, raw_data, parsed_data)
+        _add_raw_data_appendix(doc, raw_data, parsed_data,
+                               new_page=_document_title(md_content) != "PDF资料原件与候选核对清单")
 
         try:
             _finish_document(doc)
@@ -963,15 +971,27 @@ def _add_bold_paragraph(doc: Document, text: str):
     _inline(doc.add_paragraph(), text)
 
 
-def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict):
+def _add_raw_data_appendix(doc: Document, raw_data: dict, parsed_data: dict, *, new_page: bool = True):
     if not raw_data:
         return
     heading = doc.add_heading("附录：原始数据结构化摘要", level=1)
-    heading.paragraph_format.page_break_before = True
+    heading.paragraph_format.page_break_before = new_page
     doc.add_paragraph(
         "以下为本次查询各数据源返回的原始数据结构化摘要。"
         "详细原始内容请查阅同次下载包的原始资料、原件清单与完整审计；以实际清单为准。"
     )
+    if not new_page:
+        # An extraction-restricted inventory must not reintroduce unreviewed
+        # PK/medical fields through a generic raw-data preview appendix.
+        doc.add_paragraph(
+            "受限清单只列来源及定位，不在此重复展开未经专业核对的临床参数、正文或技术副本。"
+            "完整收到的原文字段见 raw_data.json；完整逐页、原表及提取尝试见 "
+            "source_extractions/，并以 runtime_source_documents.json 的捕获记录和文件哈希核对。"
+            "旧入口缺少相应附件时仍为待补，不据路径或技术状态认定已审阅。"
+        )
+        for source_name, data in raw_data.items():
+            doc.add_paragraph(f"{source_name}：{_source_state(data)}；字段定位 raw_data.json → {source_name}。")
+        return
     for source_name, data in raw_data.items():
         if isinstance(data, dict) and data.get("status"):
             doc.add_heading(f"【{source_name}】{data.get('drug_name', '')}", level=2)
