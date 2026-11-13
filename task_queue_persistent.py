@@ -169,6 +169,7 @@ class PersistentTaskQueue:
                     data = excluded.data,
                     updated_at = excluded.updated_at,
                     status = excluded.status
+                WHERE tasks.status != 'CANCELLED' OR excluded.status = 'CANCELLED'
             """, (task_id, data_json, now, now, target_status))
 
             logger.info(f"[PTQ-setitem] ✅ SQL 执行成功: rowcount={cursor.rowcount}")
@@ -262,6 +263,8 @@ class PersistentTaskQueue:
             raise KeyError(f"Task '{task_id}' not found")
 
         existing = json.loads(row['data'])
+        if existing.get('status') == 'CANCELLED':
+            return
         logger.info(f"[PTQ-update] 📥 读取到现有数据: keys={list(existing.keys())}, current_status={existing.get('status')}")
 
         target_status = kwargs.get('status')
@@ -280,6 +283,8 @@ class PersistentTaskQueue:
             logger.info(f"[PTQ-update] ✅ __setitem__ 调用成功完成")
 
             verification = self.get(task_id)
+            if verification.get('status') == 'CANCELLED':
+                return
             logger.info(f"[PTQ-update] 🔍 写入验证: status={verification.get('status')}, has_result={'result' in verification}")
 
             if target_status is not None and verification.get('status') != target_status:
@@ -297,6 +302,17 @@ class PersistentTaskQueue:
             logger.error(f"[PTQ-update] ❌ __setitem__ 失败: {e}", exc_info=True)
             raise
     
+    def cancel(self, task_id: str) -> Dict[str, Any]:
+        """Atomically cancel an active task; terminal states are preserved."""
+        now = time.time()
+        self._conn.execute(
+            "UPDATE tasks SET status='CANCELLED', updated_at=?, "
+            "data=json_set(data, '$.status', 'CANCELLED', '$.message', '查询已取消', '$.updated_at', ?) "
+            "WHERE task_id=? AND status IN ('PENDING', 'RUNNING')",
+            (now, now, task_id),
+        )
+        return self[task_id]
+
     def cleanup_expired(self) -> int:
         """清理过期任务，返回清理数量"""
         cutoff = time.time() - self.ttl_seconds

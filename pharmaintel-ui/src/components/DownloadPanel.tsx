@@ -12,7 +12,7 @@ import {
   XCircle,
   Clock,
 } from "lucide-react";
-import { API_BASE } from "../lib/api";
+import { downloadReport } from "../lib/api";
 
 export interface DownloadPanelProps {
   taskId: string;
@@ -54,13 +54,13 @@ const DOWNLOAD_OPTIONS = [
     label: "Word 文档",
     format: ".docx",
     icon: FileDown,
-    description: "LLM 分析报告 Word 版本",
+    description: "标准结构化报告 Word 版本",
   },
   { id: "divider-1" as const, isDivider: true },
   {
     id: "standard" as DownloadType,
     label: "标准报告",
-    format: ".md/.txt",
+    format: ".md",
     icon: FileText,
     description: "自动生成的结构化报告",
   },
@@ -73,21 +73,6 @@ const DOWNLOAD_OPTIONS = [
     description: "新版任务一次下载报告、待审台账与翻译审计",
   },
 ];
-
-function getDownloadUrl(type: DownloadType, taskId: string): string {
-  switch (type) {
-    case "llm":
-      return `${API_BASE}/tasks/${taskId}/report/llm`;
-    case "docx":
-      return `${API_BASE}/tasks/${taskId}/download`;
-    case "standard":
-      return `${API_BASE}/tasks/${taskId}/report/standard`;
-    case "sources":
-      return `${API_BASE}/tasks/${taskId}/download/sources`;
-    default:
-      return "";
-  }
-}
 
 function getFilename(type: DownloadType, drugName: string): string {
   const safe = drugName.replace(/[^a-zA-Z0-9_\-\u4e00-\u9fff]/g, "_");
@@ -170,13 +155,8 @@ function DownloadButton({
     onDownloadStart?.(typeId);
 
     try {
-      const url = getDownloadUrl(typeId, taskId);
       const filename = getFilename(typeId, drugName);
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const blob = await response.blob();
+      const blob = await downloadReport(taskId, typeId);
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = downloadUrl;
@@ -197,7 +177,7 @@ function DownloadButton({
   const statusLabel: Record<DownloadStatus, string> = {
     idle: "下载",
     loading: "下载中...",
-    success: "已下载",
+    success: "已发起",
     error: "重试",
   };
 
@@ -334,7 +314,7 @@ export default function DownloadPanel({
       {isOpen && (
         <div
           className={cn(
-            "absolute right-0 top-full mt-2 w-72 z-[9999]",
+            "absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-2rem)] z-[9999]",
             "bg-card border border-border rounded-lg shadow-lg overflow-hidden",
             "animate-fadeIn origin-top-right"
           )}
@@ -377,19 +357,6 @@ export default function DownloadPanel({
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Clock className="w-3 h-3" />
               <span>资料包含完整返回字段；待审台账不代表原文件全文或专业批准</span>
-            </div>
-          </div>
-
-          <div className="px-3 py-2 bg-emerald-500/5 border-t border-border">
-            <div className="text-xs text-emerald-700 dark:text-emerald-400 space-y-1">
-              <div className="flex items-center gap-1.5 font-medium">
-                <span>📁</span>
-                <span>本地数据存储</span>
-              </div>
-              <div className="pl-4 space-y-0.5 text-muted-foreground">
-                <div className="font-mono text-[10px] break-all">sources/{drugName.replace(/[^a-zA-Z0-9_\-\u4e00-\u9fff]/g, "_")}/</div>
-                <div className="text-[10px]">数据已自动保存至本地 sources/ 目录</div>
-              </div>
             </div>
           </div>
         </div>

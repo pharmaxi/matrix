@@ -11,6 +11,7 @@ export default function StatusPage() {
       try {
         const data = await fetchRecentTasks(20);
         setTasks(data);
+        setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : "加载失败");
       } finally {
@@ -23,8 +24,10 @@ export default function StatusPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
+  const formatDate = (dateStr: string | number) => {
+    if (!dateStr) return "—";
+    const date = new Date(typeof dateStr === "number" ? dateStr * 1000 : dateStr);
+    if (Number.isNaN(date.getTime())) return "—";
     return date.toLocaleString("zh-CN", {
       month: "2-digit",
       day: "2-digit",
@@ -38,6 +41,7 @@ export default function StatusPage() {
     RUNNING: { label: "运行中", className: "badge badge-info" },
     DONE: { label: "已完成", className: "badge badge-success" },
     ERROR: { label: "失败", className: "badge badge-danger" },
+    CANCELLED: { label: "已取消", className: "badge badge-default" },
   };
 
   return (

@@ -26,7 +26,7 @@ describe('query request condition preservation', () => {
   beforeEach(() => {
     vi.stubEnv('VITE_API_URL', '')
     vi.resetModules()
-    fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({ task_id: 'synthetic-task' }) })
+    fetchMock.mockReset().mockImplementation(async (url) => ({ ok: true, json: async () => url === '/api/csrf-token' ? { csrf_token: 'synthetic-token' } : { task_id: 'synthetic-task' } }))
     vi.stubGlobal('fetch', fetchMock)
   })
   afterEach(() => {
@@ -41,7 +41,7 @@ describe('query request condition preservation', () => {
   ])('retains original dosage and strength strings in the POST body: %s', async (conditions) => {
     const { submitQuery } = await import('./api')
     await submitQuery('Metformin', ['fda'], '二甲双胍', conditions)
-    const [url, options] = fetchMock.mock.calls[0]
+    const [url, options] = fetchMock.mock.calls[1]
     expect(url).toBe('/query')
     expect(JSON.parse(options.body)).toEqual({ drug_name: 'Metformin', drug_name_cn: '二甲双胍', sources: {}, selected_datasources: ['fda'], ...conditions })
     expect(options.method).toBe('POST')
@@ -50,7 +50,7 @@ describe('query request condition preservation', () => {
   it('retains the legacy call signature and leaves unspecified conditions absent', async () => {
     const { submitQuery } = await import('./api')
     await submitQuery('Metformin', ['fda'], '二甲双胍')
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    const body = JSON.parse(fetchMock.mock.calls[1][1].body)
     expect(body).not.toHaveProperty('dosage_form')
     expect(body).not.toHaveProperty('specification')
     expect(body.selected_datasources).toEqual(['fda'])

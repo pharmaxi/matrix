@@ -63,8 +63,8 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
       setDropdownPosition({
-        top: rect.bottom + window.scrollY + 4,
-        left: rect.left + window.scrollX,
+        top: rect.bottom + 4,
+        left: rect.left,
         width: rect.width
       });
     }
@@ -168,6 +168,9 @@ const DrugInputWithSuggestions: React.FC<DrugInputWithSuggestionsProps> = ({
       return;
     }
     if (e.key === 'Escape') {
+      if (showSuggestions && suggestions.length > 0) {
+        e.preventDefault();
+      }
       handleCloseSuggestions();
       return;
     }

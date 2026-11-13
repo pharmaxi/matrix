@@ -95,12 +95,11 @@ async def requests():
 
         response = await client.post('/query', json={'drug_name': 'MiXeD Unknown', 'selected_datasources': ['not-a-source']},
                                      headers=await csrf(client))
-        assert response.status_code == 200
-        invalid_selection = len(submissions) - 1
-        assert submissions[invalid_selection][0][3] == ['not-a-source']
-        return invalid_selection
+        assert response.status_code == 400
+        negative_cases.append({'endpoint': '/query', 'status': response.status_code})
+        assert len(submissions) == before, 'Unknown datasource must be rejected before worker dispatch'
 
-invalid_selection = asyncio.run(requests())
+asyncio.run(requests())
 
 # No worker was executed by either HTTP handler. For the end-to-end dispatch
 # contract, explicitly replay only captured /query tasks through actual code.
@@ -124,7 +123,8 @@ reference_library.preflight = lambda drug, form='', strength='': {
 server.generate_dual_report = AsyncMock(return_value={
     'template_report': '# Synthetic offline export fixture', 'llm_report': None,
     'llm_status': 'disabled', 'translation_audit': {'status': 'not_performed'}})
-fake_docx = Path('offline-test-export.docx')
+fake_docx = config.OUTPUT_DIR / 'offline-test-export.docx'
+fake_docx.parent.mkdir(parents=True, exist_ok=True)
 fake_docx.write_bytes(b'not a real Office deliverable; unit test only')
 report_generator.save_dual_report = lambda *args, **kwargs: {'template_docx': fake_docx, 'llm_docx': None}
 
@@ -153,8 +153,8 @@ for capture in (row for row in captures if row['endpoint'] == '/query' and row['
 
 assert len(http_calls) == 1, 'The source cache can reuse canonical input while request context remains distinct'
 before = len(http_calls)
-args, kwargs = submissions[invalid_selection]
-invalid_result = args[0](*args[1:], **kwargs)
+server.tasks['direct-invalid'] = {'status': 'PENDING', 'drug_name': 'MiXeD Unknown'}
+invalid_result = server.run_pipeline_sync('MiXeD Unknown', 'direct-invalid', ['not-a-source'], '', '片剂', '3 mg')
 assert invalid_result['status'] == 'ERROR' and 'not-a-source' in invalid_result['error_detail']
 assert len(http_calls) == before, 'Unknown source IDs cannot fall back to all adapters'
 print('ASGI_IDENTITY_RESULT=' + json.dumps({'scope': 'real isolated app, no worker/network/model/Office',
@@ -169,7 +169,7 @@ def actual_app_result(tmp_path_factory):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8").split("\0")
     relative_paths = {Path(name) for name in tracked if name and Path(name).suffix in {".py", ".json", ".yaml", ".yml"}
                       and not name.startswith(("tests/", "docs/", "tmp/", "cache/", "output/"))}
-    relative_paths.update({Path("drug_identity.py"), Path("reviewed_evidence_compiler.py")})
+    relative_paths.update({Path("drug_identity.py"), Path("reviewed_evidence_compiler.py"), Path("task_lifecycle.py")})
     for relative in relative_paths:
         source = ROOT / relative
         if source.is_file():
@@ -206,5 +206,5 @@ def test_actual_http_to_pipeline_to_adapter_preserves_routing_and_native_trace(a
 
 
 def test_actual_invalid_request_csrf_and_source_selection_stay_enforced(actual_app_result):
-    assert [row["status"] for row in actual_app_result["negative_cases"]] == [400, 422, 400, 403, 403]
+    assert [row["status"] for row in actual_app_result["negative_cases"]] == [400, 422, 400, 403, 403, 400]
     assert actual_app_result["invalid_selection_status"] == "ERROR"

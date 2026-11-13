@@ -51,10 +51,10 @@ export class DrugSearchService {
       if (controller.signal.aborted) return [];
 
       return (data.results || []).map((item: any, index: number) => ({
-        id: item.id || `api_${item.nameEn || item.nameZh || item.inn || query}_${index}`,
-        nameZh: item.nameZh || '',
-        nameEn: item.nameEn || '',
-        inn: item.inn || item.nameEn,
+        id: item.id || `api_${item.nameEn || item.name_en || item.nameZh || item.name_zh || item.inn || query}_${index}`,
+        nameZh: item.nameZh || item.name_zh || '',
+        nameEn: item.nameEn || item.name_en || item.inn || '',
+        inn: item.inn || item.nameEn || item.name_en,
         category: item.category || '',
         therapeuticClass: item.therapeuticClass || '',
         aliasesZh: item.aliasesZh || [],

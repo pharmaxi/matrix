@@ -8,6 +8,27 @@
 // Empty defaults to the same origin through Vite/Nginx in every build mode.
 export const API_BASE = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
+export async function readApiJson<T>(response: Response): Promise<T> {
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = body?.detail;
+    const message = typeof detail === "string" ? detail : detail?.message || body?.message || body?.error;
+    throw new Error(message || `请求失败: ${response.status}`);
+  }
+  if (body === null) throw new Error("服务返回了无效的 JSON 响应");
+  return body as T;
+}
+
+export type ReportDownloadType = "docx" | "standard" | "llm" | "sources";
+async function csrfHeaders(): Promise<Record<string, string>> {
+  const token = await readApiJson<{ csrf_token: string }>(await fetch(`${API_BASE}/api/csrf-token`));
+  return { "Content-Type": "application/json", "X-CSRF-Token": token.csrf_token };
+}
+export function getReportDownloadUrl(taskId: string, type: ReportDownloadType = "docx"): string {
+  const paths = { docx: "report", standard: "report/standard", llm: "report/llm", sources: "download/sources" };
+  return `${API_BASE}/tasks/${encodeURIComponent(taskId)}/${paths[type]}`;
+}
+
 /** 数据源状态类型 */
 export type DataSourceStatusType = "pending" | "running" | "success" | "partial" | "error" | "not_found";
 
@@ -133,6 +154,9 @@ export interface QueryResult {
   datasource_count?: number;
   /** 总耗时（秒） */
   total_time?: number;
+  quality_report?: { overall_score?: number; skipped?: boolean; error?: string };
+  query_context?: QueryConditions;
+  report_bridge?: { state?: string; message?: string; medical_approval?: boolean };
 }
 
 export interface Source {
@@ -196,29 +220,36 @@ export async function submitQuery(drugName: string, selectedDatasources?: string
   if (drugNameCn) {
     body.drug_name_cn = drugNameCn;
   }
-  if (selectedDatasources && selectedDatasources.length > 0) {
+  if (selectedDatasources) {
     body.selected_datasources = selectedDatasources;
   }
   if (conditions?.dosage_form !== undefined) body.dosage_form = conditions.dosage_form;
   if (conditions?.specification !== undefined) body.specification = conditions.specification;
   const res = await fetch(`${API_BASE}/query`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await csrfHeaders(),
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`提交失败: ${res.status}`);
-  return res.json();
+  return readApiJson(res);
 }
 
-export async function pollTask(taskId: string): Promise<TaskStatus> {
-  const res = await fetch(`${API_BASE}/tasks/${taskId}`);
-  if (!res.ok) throw new Error(`查询失败: ${res.status}`);
-  return res.json();
+export async function pollTask(taskId: string, signal?: AbortSignal): Promise<TaskStatus> {
+  const res = await fetch(`${API_BASE}/tasks/${encodeURIComponent(taskId)}`, { signal });
+  return readApiJson(res);
 }
 
-export async function downloadReport(taskId: string): Promise<Blob> {
-  const res = await fetch(`${API_BASE}/tasks/${taskId}/report`);
-  if (!res.ok) throw new Error(`下载失败: ${res.status}`);
+export async function cancelTask(taskId: string): Promise<{ task_id: string; status: TaskStatus["status"] }> {
+  return readApiJson(await fetch(`${API_BASE}/tasks/${encodeURIComponent(taskId)}/cancel`, { method: "POST", headers: await csrfHeaders() }));
+}
+
+export async function downloadReport(taskId: string, type: ReportDownloadType = "docx"): Promise<Blob> {
+  return downloadFile(getReportDownloadUrl(taskId, type));
+}
+
+export async function downloadFile(url: string): Promise<Blob> {
+  const res = await fetch(url);
+  if (!res.ok) await readApiJson(res);
+  if (res.headers.get("content-type")?.includes("text/html")) throw new Error("下载接口返回了页面，请检查服务连接");
   return res.blob();
 }
 
@@ -312,8 +343,8 @@ export interface TaskInfo {
   task_id: string;
   drug_name: string;
   status: string;
-  created_at: string;
-  updated_at: string;
+  created_at: string | number;
+  updated_at: string | number;
 }
 
 export async function fetchRecentTasks(limit: number = 20): Promise<TaskInfo[]> {
@@ -323,39 +354,43 @@ export async function fetchRecentTasks(limit: number = 20): Promise<TaskInfo[]> 
 }
 
 export interface GenerateReportRequest {
-  task_id: string;
-  format?: "word" | "pdf" | "markdown";
-  include_sources?: boolean;
-  include_charts?: boolean;
+  drug_name: string;
+  format?: "docx" | "pdf" | "markdown" | "zip";
+  include_mapping_report?: boolean;
+  include_llm_report?: boolean;
+  evidence_bundle?: Record<string, unknown>;
+  reviewed_evidence_dossier?: Record<string, unknown>;
+  evidence_translation_review?: Record<string, unknown>;
+  raw_data?: Record<string, unknown>;
+  parsed_data?: Record<string, unknown>;
 }
 
 export interface GenerateReportResponse {
-  report_id: string;
-  status: "completed" | "error";
-  format?: string;
-  download_url?: string;
-  file_path?: string;
-  error?: string;
+  task_id: string;
+  status: string;
+  created_at: string;
+  estimated_time_seconds: number;
 }
 
 export interface ReportStatusResponse {
-  report_id: string;
-  status: string;
+  task_id: string;
+  status: "pending" | "processing" | "completed" | "failed";
+  progress: number;
   message: string;
+  download_url?: string;
+  evidence_download_url?: string;
+  report_bridge?: Record<string, unknown>;
+  error?: string;
 }
 
 export async function generateReport(req: GenerateReportRequest): Promise<GenerateReportResponse> {
-  const res = await fetch(`${API_BASE}/api/reports/generate`, {
+  return readApiJson(await fetch(`${API_BASE}/api/reports/generate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await csrfHeaders(),
     body: JSON.stringify(req),
-  });
-  if (!res.ok) throw new Error(`生成报告失败: ${res.status}`);
-  return res.json();
+  }));
 }
 
-export async function pollReportStatus(reportId: string): Promise<ReportStatusResponse> {
-  const res = await fetch(`${API_BASE}/api/reports/${reportId}`);
-  if (!res.ok) throw new Error(`查询报告状态失败: ${res.status}`);
-  return res.json();
+export async function pollReportStatus(taskId: string): Promise<ReportStatusResponse> {
+  return readApiJson(await fetch(`${API_BASE}/api/reports/status/${encodeURIComponent(taskId)}`));
 }

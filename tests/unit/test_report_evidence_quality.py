@@ -50,12 +50,18 @@ def test_all_explicit_success_still_preserves_review_boundary():
 
 def test_ema_partial_coverage_is_visible_in_regulatory_table():
     raw = {"ema": {"status": "success", "coverage": {"truncated": True},
-                   "products": [{"title": "Synthetic", "pdf_parsed": True}]}}
+                   "products": [{"title": "Synthetic", "pdf_parsed": False}]}}
     report = llm._build_template_report("SYNTHETIC", raw, {})
     assert "部分获取（产品/分页覆盖未完成）" in report
     assert "| EMA | partial |" in report
     coverage = llm._search_coverage_markdown(raw)
     assert "| ema | 部分获取 |" in coverage
+    restricted = llm._build_template_report(
+        "SYNTHETIC",
+        {"ema": {"status": "success", "coverage": {"truncated": True}, "products": [{"title": "Synthetic", "pdf_parsed": True}]}},
+        {},
+    )
+    assert "PDF资料原件与候选清单（受限模式）" in restricted
 
 
 @pytest.mark.parametrize("drug", [
@@ -138,10 +144,11 @@ def test_ema_pdf_parsing_or_PK_extraction_cannot_approve_evidence(products):
     report = llm._build_ema_single_source_report("SYNTHETIC", {"status": "success", "products": products})
     assert "✅ 高" not in report
     assert "⚠️ 中" not in report
-    assert "待核对逐参数定位、研究条件与适用性" in report
     assert "所有PDF已成功解析，PK参数已提取" not in report
     if products:
-        assert "不证明全文完整或PK参数均已提取" in report
+        assert "PDF资料原件与候选清单（受限模式）" in report
+    else:
+        assert "待核对逐参数定位、研究条件与适用性" in report
 
 
 def test_prompt_does_not_force_source_type_grading_or_extended_release_PK_direction():

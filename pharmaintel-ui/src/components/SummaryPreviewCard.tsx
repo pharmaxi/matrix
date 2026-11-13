@@ -133,7 +133,7 @@ function DownloadButton({
     return (
       <button className="btn bg-success text-white hover:bg-success/90 border-0 gap-2">
         <CheckCircle2 className="w-4 h-4" />
-        下载完成
+        已发起下载
       </button>
     );
   }
