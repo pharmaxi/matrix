@@ -1,5 +1,9 @@
 # PharmaIntel - 仿制药情报平台
 
+> **PharmaIntel** is an open-source intelligence platform for generic-drug research. It connects 12 regulatory and literature sources (FDA, EMA, PMDA, NMPA, CDE, ICH, PubMed, DailyMed, among others) with a local clinical reference library (192 entries / 400 files with page-level source定位), and turns them into traceable, citation-backed Chinese research reports: drug identity and dosage-form resolution, PK parameter extraction, bioequivalence study-design support, and seven-dimension quality scoring. A React web UI, a FastAPI service, a CLI, and a portable Windows build are included.
+>
+> 本仓库是 PharmaIntel 的主仓库（开发代号 Matrix）。当前版本 v0.5.0，候选基线已于 2026-12-08 合并至 `main`。员工只读查阅入口见 [START_HERE.md](./START_HERE.md)；导入范围与已知限制见 [docs/IMPORT_STATUS.md](docs/IMPORT_STATUS.md)。
+
 > 2026-10-09 自由药名检索修复：有效的中文/英文原名可直接提交，下拉为可选建议；地区名称补检、普通PubMed基础式/九主题和每次实际失败均保留。见 [修复原因、真实观察与旧问题续核](docs/MATRIX_DRUG_SEARCH_AUDIT_20261009.md)。GitHub候选代码与2026.10.08便携发行文件分别管理。
 
 > Repository initialization snapshot. See [import status](docs/IMPORT_STATUS.md) for validation scope and known limitations.
