@@ -1,0 +1,134 @@
+groups:
+  - name: pharmaintel_alerts
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(pharmaintel_http_requests_total{status_code=~"5.."}[5m])) 
+          / sum(rate(pharmaintel_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      - alert: HighResponseTime
+        expr: |
+          histogram_quantile(0.95, sum(rate(pharmaintel_http_request_duration_seconds_bucket[5m])) by (le)) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time detected"
+          description: "P95 response time is {{ $value | humanizeDuration }} over the last 5 minutes"
+
+      - alert: ServiceDown
+        expr: up{job="pharmaintel-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PharmaIntel backend service is down"
+          description: "The backend service has been down for more than 1 minute"
+
+      - alert: HighActiveRequests
+        expr: sum(pharmaintel_active_requests) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High number of active requests"
+          description: "There are {{ $value }} active requests, which may indicate overload"
+
+      - alert: LowCacheHitRate
+        expr: |
+          sum(rate(pharmaintel_cache_requests_total{result="hit"}[5m])) 
+          / sum(rate(pharmaintel_cache_requests_total[5m])) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }}, consider reviewing cache configuration"
+
+      - alert: DataSourceQueryFailure
+        expr: |
+          sum(rate(pharmaintel_datasource_queries_total{status="error"}[5m])) 
+          / sum(rate(pharmaintel_datasource_queries_total[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High data source query failure rate"
+          description: "Data source query failure rate is {{ $value | humanizePercentage }}"
+
+      - alert: DataSourceSlowQuery
+        expr: |
+          histogram_quantile(0.95, sum(rate(pharmaintel_datasource_query_duration_seconds_bucket[5m])) by (le, source)) > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow data source query detected"
+          description: "Data source {{ $labels.source }} P95 query time is {{ $value | humanizeDuration }}"
+
+      - alert: LLMAPIFailure
+        expr: |
+          sum(rate(pharmaintel_llm_requests_total{status="error"}[5m])) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM API requests are failing"
+          description: "LLM API requests have been failing for the last 2 minutes"
+
+      - alert: LLMSlowResponse
+        expr: |
+          histogram_quantile(0.95, sum(rate(pharmaintel_llm_request_duration_seconds_bucket[5m])) by (le)) > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM API response is slow"
+          description: "LLM API P95 response time is {{ $value | humanizeDuration }}"
+
+      - alert: HighMemoryUsage
+        expr: |
+          (pharmaintel_cache_size_bytes / (256 * 1024 * 1024)) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High cache memory usage"
+          description: "Cache is using {{ $value | humanizePercentage }} of allocated memory"
+
+      - alert: TaskQueueBacklog
+        expr: sum(pharmaintel_tasks_active{status="running"}) > 20
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Task queue backlog detected"
+          description: "There are {{ $value }} tasks in the queue, processing may be delayed"
+
+  - name: redis_alerts
+    rules:
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Redis service is down"
+          description: "Redis has been down for more than 1 minute"
+
+  - name: nginx_alerts
+    rules:
+      - alert: NginxDown
+        expr: up{job="nginx"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nginx service is down"
+          description: "Nginx has been down for more than 1 minute"

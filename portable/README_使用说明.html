@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix Windows 本地版使用说明</title>
+<style>
+:root{color-scheme:light;--ink:#182638;--muted:#536474;--blue:#16588e;--line:#d8e2eb;--pale:#f2f7fb}
+*{box-sizing:border-box}body{margin:0;background:#edf3f8;color:var(--ink);font:16px/1.75 "Microsoft YaHei","Segoe UI",sans-serif}main{max-width:980px;margin:24px auto;padding:30px 36px;background:#fff;border:1px solid var(--line);border-radius:12px}h1{margin:0 0 8px;font-size:29px}h2{margin:30px 0 8px;font-size:21px;color:var(--blue)}h3{font-size:17px;margin-bottom:6px}p{margin:9px 0}a{color:#075ca8}code{font-family:Consolas,monospace;font-size:.92em;background:#f0f4f8;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}li{margin:6px 0}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);text-align:left;padding:10px 12px;vertical-align:top}th{background:var(--pale)}.note{border-left:4px solid #4386bc;background:var(--pale);padding:12px 16px;margin:18px 0}.tag{display:inline-block;padding:2px 10px;border:1px solid var(--line);border-radius:18px;background:var(--pale);font-size:14px}.muted{color:var(--muted)}nav{padding:12px 0;border-bottom:1px solid var(--line)}nav a{margin-right:16px;white-space:nowrap}footer{margin-top:32px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}@media(max-width:650px){main{margin:0;padding:22px 16px;border:0;border-radius:0}table{font-size:14px}th,td{padding:8px}}
+</style>
+</head>
+<body><main>
+<h1>Matrix Windows 本地版</h1>
+<p>解压后在自己的电脑运行；可将原始发布 ZIP 交给使用 Windows 10 / 11（64位 x64）的同事。本批内置 x64 运行时。</p>
+<p><span class="tag">个人工作目录独立</span> <span class="tag">默认不调用付费模型</span> <span class="tag">附公开合成示例</span></p>
+<nav><a href="#start">首次启动</a><a href="#example">公开示例</a><a href="#query">真实检索</a><a href="#model">配置模型</a><a href="#files">文件与转发</a><a href="#limits">能力范围</a><a href="#help">常见问题</a></nav>
+
+<section id="start"><h2>首次启动</h2>
+<ol>
+<li>将 ZIP <strong>全部解压</strong>到自己有写入权限的文件夹，例如文档目录中的 Matrix。不要在压缩包预览窗口内启动。</li>
+<li>双击 <code>自检Matrix.bat</code>，先检查程序、内置运行时与发布文件是否齐全。</li>
+<li>双击 <code>启动Matrix.bat</code>，在浏览器中打开显示的本地启动页。首次启动会在 <code>data/</code> 创建个人运行副本，耗时取决于电脑和磁盘。</li>
+<li>先运行下面的公开示例，确认报告和完整附件可以下载，再开始自己的真实任务。</li>
+<li>先等待查询和导出完成，再双击 <code>停止Matrix.bat</code>。它停止本目录的 Matrix HTTP 服务；正在执行的查询或模型请求不保证随即取消。只关闭浏览器标签页不会停止服务。</li>
+</ol>
+<p>已包含 Python 运行时、依赖及构建好的前端，无需另装 Python、Node.js 或 Docker，也不要求管理员权限。启动服务仅绑定本机回环地址；请保留启动器给出的地址，不修改为局域网共享监听。</p>
+<p>浏览器建议使用电脑现有的 Edge 或 Chrome。不要从其他目录复制零散程序文件覆盖此包；需要升级时另建目录解压新版。32位 Windows 或 ARM 设备不在本批 x64 兼容核验范围。</p>
+</section>
+
+<section id="example"><h2>先运行公开示例</h2>
+<p><code>portable/examples/SYNTHETIC_candidate_dossier.json</code> 是专门编写的虚构数据，有 1 个虚构来源、2 个完整双语选段和 2 条候选陈述。所有审阅均待完成，五地与 PubMed 均未检索。占位链接不可用于取证。</p>
+<ol>
+<li>在本地启动页的“公开合成示例”中点击<strong>生成公开合成报告</strong>。</li>
+<li>等待状态完成，点击<strong>下载本次合成示例报告与证据包</strong>，解压并检查 Word、原文／中译、条件和缺口附件。</li>
+<li>核对两个演示点：<code>10 mg</code> 未丢失单位；“未测定”与缺失结果没有变成正常、零值或肯定结论。</li>
+</ol>
+<div class="note">这是操作示例，不是药品或人体研究。它验证已有输入的机械整理和导出路径，不执行真实检索、不调用模型，也不构成人类专业审签。</div>
+</section>
+
+<section id="query"><h2>真实药名任务</h2>
+<p>从本地启动页进入原查询界面，输入药名并发起任务。在线监管网站和 PubMed 需要网络；不同来源会分别显示未检索、部分取得、获取失败等状态。</p>
+<p>任务完成后优先选择下载菜单中的<strong>完整数据包</strong>，保存同次报告、已传入原文／候选中译台账与翻译审计。接口返回成功只说明该请求取得数据，不能当作五地或全文查全。</p>
+<p>本包默认关闭模型整合与自动专业翻译。无模型结构化整理可使用，但不能据此获得自动完成专业译审的中文临床报告。需要模型能力时按下面步骤分别配置自己的账号，不要把 API 密钥或带密钥的文件发给同事。</p>
+<p>资料库入口用于自己明确配置并合法使用的资料。本包没有附带原个人资料库、历史药品报告或运行台账；资料库为空不等于对应指导原则或证据不存在。</p>
+<h3>接入已有指南登记目录（2026-10-10源码候选及之后支持）</h3>
+<p>2026.10.08-portable.1原发行包尚未更新，不能将新配置直接填入旧包。使用包含本次启动器的新独立版本时，停止本目录服务，在<code>data/settings.json</code>明确填写<code>REFERENCE_LIBRARY_ROOT</code>：它应是同时含<code>catalog.json</code>与登记<code>files/</code>的绝对目录，不是未登记的原始文件夹。原件只读，索引和新任务数据仍在本程序自己的<code>data/</code>；不会自动建全文索引或写正式资料库。</p>
+<p>需要从检索结果打开GitHub原件时，同时填写<code>REFERENCE_GITHUB_REPOSITORY</code>为<code>owner/repository</code>、<code>REFERENCE_GITHUB_REF</code>为已核对的40位固定提交SHA，然后重新启动。这里只生成固定原件链接；不保存GitHub密钥、不自动下载资料。私有库须在浏览器自行登录有读取权限的GitHub账号；权限导致的404不能解释为无指南。下拉中的“目录字段”与“已提取正文”范围分别显示，正文未建索引不算零命中。</p>
+</section>
+
+<section id="model"><h2>各自配置模型（可选）</h2>
+<p>不开启也可以先运行公开示例和原有无模型整理。启用后，原应用会把相关输入文本发送给所选模型服务，可能产生该账号的 API 费用；请只处理允许发送的资料。</p>
+<ol>
+<li>先运行 <code>停止Matrix.bat</code>，再双击 <code>配置模型.bat</code>。它会创建并用记事本打开自己目录中的 <code>data/settings.json</code>，已有配置不会被空模板覆盖。</li>
+<li>将 <code>LLM_PROVIDER</code> 设为所用提供方：<code>openai</code>、<code>minimax</code> 或 <code>anthropic</code>。填写对应前缀的 <code>_API_KEY</code> 和 <code>_MODEL</code>，例如使用 OpenAI 时填写 <code>OPENAI_API_KEY</code> 和 <code>OPENAI_MODEL</code>。模板中的模型名和密钥均为空；模型名须填写自己账号当前实际可用的模型 ID。</li>
+<li>需要报告模型整合时把 <code>ENABLE_LLM</code> 改为 <code>true</code>；还需要原文模型中译时把 <code>ENABLE_TRANSLATION</code> 改为 <code>true</code>。不需要的项保留 <code>false</code>。JSON 的 true/false 不加引号；字符串须保留英文双引号、逗号和大括号。如填写 OpenAI 或 MiniMax 的 <code>_BASE_URL</code>，使用自己获授权服务的 HTTPS 地址。</li>
+<li>保存并关闭记事本，运行 <code>自检Matrix.bat</code> 后重新启动。检查启动页“本机状态”的 <code>llm_enabled</code>／<code>translation_enabled</code> 是否符合选择。此状态只表明配置已读取，不证明账号额度、服务连接或输出质量。</li>
+</ol>
+<p><code>data/settings.json</code> 中的密钥按普通配置文本保存。不要截图、邮件转发该文件或连同 <code>data/</code> 发给同事；每人应使用自己的获授权配置。关闭模型后需停止并重启，已保存的密钥才不会传入本次应用进程。</p>
+</section>
+
+<section id="files"><h2>个人数据保存在哪里</h2>
+<table><thead><tr><th>位置</th><th>用途</th></tr></thead><tbody>
+<tr><td><code>program/</code>、<code>runtime/</code></td><td>发布程序与内置运行时；保留原状。</td></tr>
+<tr><td><code>portable/examples/</code></td><td>公开 SYNTHETIC 示例；可随原始发布包转发。</td></tr>
+<tr><td><code>data/</code></td><td>首次运行后创建的个人运行目录，含运行副本、缓存、任务、报告、临时文件及日志；每个解压目录各自独立。</td></tr>
+<tr><td><code>data/workspace/</code></td><td>按本发布清单版本建立运行副本，应用工作数据位于其中；下载到浏览器的文件保存在浏览器所选下载位置。</td></tr>
+<tr><td><code>data/launcher.log</code></td><td>启动器日志。排错时先查看；转交别人前检查是否含药名、文件名、路径等信息。</td></tr>
+<tr><td><code>data/settings.json</code></td><td>可选个人模型配置，可能含明文 API 密钥；不随同事交接包发送。</td></tr>
+</tbody></table>
+<p><strong>给同事：发送未运行过的原始发布 ZIP。</strong>同事自行解压和启动，生成自己的 <code>data/</code>。不要直接压缩正在使用的整个目录转发，因为 <code>data/</code> 可能包含自己的调研资料、日志或配置。不要把个人记忆、项目材料、患者资料或受限原文另放进发布包。</p>
+<p>备份自己的数据时，先停止 Matrix，再单独备份 <code>data/</code> 与自己下载的结果。升级建议保留旧目录；不要将旧运行副本整体覆盖到新版。</p>
+</section>
+
+<section id="limits"><h2>这份本地版目前可以做什么</h2>
+<table><thead><tr><th>用途</th><th>当前范围</th></tr></thead><tbody>
+<tr><td>离线公开示例</td><td>已有合成输入 → 原应用编译／组装 → 候选草稿与附件。首次试用建议先做这一项。</td></tr>
+<tr><td>联网药名检索</td><td>使用原适配器及状态记录；受来源响应、访问限制及分页能力影响，不承诺自动查全。</td></tr>
+<tr><td>原文与中译</td><td>保留输入及待审状态；默认模型关闭。已有候选译文不等于专业审定译文。</td></tr>
+<tr><td>Word 导出</td><td>可生成 DOCX；生成 DOCX 不需要安装 Microsoft Office。实际打开、字段更新、打印与业务用途仍应在目标电脑检查。</td></tr>
+<tr><td>PDF、OCR与专业判断</td><td>不同路径依赖各自组件和原始材料，不能把 DOCX 成功当 PDF／OCR完成。例数、BE结论、现行性和项目适用性需另行专业复核。</td></tr>
+</tbody></table>
+<p>生成的真实药品材料需继续核对身份和盐型、来源完整性、版次与适用地区、原文与中译、数字单位、负面或冲突证据、报告引用及版式。普通药名任务尚不会自动形成专业审签通过的证据台账。</p>
+</section>
+
+<section id="help"><h2>常见问题</h2>
+<h3>双击后没有页面或报文件缺失</h3><p>先确认已经全部解压且目录可写，再运行 <code>自检Matrix.bat</code>。查看启动窗口和 <code>data/launcher.log</code> 中的具体错误；不要关闭安全软件或随意提升管理员权限来尝试。</p>
+<h3>网页关闭后程序还在，或重复启动</h3><p>先等任务和导出完成，用 <code>停止Matrix.bat</code> 停止本包的 HTTP 服务，再重新启动。停止提示不保证已在执行的查询或模型请求立即取消。不要在任务管理器中批量结束其他 Python 或工作程序。</p>
+<h3>某个官方来源失败或返回空白</h3><p>保留原任务、来源状态与错误。网络中断、验证码、限流或网页改版都可能导致失败；失败不代表未批准或不存在证据。遵循网站正常入口，不绕过验证码或访问限制。</p>
+<h3>没有 AI 报告，或外文没有自动译成中文</h3><p>默认模型整合和专业翻译关闭。需要时运行 <code>配置模型.bat</code>，按上面的四步填写自己的配置、显式开启并重启；再检查所选模型的账号权限、网络与额度。机器生成中译仍需专业核对。</p>
+<h3>Word 页面和示例预览不同</h3><p>在目标电脑确认宋体、Times New Roman等字体、Word版本和打印设置。使用自己现有的兼容软件打开并检查；不因本次试用而要求另行安装 Office。目录、链接与复杂版式的实机用途验收仍需记录。</p>
+</section>
+<footer>Matrix Windows 本地交付候选 · 2026-10-08 · 同事试用与专业验收分别记录。保留原始发布包，个人运行数据不随包转发。</footer>
+</main></body></html>

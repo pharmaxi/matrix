@@ -1,0 +1,272 @@
+来源：https://www.ema.europa.eu/en/ich-guideline-e14-s7b-clinical-nonclinical-evaluation-qt-qtc-interval-prolongation-proarrhythmic-potential-questions-answers-scientific-guideline
+检索日期：2026-09-09
+
+ICH guideline E14/S7B: clinical and nonclinical evaluation of QT/QTc interval prolongation and proarrhythmic potential - questions and answers - Scientific guideline | European Medicines Agency (EMA)
+
+      Skip to main content
+
+English
+
+Select your language
+
+българскиespañolčeštinadanskDeutscheestiελληνικάEnglishfrançaisGaeilgehrvatskiitaliano
+latviešulietuviųmagyarMaltiNederlandspolskiportuguêsromânăslovenčinaslovenščinasuomisvenska  
+
+      Search
+
+    Select how you want to search using keywords
+
+  All words
+
+  Any word
+
+  Exact phrase
+
+        Medicines
+Find medicine
+Therapeutic areas: latest updates
+Download medicine data
+What we publish on medicines and when
+Medicines under evaluation
+National registers
+
+        Human regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+Medical devices
+Herbal products
+
+        Veterinary regulatory
+Overview
+Research and development
+Marketing authorisation
+Post-authorisation
+
+        Committees
+Overview
+How the committees work
+CHMP
+CVMP
+PRAC
+COMP
+HMPC
+CAT
+PDCO
+Working parties and other groups
+
+        News & events
+Overview
+News
+Events
+What's new
+Committee highlights
+Publications
+Press and social media
+Podcast: Inside EMA
+EMA Campaigns
+Speeches
+Open consultations
+RSS feeds
+
+        Partners & networks
+Overview
+Reporting adverse events for veterinary medicines
+Tackling antimicrobial resistance: Information for animal health practitioners
+Veterinary medicine safety day
+EU partners
+International activities
+Patients and consumers
+Healthcare professionals
+Academia
+Pharmaceutical industry
+Networks
+Health technology assessment bodies
+One Health approach
+Animal health professionals
+One substance - one assessment
+
+        About us
+Overview
+What we do
+Who we are
+How we work
+Fees
+Support to SMEs
+Annual reports and work programmes
+History of EMA
+Careers
+Procurement
+About this website
+Data protection and privacy
+Contacts
+
+Home
+
+ICH guideline E14/S7B: clinical and nonclinical evaluation of QT/QTc interval prolongation and proarrhythmic potential - questions and answers - Scientific guideline
+
+ICH guideline E14/S7B: clinical and nonclinical evaluation of QT/QTc interval prolongation and proarrhythmic potential - questions and answers - Scientific guideline
+
+The ICH E14 and ICH S7B guidelines concern the multidisciplinary evaluation of QT/QTc interval prolongation and proarrhytmic potential for non-antiarrhythmic medicinal products and are complemented by a questions and answers (Q&A) document.
+
+HumanScientific guidelines
+
+  Page contents
+Page contents
+
+        Current effective version
+
+        Document history
+
+        External links
+
+        Topics
+
+This Q&A document complements the ICH E14 and ICH S7B guidelines to clarify multidisciplinary aspects related to the evaluation of QT/QTc interval prolongation and proarrhytmic potential for non-antiarrhythmic medicinal products. It addresses various aspects addressed in the two guidelines, including: electrocardiogram methodology, study design aspects including choice of positive control and monitoring provisions, use of concentration response-modeling, non-clinical integrated risk assessment, best practice considerations for in vitro and in vivo non-clinical studies.
+
+Of note, this Q&A replaces the previous ICH E14(R3) Q&A document.
+
+Keywords: QT/QTc interval prolongation, proarrhythmic potential, noncardiovascular drugs, thorough QT/QTc study, concentration-response modelling, non-clinical
+
+Current effective version
+
+ICH guideline E14/S7B: clinical and Nonclinical Evaluation of QT/QTc Interval Prolongation and Proarrhythmic Potential - questions and answers - Step 5
+Adopted
+                Reference Number: EMA/CHMP/ICH/415588/2020
+                Legal effective date: 27/07/2022
+
+English (EN) (389.61 KB - PDF)
+First published: 24/03/2022
+
+            Last updated: 29/03/2022
+
+            View
+
+Document history
+
+ICH guideline E14/S7B: clinical and Nonclinical Evaluation of QT/QTc Interval Prolongation and Proarrhythmic Potential - questions and answers - Step 5
+Adopted
+                Reference Number: EMA/CHMP/ICH/415588/2020
+                Legal effective date: 27/07/2022
+
+English (EN) (389.61 KB - PDF)
+First published: 24/03/2022
+
+            Last updated: 29/03/2022
+
+            View
+
+ICH guideline E14/S7B on clinical and nonclinical evaluation of QT/QTc interval prolongation and proarrhythmic potential - questions and answers - Step 2b
+Draft: consultation closed
+                Consultation dates: 28/08/2020
+  to  28/11/2020
+
+                Reference Number: EMA/CHMP/ICH/415588/2020
+
+English (EN) (456.19 KB - PDF)
+First published: 28/08/2020
+
+            View
+
+Overview of comments received on ICH guideline E14/S7B on clinical and nonclinical evaluation of QT/QTc interval prolongation and proarrhythmic potential - questions and answers - Step 2b
+Reference Number: EMA/658070/2020 
+
+English (EN) (743.66 KB - PDF)
+First published: 08/12/2020
+
+            View
+
+ICH guideline E14: the clinical evaluation of QT/QTc interval prolongation and proarrhythmic potential for non-antiarrhythmic drugs (R3) - questions and answers - Step 5
+Reference Number: EMEA/CHMP/ICH/310133/2008
+                Legal effective date: 01/05/2012
+
+English (EN) (331.02 KB - PDF)
+First published: 01/06/2008
+
+            Last updated: 01/02/2016
+
+            View
+
+Related content
+
+ICH: efficacy
+ICH E14 Clinical evaluation of QT/QTc interval prolongation and proarrhythmic potential for non-antiarrhythmic drugs - Scientific guideline
+ICH S7B Non-clinical evaluation of the potential for delayed ventricular repolarization (QT interval prolongation) by human pharmaceuticals - Scientific guideline
+
+      External links                
+
+ICH E14 Questions and Answers Step 4 presentation (see ICH E14 Q&As Step 4 presentation under E14 Clinical Evaluation of QT: E14 Q&As (R3): WG Presentations / Trainings)
+
+E14/S7B IWG Questions & Answers: Clinical and Nonclinical Evaluation of QT/QTc Interval Prolongation and Proarrhythmic Potential (see E14 /S7B Initial training material and supplemental file under E14 Clinical Evaluation of QT: E14/S7B IWG: Questions & Answers: Clinical and Nonclinical Evaluation of QT/QTc Interval Prolongation and Proarrhythmic Potential: : WG Presentations / Trainings )
+
+Topics      
+
+Scientific guidelines
+
+Share this page
+
+    Back to top
+
+Product emergency hotline
+
+OUTSIDE WORKING HOURS
+
+  About us
+
+  What we do
+
+  Careers
+
+  Committees & working parties
+
+  Regulatory network
+
+  European experts
+
+  About this website
+
+  Languages
+
+  Accessibility
+
+  Glossaries
+
+  Cookies
+
+  Website data protection notice
+
+  Data protection at EMA
+
+  Frequently asked questions
+
+  Search tips
+
+  Access to documents
+
+  Contacts
+
+  Send a question
+
+  EMA Service Desk (system support)
+
+  Services and databases
+
+European Medicines Agency
+Domenico Scarlattilaan 6
+1083 HS Amsterdam
+The Netherlands
+Tel: +31 (0)88 781 6000
+How to find us
+Postal address and deliveries
+Business hours and holidays
+
+RSS Feed
+BlueskyFollow EMA on Bluesky. Opens in a new window.
+YouTubeFollow EMA on YouTube. Opens in a new window.
+LinkedInFollow EMA on LinkedIn. Opens in a new window.
+
+© 1995 - 2026 European Medicines Agency
+European Union agencies network
+
+An agency of the European Union

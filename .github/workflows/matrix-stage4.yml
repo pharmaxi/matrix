@@ -1,0 +1,49 @@
+name: Matrix stage 4 extraction candidate checks
+
+on:
+  push:
+    branches: ['agent/matrix-stage4-extraction-20261005']
+  pull_request:
+    branches: ['agent/matrix-stage3-evidence-20261001']
+
+permissions:
+  contents: read
+
+jobs:
+  source-bound-candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      REPORT_HMAC_SECRET: 'synthetic-ci-not-production'
+      ENABLE_LLM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused dependencies
+        run: >-
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt
+          -r requirements-reference.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1'
+          'playwright>=1.40,<2' 'uvicorn>=0.30,<1'
+      - name: Original report toolkit and assembly
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Candidate and original library contracts including real application paths
+        run: >-
+          python -m pytest tests/unit/test_extraction_candidates.py
+          tests/unit/test_reference_library.py tests/unit/test_fulltext_failure_regressions.py
+          tests/unit/test_translation_quality.py tests/unit/test_chinese_report_integration.py
+          tests/unit/test_evidence_report_bridge.py tests/unit/test_reviewed_evidence_compiler.py
+          -q -o addopts='' --junitxml=stage4-tests.xml
+      - name: Controlled original catalog assets and sidecars unchanged
+        run: git diff --exit-code 3838ce5d7c9c947f80ccee5fb110528e2ab419fe -- reference_data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matrix-stage4-candidate-tests
+          path: stage4-tests.xml
+          retention-days: 14

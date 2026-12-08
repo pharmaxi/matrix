@@ -1,0 +1,106 @@
+name: Matrix literal drug input and source contracts
+on:
+  push:
+    branches: ['agent/matrix-free-drug-search-20261009', 'agent/matrix-drug-library-validation-20261010', 'agent/matrix-pdf-remediation-20261015', 'agent/matrix-unified-20261113']
+  pull_request:
+    branches: ['main', 'agent/matrix-portable-windows-20261008', 'agent/matrix-free-drug-search-20261009', 'agent/matrix-drug-library-validation-20261010', 'agent/matrix-pdf-remediation-20261015']
+permissions:
+  contents: read
+jobs:
+  application:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.12', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      ENABLE_LLM: 'false'
+      ENABLE_TRANSLATION: 'false'
+      REPORT_HMAC_SECRET: 'synthetic-ci-not-production'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Isolated application dependencies
+        run: python -m pip install -r portable/requirements.in pytest pytest-asyncio pytest-httpx pytest-timeout
+      - name: Original report toolkit
+        # Negative symlink cases require privileges unavailable on the local
+        # Windows account; execute the full unchanged suite on Linux.
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Name, metadata, source, original application and report regressions
+        run: >-
+          python -m pytest tests/unit/test_custom_name_routing.py tests/unit/test_drug_identity_routing.py
+          tests/unit/test_drug_suggestion_sources.py tests/unit/test_cde_query_failure_contract.py
+          tests/unit/test_ordinary_pubmed_topics.py tests/unit/test_free_drug_name_application.py
+          tests/unit/test_http_pool_loop_ownership.py tests/unit/test_pmda_client_ownership.py
+          tests/unit/test_source_evidence_regressions.py tests/sources/test_pubmed.py
+          tests/unit/test_server_chinese_pipeline.py tests/unit/test_chinese_report_integration.py
+          tests/unit/test_ema_identity.py tests/unit/test_translation_quality.py
+          tests/unit/test_report_generator.py tests/unit/test_ordinary_word_quality.py
+          tests/unit/test_runtime_candidate_ledger.py tests/unit/test_runtime_candidate_application.py
+          tests/unit/test_reviewed_evidence_compiler.py tests/unit/test_evidence_report_bridge.py
+          tests/unit/test_portable_launcher.py tests/unit/test_portable_distribution.py
+          tests/unit/test_portable_browser_runtime.py tests/unit/test_portable_builder.py
+          tests/unit/test_new_drug_literal_forms.py tests/unit/test_fda_new_names.py
+          tests/unit/test_fda_literal_identity.py tests/unit/test_fda_drugs.py tests/sources/test_fda_drugs.py
+          tests/unit/test_dailymed_query_contract.py tests/unit/test_pmda_native_form.py tests/sources/test_pmda.py
+          tests/unit/test_library_github_links.py tests/unit/test_reference_library.py
+          tests/unit/test_candidate_library_api.py tests/unit/test_portable_reference_binding.py
+          tests/sources/test_pubmed_corpus.py
+          tests/unit/test_fda_report_product_binding.py
+          tests/unit/test_ordinary_audit_readability.py tests/unit/test_pmda_json_evidence_roundtrip.py
+          tests/unit/test_pk_clearance_context.py tests/sources/test_dailymed.py
+          tests/unit/test_report_closeout_scope.py
+          tests/unit/test_llm_integration.py
+          tests/unit/test_runtime_source_documents.py
+          tests/unit/test_runtime_source_extractions.py
+          tests/unit/test_pmda_pdf_process_isolation.py
+          tests/unit/test_pdf_extraction_coverage.py
+          tests/unit/test_pdf_report_completeness_gate.py
+          tests/unit/test_pdf_policy_legacy_metadata.py
+          tests/unit/test_pdf_worker_diagnostics.py
+          tests/unit/test_pdf_diagnostic_resilience.py
+          tests/unit/test_pdf_legacy_source_contracts.py
+          tests/sources/test_ich_m13a.py
+          tests/unit/test_frontend_asgi_contract.py
+          tests/unit/test_task_lifecycle.py
+          tests/unit/test_live_query_identity_asgi.py
+          tests/unit/test_unified_dossier_convergence.py
+          -q -m "not integration" -o addopts='' --timeout=60 --junitxml=drug-input-tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drug-input-${{ matrix.os }}-${{ matrix.python }}
+          path: drug-input-tests.xml
+          retention-days: 14
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharmaintel-ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '11.25.0'
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:run
+      - run: pnpm lint
+      - run: pnpm build:prod
+      - name: Original reference library UI contracts
+        working-directory: .
+        run: node --test tests/unit/library_candidate_ui.test.cjs tests/unit/library_github_ui.test.cjs

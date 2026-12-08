@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "kind": "reviewed_evidence_dossier",
+  "title": "Synthetic S3 mechanical test only",
+  "drug": "SYNTHETIC",
+  "as_of": "2026-10-01",
+  "identity": {
+    "drug": "SYNTHETIC",
+    "salt_form": "synthetic-sodium",
+    "identity_status": "confirmed"
+  },
+  "coverage": {
+    "FDA": {
+      "state": "not_searched"
+    },
+    "EMA": {
+      "state": "not_searched"
+    },
+    "PMDA": {
+      "state": "not_searched"
+    },
+    "NMPA_CDE": {
+      "state": "not_searched"
+    },
+    "HealthCanada": {
+      "state": "not_searched"
+    },
+    "PubMed": {
+      "state": "not_searched"
+    }
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Synthetic fixture, not a clinical source",
+      "url": "https://example.test/synthetic",
+      "accessed_at": "2026-10-01",
+      "access_level": "fulltext",
+      "language": "en",
+      "identity": {
+        "salt_form": "synthetic-sodium"
+      },
+      "local_file": "C:/NEVER_READ/private.pdf"
+    }
+  ],
+  "segments": [
+    {
+      "id": "SEG1",
+      "source_id": "S1",
+      "locator": "Synthetic physical PDF page 3 / section 2",
+      "language": "en",
+      "selected_scope": "selected_passage",
+      "original_text": "Synthetic fixture only. 10 mg. This endpoint was not measured. END-ORIGINAL",
+      "original_sha256": "9565930b5f0cc65c6f08e5b8ffb4a5ba43108ec00688b63cbaeffec2f453f240",
+      "original_review": {
+        "state": "caller_declared_reviewed",
+        "actor_type": "synthetic_fixture",
+        "record_id": "SYNTHETIC-NO-HUMAN-REVIEW",
+        "reviewed_text_sha256": "9565930b5f0cc65c6f08e5b8ffb4a5ba43108ec00688b63cbaeffec2f453f240",
+        "note": "Typed declaration for mechanical tests only. No real reviewer or medical evidence.",
+        "reviewed_original_sha256": "9565930b5f0cc65c6f08e5b8ffb4a5ba43108ec00688b63cbaeffec2f453f240",
+        "reviewed_context_sha256": "874fa8acae6d327c7bc85d42135e8fcc8b45250d3b78517f1e6c2f10f4ff1ec7"
+      },
+      "translation": {
+        "status": "provided",
+        "text": "仅合成测试。10 mg。未测定该指标。完整所选段末尾。",
+        "sha256": "892d9bd4bf72e7125e331d67fc399231ec6a4799dbbfa1a1ea1759fa5944f110",
+        "scope": "complete_selected_segment",
+        "review": {
+          "state": "caller_declared_reviewed",
+          "actor_type": "synthetic_fixture",
+          "record_id": "SYNTHETIC-NO-HUMAN-REVIEW",
+          "reviewed_text_sha256": "892d9bd4bf72e7125e331d67fc399231ec6a4799dbbfa1a1ea1759fa5944f110",
+          "note": "Typed declaration for mechanical tests only. No real reviewer or medical evidence.",
+          "reviewed_original_sha256": "9565930b5f0cc65c6f08e5b8ffb4a5ba43108ec00688b63cbaeffec2f453f240",
+          "reviewed_translation_sha256": "892d9bd4bf72e7125e331d67fc399231ec6a4799dbbfa1a1ea1759fa5944f110",
+          "reviewed_context_sha256": "874fa8acae6d327c7bc85d42135e8fcc8b45250d3b78517f1e6c2f10f4ff1ec7"
+        }
+      }
+    },
+    {
+      "id": "SEG2",
+      "source_id": "S1",
+      "locator": "Synthetic page 4 / negative observation",
+      "language": "en",
+      "selected_scope": "selected_passage",
+      "original_text": "Synthetic unreviewed foreign candidate. END-CANDIDATE",
+      "original_sha256": "cfd1e6873e303bc937f2ed334ca2aa3b21689ef5b732ae1c78b620a397a1aab5",
+      "original_review": {
+        "state": "pending",
+        "note": "Synthetic pending record; no professional approval."
+      },
+      "translation": {
+        "status": "not_provided",
+        "text": null,
+        "sha256": null,
+        "review": {
+          "state": "not_performed"
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "section": 6,
+      "segment_ids": [
+        "SEG1"
+      ],
+      "status": "source_supported",
+      "critical": true,
+      "support_review": "content_checked",
+      "applicability": "direct",
+      "conditions": {
+        "dose": "10 mg",
+        "population": "synthetic only",
+        "n": null,
+        "food": "unknown"
+      },
+      "numeric_units": [
+        {
+          "original_value": "10",
+          "original_unit": "mg",
+          "translation_value": "10",
+          "translation_unit": "mg"
+        }
+      ],
+      "review_records": {
+        "support": {
+          "state": "caller_declared_reviewed",
+          "actor_type": "synthetic_fixture",
+          "record_id": "SYNTHETIC-NO-HUMAN-REVIEW",
+          "reviewed_text_sha256": "90016f21bf3dee1ec182b52acd040bc7fe569d9a74de1071fb12be3bedfdee1e",
+          "note": "Typed declaration for mechanical tests only. No real reviewer or medical evidence.",
+          "reviewed_basis_sha256": "aca235b4dbf58daf8d4070a25f60e2404e12de0516c8afe15b28e5e275846431"
+        },
+        "applicability": {
+          "state": "caller_declared_reviewed",
+          "actor_type": "synthetic_fixture",
+          "record_id": "SYNTHETIC-NO-HUMAN-REVIEW",
+          "reviewed_text_sha256": "90016f21bf3dee1ec182b52acd040bc7fe569d9a74de1071fb12be3bedfdee1e",
+          "note": "Typed declaration for mechanical tests only. No real reviewer or medical evidence.",
+          "reviewed_basis_sha256": "aca235b4dbf58daf8d4070a25f60e2404e12de0516c8afe15b28e5e275846431"
+        }
+      },
+      "report_statement": {
+        "text": "合成陈述，10 mg，未测定该指标；不能作为临床证据。",
+        "sha256": "90016f21bf3dee1ec182b52acd040bc7fe569d9a74de1071fb12be3bedfdee1e",
+        "review": {
+          "state": "caller_declared_reviewed",
+          "actor_type": "synthetic_fixture",
+          "record_id": "SYNTHETIC-NO-HUMAN-REVIEW",
+          "reviewed_text_sha256": "90016f21bf3dee1ec182b52acd040bc7fe569d9a74de1071fb12be3bedfdee1e",
+          "note": "Typed declaration for mechanical tests only. No real reviewer or medical evidence.",
+          "reviewed_basis_sha256": "aca235b4dbf58daf8d4070a25f60e2404e12de0516c8afe15b28e5e275846431"
+        },
+        "basis": [
+          {
+            "segment_id": "SEG1",
+            "text_kind": "translation",
+            "text_sha256": "892d9bd4bf72e7125e331d67fc399231ec6a4799dbbfa1a1ea1759fa5944f110"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "section": 13,
+      "segment_ids": [
+        "SEG2"
+      ],
+      "status": "candidate",
+      "critical": false,
+      "support_review": "not_checked",
+      "applicability": "unknown",
+      "conditions": {
+        "dose": "10 mg",
+        "population": "synthetic only",
+        "n": null,
+        "food": "unknown"
+      },
+      "numeric_units": [
+        {
+          "original_value": "10",
+          "original_unit": "mg",
+          "translation_value": "10",
+          "translation_unit": "mg"
+        }
+      ],
+      "review_records": {
+        "support": {
+          "state": "not_performed"
+        },
+        "applicability": {
+          "state": "not_performed"
+        }
+      },
+      "report_statement": {
+        "text": "合成未译候选，不作支持。",
+        "sha256": "864c6f277ef42fb9d8f3523074347229b4354558f779da3840510601244e1222",
+        "review": {
+          "state": "pending"
+        },
+        "basis": [
+          {
+            "segment_id": "SEG2",
+            "text_kind": "original",
+            "text_sha256": "cfd1e6873e303bc937f2ed334ca2aa3b21689ef5b732ae1c78b620a397a1aab5"
+          }
+        ]
+      }
+    }
+  ],
+  "local_context": {
+    "reference_library": {
+      "status": "error",
+      "unclosed_items": [
+        {
+          "closed": false
+        }
+      ]
+    },
+    "fulltext": {
+      "status": "stale_index",
+      "items": [
+        {
+          "text": "NEVER-PROMOTE"
+        }
+      ]
+    }
+  },
+  "machine_checks": {
+    "state": "synthetic_only",
+    "human_approval": false
+  }
+}

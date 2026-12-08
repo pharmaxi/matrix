@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "python": {
+    "version": "3.13.16",
+    "architecture": "x64",
+    "release_page": "https://www.python.org/downloads/release/python-31316/",
+    "release_date": "2026-09-30",
+    "source_url": "https://www.python.org/ftp/python/3.13.16/python-3.13.16-embed-amd64.zip",
+    "archive_sha256": "97dae5274cc54867065e8d5a3226e48c35017ed332a0fdb0e27d5b5821961297",
+    "hash_basis": "Python.org published SHA-256, independently matched downloaded body"
+  },
+  "browser": {
+    "version": "153.0.8010.12",
+    "revision": "1243",
+    "kind": "Chrome Headless Shell supplied by Playwright 1.63.0",
+    "source_url": "https://cdn.playwright.dev/builds/cft/153.0.8010.12/win64/chrome-headless-shell-win64.zip",
+    "archive_sha256": "7aec872f3090e639c4237467624ea863c20fe2878914c93a6556bdbb52aa6c4c",
+    "hash_basis": "Actual official-CDN archive SHA-256; all downloaded members matched Playwright-installed bytes"
+  }
+}

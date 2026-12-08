@@ -1,0 +1,276 @@
+# ============================================================================
+# PharmaIntel .gitignore
+# Comprehensive version control exclusion rules
+# ============================================================================
+
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ── Virtual Environments ────────────────────────────────────────────────────
+.venv/
+.venv2/
+venv/
+ENV/
+env/
+
+# ── Testing ─────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+coverage.xml
+*.cover
+*.py,cover
+
+# ── IDE / Editor ────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# ── Environment & Secrets ──────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.development.template
+!.env.production.template
+*.pem
+*.key
+*.secret
+.hmac_secret
+
+# ── Logs ────────────────────────────────────────────────────────────────────
+*.log
+logs/
+!logs/.gitkeep
+
+# ── Data & Cache ────────────────────────────────────────────────────────────
+data/
+*.db
+*.sqlite
+*.sqlite3
+cache/
+!cache/.gitkeep
+output/
+!output/.gitkeep
+outputs/
+!outputs/.gitkeep
+
+# ── Temporary Files ─────────────────────────────────────────────────────────
+response.json
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ── OS Generated Files ─────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ── Docker ──────────────────────────────────────────────────────────────────
+docker-compose.override.yml
+
+# ── Node.js / Frontend ─────────────────────────────────────────────────────
+node_modules/
+pharmaintel-ui/node_modules/
+pharmaintel-ui/dist/
+!pharmaintel-ui/dist/.gitkeep
+pharmaintel-ui/dist_backup/
+
+# ── Playwright ──────────────────────────────────────────────────────────────
+test-results/
+playwright-report/
+
+# ── Security Scan Reports ──────────────────────────────────────────────────
+bandit-report.json
+safety-report.json
+pip-audit-report.json
+
+# ── Archive ─────────────────────────────────────────────────────────────────
+archive/
+
+# ── Sources Data Cache ─────────────────────────────────────────────────────
+sources_data/**/cache_*
+sources_data/**/*.pdf
+sources_data/**/*.xlsx
+sources_data/**/*.zip
+sources_data/**/*.json
+!sources_data/__init__.py
+!sources_data/config.py
+!sources_data/global_index.py
+!sources_data/storage_instances.py
+!sources_data/storage_manager.py
+!sources_data/standardized_storage_manager.py
+
+# ── Sources Output ──────────────────────────────────────────────────────────
+sources_output/
+
+# ── Sources Cached Data (keep .py source code, exclude data) ───────────────
+# Exclude all data files in sources subdirectories
+sources/cde/*.json
+sources/cde/*.xlsx
+sources/cde/*.pdf
+sources/cde/*.png
+sources/cde/task_*/
+sources/fda/*.json
+sources/fda_drugs/*.json
+sources/fda_guid/*.json
+sources/fda_guidance/*.json
+sources/fda_review/*.json
+sources/ema/*.json
+sources/ema/*.pdf
+sources/ema/ema_*/
+sources/pmda/*.json
+sources/nmpa/*.json
+sources/pubmed/*.json
+sources/dailymed/*.json
+sources/ich_m13a/*.json
+sources/ich_m13a/*.pdf
+sources/cde_reflisted/*.json
+sources/cde_trials/*.json
+sources/cde_yzxpj/*.json
+sources/cde_excel_exporter/*.json
+sources/cde_pub/*.json
+sources/ema_mcp_enhanced/*.json
+sources/llm_pipeline/__pycache__/
+!sources/__init__.py
+!sources/llm_pipeline/__init__.py
+!sources/llm_pipeline/config.py
+!sources/llm_pipeline/pipeline.py
+
+# ── Monitoring Data ─────────────────────────────────────────────────────────
+monitoring/grafana/
+
+# ── Root-level Debug / Temp Scripts ────────────────────────────────────────
+_quick_test_*.py
+_test_*.py
+_verify_*.py
+check_*.py
+debug_*.py
+find_*.py
+count_*.py
+investigate_*.py
+show_*.py
+analyze_*.py
+quick_*.py
+verify_*.py
+quick_syntax_check.py
+quick_test_sources.py
+quick_verify_fix.py
+verify_edge_config.py
+test_sources_*.zip
+archived_files_list.md
+batch_generate_reviews.py
+generate_nontech_ppt.py
+generate_nontech_ppt_enhanced.py
+generate_roi_ppt.py
+generate_roi_ppt_pro.py
+generate_report_direct.py
+single_source_analyzer.py
+security-scan.py
+e2e_test.py
+e2e_integration_test.py
+run_tests.py
+test_all_sources.py
+test_api.py
+test_api_config.py
+test_api_detailed.py
+test_browser_fix.py
+test_create_app.py
+test_ds1_cde_reflisted.py
+test_ds2_fda_drugs.py
+test_edge.py
+test_fda_psg_download.py
+test_inn_extended.py
+test_minimal_app.py
+test_mirogabalin_fixes.py
+test_runtime_e2e.py
+test_single_source.py
+test_zip_download.py
+运行_临床试验公示抓取中文版.bat
+
+# ── Trae IDE ────────────────────────────────────────────────────────────────
+.trae/
+
+# Initialization: local artifacts and downloaded source data
+.claude/
+/test_output_quick/
+/test_screenshots/
+/PharmaIntel_v*.zip
+/PharmaIntel_v*.sha256
+/sources/**/*.json
+/sources/**/*.html
+/sources/**/*.xlsx
+/sources/**/*.pdf
+/sources/**/*.png
+/sources/metadata/
+/sources/reports/
+/sources_data/**/*.html
+/sources_data/reports/
+
+# Preserve existing source tools and monitoring configuration
+!/monitoring/grafana/
+!/archived_files_list.md
+!/batch_generate_reviews.py
+!/e2e_integration_test.py
+!/e2e_test.py
+!/generate_nontech_ppt.py
+!/generate_nontech_ppt_enhanced.py
+!/generate_report_direct.py
+!/generate_roi_ppt.py
+!/generate_roi_ppt_pro.py
+!/monitoring/grafana/dashboards/dashboard_provisioning.yml
+!/monitoring/grafana/dashboards/pharmaintel.json
+!/monitoring/grafana/datasources.yml
+!/run_tests.py
+!/security-scan.py
+!/single_source_analyzer.py
+!/tests/run_tests.py
+!/运行_临床试验公示抓取中文版.bat
+
+# Frontend source directories must not match Python lib/data exclusions
+!/pharmaintel-ui/src/lib/
+!/pharmaintel-ui/src/lib/**
+!/pharmaintel-ui/src/data/
+!/pharmaintel-ui/src/data/**
+
+# Isolated audit dependencies and generated evidence stay on the host.
+/tmp/
+/.cache/

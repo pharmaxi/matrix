@@ -1,0 +1,181 @@
+/* ProgressGrid 网格布局样式 */
+
+.progress-grid-container {
+  width: 100%;
+}
+
+/* 头部区域 */
+.progress-grid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.progress-grid-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #1f2937);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progress-grid-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.progress-grid-stat-item {
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+  padding: 4px 10px;
+  background: var(--bg-muted, #f3f4f6);
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.progress-grid-stat-item strong {
+  color: var(--text-primary, #1f2937);
+  margin-left: 2px;
+}
+
+.stat-success {
+  color: #28a745 !important;
+  background: rgba(40, 167, 69, 0.1) !important;
+}
+
+.stat-error {
+  color: #dc3545 !important;
+  background: rgba(220, 53, 69, 0.1) !important;
+}
+
+.stat-partial {
+  color: #b45309 !important;
+  background: rgba(217, 119, 6, 0.1) !important;
+}
+
+.stat-running {
+  color: #007bff !important;
+  background: rgba(0, 123, 255, 0.1) !important;
+}
+
+/* 总体进度条 */
+.progress-grid-progress-bar-wrapper {
+  margin-bottom: 20px;
+}
+
+.progress-grid-progress-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+}
+
+.progress-grid-progress-info strong {
+  color: var(--text-primary, #1f2937);
+  font-size: 15px;
+}
+
+.progress-grid-progress-bar {
+  width: 100%;
+  height: 10px;
+  background: var(--bg-muted, #f3f4f6);
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.progress-grid-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #28a745, #20c997);
+  border-radius: 5px;
+  transition: width 0.5s ease;
+  position: relative;
+}
+
+.progress-grid-progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* 响应式网格布局 */
+.progress-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+}
+
+/* 平板端：2列 */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .progress-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 手机端：单列 */
+@media (max-width: 767px) {
+  .progress-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .progress-grid-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .progress-grid-title {
+    font-size: 15px;
+  }
+
+  .progress-grid-stats {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .progress-grid-stat-item {
+    font-size: 12px;
+    padding: 3px 8px;
+  }
+}
+
+/* 空状态 */
+.progress-grid-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted, #9ca3af);
+}
+
+.progress-grid-empty p {
+  margin: 0;
+  font-size: 14px;
+}

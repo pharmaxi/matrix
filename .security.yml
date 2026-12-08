@@ -1,0 +1,98 @@
+# PharmaIntel 安全扫描配置文件
+# 用于配置安全扫描工具的行为
+
+# 扫描频率配置
+schedule:
+  cron: "0 6 * * 1"  # 每周一早上 6 点执行
+  on_push: true      # 推送时执行
+  on_pr: true        # PR 时执行
+
+# 漏洞忽略配置
+ignore:
+  cve:
+    - CVE-2023-12345  # 示例：忽略特定 CVE
+  severity:
+    - low             # 忽略低危漏洞（可选）
+  packages:
+    - package_name: "example-package"
+      reason: "已知问题，暂不修复"
+      until: "2026-06-01"
+
+# 告警阈值配置
+thresholds:
+  max_critical: 0     # 严重漏洞最大允许数量
+  max_high: 5         # 高危漏洞最大允许数量
+  max_medium: 10      # 中危漏洞最大允许数量
+  max_low: 50         # 低危漏洞最大允许数量
+
+# 失败条件配置
+fail_on:
+  - critical          # 发现严重漏洞时失败
+  - high              # 发现高危漏洞时失败
+
+# 扫描工具配置
+tools:
+  pip-audit:
+    enabled: true
+    args: []
+  safety:
+    enabled: true
+    args: ["--full-report"]
+  bandit:
+    enabled: true
+    args: ["-r", "."]
+    exclude:
+      - tests/
+      - .venv/
+      - .venv2/
+      - node_modules/
+      - dist/
+      - build/
+
+# 报告配置
+reports:
+  output_dir: "./security-reports"
+  formats:
+    - json
+    - markdown
+  retention_days: 30
+
+# 通知配置（可选）
+notifications:
+  enabled: false
+  channels:
+    - type: email
+      recipients: []
+    - type: slack
+      webhook_url: ""
+
+# 代码安全规则
+code_rules:
+  # 禁止硬编码密钥
+  hardcoded_secrets: true
+  # 禁止 SQL 注入风险
+  sql_injection: true
+  # 禁止 XSS 风险
+  xss_prevention: true
+  # 禁止不安全的随机数生成
+  secure_random: true
+  # 禁止不安全的加密算法
+  weak_crypto: true
+
+# 依赖安全配置
+dependency_rules:
+  # 检查过期依赖
+  check_outdated: true
+  # 检查许可证合规
+  license_check: true
+  allowed_licenses:
+    - MIT
+    - Apache-2.0
+    - BSD-2-Clause
+    - BSD-3-Clause
+    - ISC
+    - MPL-2.0
+  # 禁止的许可证
+  forbidden_licenses:
+    - GPL-3.0
+    - AGPL-3.0

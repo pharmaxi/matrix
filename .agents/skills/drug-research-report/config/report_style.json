@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "east_asia_font": "宋体",
+  "latin_font": "Times New Roman",
+  "body_pt": 11,
+  "line_spacing": 1.35,
+  "margin_cm": 2.5,
+  "link_color": "0000FF",
+  "header_footer_color": "0000FF",
+  "citation_color": "0000FF",
+  "toc_color": "0000FF",
+  "unit_italic": true,
+  "external_link_underline": true,
+  "citation_underline": false,
+  "page_size": "A4",
+  "confirmed": ["中文宋体", "西文与数字Times New Roman", "单位斜体", "真实上下标", "蓝色目录/页眉页脚/引用"],
+  "candidate_settings": ["body_pt", "line_spacing", "margin_cm"],
+  "template_binding": "未取得最近批准模板的完整文件；字号、行距和页边距为可调整候选，不声称逐页复刻。"
+}

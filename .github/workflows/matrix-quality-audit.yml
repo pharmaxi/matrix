@@ -1,0 +1,76 @@
+name: Matrix research and library quality regressions
+
+on:
+  push:
+    branches: ['agent/matrix-quality-audit-20261001']
+  pull_request:
+    branches: ['agent/matrix-release-package-20261001']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matrix-quality-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  offline-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated CI test dependencies
+        run: >-
+          python -m pip install
+          -r .agents/skills/drug-research-report/requirements-test.txt
+          -r requirements-release.txt
+          'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1'
+          'playwright>=1.40,<2'
+      - name: Confirm original documents and authoritative catalog are unchanged
+        run: git diff --exit-code 72a0d0c829117dcf0b2947d382849c19c83c27cd -- reference_data
+      - name: Report, evidence and export contracts
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: Full library and focused quality regressions
+        env:
+          MATRIX_WP2_FULL_CORPUS: '1'
+          MATRIX_WP2B_FULL_CORPUS: '1'
+          MATRIX_WP2C_FULL_CORPUS: '1'
+          MATRIX_WP2C_EVIDENCE_DIR: ${{ runner.temp }}/quality-evidence
+        run: >-
+          python -m pytest
+          tests/unit/test_release_package.py tests/unit/test_update_review.py
+          tests/unit/test_reference_incremental.py tests/unit/test_employee_navigation.py
+          tests/unit/test_reference_library.py tests/unit/test_translation_quality.py
+          tests/unit/test_chinese_report_integration.py tests/unit/test_ema_identity.py
+          tests/unit/test_report_evidence_quality.py
+          tests/unit/test_fulltext_failure_regressions.py
+          -q -o addopts='' --junitxml=quality-tests.xml
+      - name: Browser review and handoff navigation
+        run: |
+          python -m playwright install --with-deps chromium
+          python scripts/check_review_browser.py --output "$RUNNER_TEMP/review-browser"
+          python scripts/check_release_browser.py --output "$RUNNER_TEMP/release-browser"
+      - name: Record dependencies and unchanged original navigation
+        if: always()
+        run: |
+          python -m pip freeze > quality-dependencies.txt
+          python scripts/build_reference_navigation.py --check
+          git diff --exit-code -- reference_data
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matrix-quality-regression-evidence
+          path: |
+            quality-tests.xml
+            quality-dependencies.txt
+            ${{ runner.temp }}/quality-evidence/
+            ${{ runner.temp }}/review-browser/browser-result.json
+            ${{ runner.temp }}/release-browser/browser-result.json
+            ${{ runner.temp }}/release-browser/package-page.png
+          retention-days: 14

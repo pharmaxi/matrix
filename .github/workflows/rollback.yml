@@ -1,0 +1,296 @@
+name: Rollback Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: 'Version to rollback to (e.g., v2.4.0, sha-abc1234, previous)'
+        required: true
+        type: string
+      environment:
+        description: 'Environment to rollback'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+      reason:
+        description: 'Reason for rollback'
+        required: true
+        type: string
+      skip_health_check:
+        description: 'Skip post-rollback health check'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE_NAME: ${{ github.repository }}/backend
+  FRONTEND_IMAGE_NAME: ${{ github.repository }}/frontend
+
+jobs:
+  validate-rollback:
+    runs-on: ubuntu-latest
+    outputs:
+      rollback_version: ${{ steps.resolve.outputs.version }}
+      current_version: ${{ steps.resolve.outputs.current }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Resolve target version
+        id: resolve
+        run: |
+          TARGET="${{ inputs.target_version }}"
+          
+          if [ "$TARGET" = "previous" ]; then
+            echo "Finding previous deployment..."
+            if [ -f "deployment-records/latest.json" ]; then
+              PREVIOUS=$(cat deployment-records/latest.json | jq -r '.previous_version' 2>/dev/null || echo "")
+              if [ -n "$PREVIOUS" ]; then
+                TARGET="$PREVIOUS"
+              else
+                echo "::error::Cannot determine previous version"
+                exit 1
+              fi
+            else
+              echo "::error::No deployment records found"
+              exit 1
+            fi
+          fi
+          
+          echo "version=${TARGET}" >> $GITHUB_OUTPUT
+          echo "current=$(cat deployment-records/latest.json 2>/dev/null | jq -r '.version' || echo 'unknown')" >> $GITHUB_OUTPUT
+          
+          echo "## Rollback Validation" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Parameter | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Current Version | $(cat deployment-records/latest.json 2>/dev/null | jq -r '.version' || echo 'unknown') |" >> $GITHUB_STEP_SUMMARY
+          echo "| Target Version | ${TARGET} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | ${{ inputs.environment }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Reason | ${{ inputs.reason }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Verify target image exists
+        run: |
+          echo "Verifying target images exist..."
+          docker manifest inspect ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE_NAME }}:${{ steps.resolve.outputs.version }} > /dev/null 2>&1 || {
+            echo "::warning::Backend image not found, checking alternative tags..."
+          }
+          docker manifest inspect ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}:${{ steps.resolve.outputs.version }} > /dev/null 2>&1 || {
+            echo "::warning::Frontend image not found, checking alternative tags..."
+          }
+
+  pre-rollback-notification:
+    runs-on: ubuntu-latest
+    needs: validate-rollback
+    if: inputs.environment == 'production'
+    
+    steps:
+      - name: Send pre-rollback notification
+        run: |
+          echo "## ⚠️ ROLLBACK INITIATED" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "A rollback has been initiated for the **production** environment." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Details" >> $GITHUB_STEP_SUMMARY
+          echo "- **From**: ${{ needs.validate-rollback.outputs.current_version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **To**: ${{ needs.validate-rollback.outputs.rollback_version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Initiated by**: ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Reason**: ${{ inputs.reason }}" >> $GITHUB_STEP_SUMMARY
+
+  execute-rollback:
+    runs-on: ubuntu-latest
+    needs: [validate-rollback, pre-rollback-notification]
+    if: always() && needs.validate-rollback.result == 'success'
+    environment: ${{ inputs.environment }}-rollback
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Record rollback start
+        id: record
+        run: |
+          echo "rollback_start=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
+          echo "rollback_id=${{ github.run_id }}" >> $GITHUB_OUTPUT
+
+      - name: Execute rollback
+        id: rollback
+        run: |
+          echo "## Executing Rollback" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Rolling back from **${{ needs.validate-rollback.outputs.current_version }}** to **${{ needs.validate-rollback.outputs.rollback_version }}**..." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          VERSION="${{ needs.validate-rollback.outputs.rollback_version }}"
+          
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            echo "Connecting to deployment server..."
+            ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} << 'ENDSSH'
+              cd /opt/pharmaintel
+              
+              echo "Pulling target version images..."
+              docker compose -f docker-compose.prod.yml pull
+                
+              echo "Stopping current services..."
+              docker compose -f docker-compose.prod.yml down --timeout 30
+                
+              echo "Starting services with target version..."
+              VERSION="${VERSION}" docker compose -f docker-compose.prod.yml up -d
+                
+              echo "Rollback command executed"
+          ENDSSH
+          else
+            echo "No DEPLOY_HOST configured, simulating rollback..."
+            echo "Would execute:"
+            echo "  docker compose -f docker-compose.prod.yml pull"
+            echo "  docker compose -f docker-compose.prod.yml down --timeout 30"
+            echo "  VERSION=${VERSION} docker compose -f docker-compose.prod.yml up -d"
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Rollback commands executed" >> $GITHUB_STEP_SUMMARY
+
+      - name: Wait for services
+        run: |
+          echo "Waiting for services to stabilize..."
+          sleep 45
+          echo "Services should be ready"
+
+      - name: Post-rollback health check
+        id: health
+        if: inputs.skip_health_check != true
+        run: |
+          echo "### Post-rollback Health Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            for i in {1..5}; do
+              HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.DEPLOY_HOST }}:18765/health || echo "000")
+              if [ "$HEALTH_STATUS" = "200" ]; then
+                echo "✅ Health check passed on attempt $i (HTTP $HEALTH_STATUS)" >> $GITHUB_STEP_SUMMARY
+                echo "health_status=healthy" >> $GITHUB_OUTPUT
+                exit 0
+              fi
+              echo "Attempt $i: HTTP $HEALTH_STATUS, retrying in 10s..."
+              sleep 10
+            done
+            
+            echo "❌ Health check failed after 5 attempts" >> $GITHUB_STEP_SUMMARY
+            echo "health_status=unhealthy" >> $GITHUB_OUTPUT
+            exit 1
+          else
+            echo "✅ Health check simulated (no DEPLOY_HOST)" >> $GITHUB_STEP_SUMMARY
+            echo "health_status=healthy" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create rollback record
+        run: |
+          mkdir -p deployment-records
+          cat > deployment-records/rollback-${{ github.run_id }}.json << EOF
+          {
+            "type": "rollback",
+            "from_version": "${{ needs.validate-rollback.outputs.current_version }}",
+            "to_version": "${{ needs.validate-rollback.outputs.rollback_version }}",
+            "environment": "${{ inputs.environment }}",
+            "reason": "${{ inputs.reason }}",
+            "rollback_time": "${{ steps.record.outputs.rollback_start }}",
+            "rollback_id": "${{ steps.record.outputs.rollback_id }}",
+            "actor": "${{ github.actor }}",
+            "health_status": "${{ steps.health.outputs.health_status || 'skipped' }}",
+            "workflow_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          }
+          EOF
+          
+          echo "Rollback record created"
+
+      - name: Upload rollback record
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollback-record-${{ github.run_id }}
+          path: deployment-records/
+          retention-days: 90
+
+  post-rollback-notification:
+    runs-on: ubuntu-latest
+    needs: [validate-rollback, execute-rollback]
+    if: always()
+    
+    steps:
+      - name: Rollback summary
+        run: |
+          echo "## Rollback Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.execute-rollback.result }}" = "success" ]; then
+            echo "✅ **Rollback completed successfully**" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Rollback failed or encountered issues**" >> $GITHUB_STEP_SUMMARY
+          fi
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Parameter | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | ${{ inputs.environment }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| From Version | ${{ needs.validate-rollback.outputs.current_version }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| To Version | ${{ needs.validate-rollback.outputs.rollback_version }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Reason | ${{ inputs.reason }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Actor | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Slack notification
+        if: env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          STATUS="${{ needs.execute-rollback.result }}"
+          if [ "$STATUS" = "success" ]; then
+            EMOJI="✅"
+            COLOR="good"
+          else
+            EMOJI="❌"
+            COLOR="danger"
+          fi
+          
+          curl -X POST -H 'Content-type: application/json' \
+          --data "{
+            \"text\": \"${EMOJI} PharmaIntel Rollback ${STATUS}\",
+            \"attachments\": [
+              {
+                \"color\": \"${COLOR}\",
+                \"fields\": [
+                  {\"title\": \"Environment\", \"value\": \"${{ inputs.environment }}\", \"short\": true},
+                  {\"title\": \"Status\", \"value\": \"${STATUS}\", \"short\": true},
+                  {\"title\": \"From Version\", \"value\": \"${{ needs.validate-rollback.outputs.current_version }}\", \"short\": true},
+                  {\"title\": \"To Version\", \"value\": \"${{ needs.validate-rollback.outputs.rollback_version }}\", \"short\": true},
+                  {\"title\": \"Reason\", \"value\": \"${{ inputs.reason }}\", \"short\": false},
+                  {\"title\": \"Initiated By\", \"value\": \"${{ github.actor }}\", \"short\": true}
+                ]
+              }
+            ]
+          }" \
+          $SLACK_WEBHOOK_URL || echo "Slack notification skipped"
+
+  quick-rollback:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && inputs.target_version == 'EMERGENCY'
+    environment: production-emergency
+    
+    steps:
+      - name: Emergency rollback
+        run: |
+          echo "## 🚨 EMERGENCY ROLLBACK" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Emergency rollback initiated by ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "This is an emergency rollback procedure." >> $GITHUB_STEP_SUMMARY
+          echo "The system will be restored to the last known good state." >> $GITHUB_STEP_SUMMARY
+          
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} << 'ENDSSH'
+              cd /opt/pharmaintel
+              docker compose -f docker-compose.prod.yml down --timeout 10
+              docker compose -f docker-compose.prod.yml up -d --force-recreate
+          ENDSSH
+          else
+            echo "Emergency rollback simulated"
+          fi

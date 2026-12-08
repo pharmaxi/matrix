@@ -1,0 +1,59 @@
+name: Reference incremental candidate checks
+on:
+  push:
+    branches: ['agent/matrix-incremental-20261001']
+  pull_request:
+    branches: ['agent/matrix-library-20261001']
+permissions:
+  contents: read
+concurrency:
+  group: reference-incremental-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Focused dependencies
+        run: |
+          python -m pip install -r .agents/skills/drug-research-report/requirements-test.txt -r requirements-reference.txt 'beautifulsoup4>=4.12,<5' 'pdfplumber>=0.11,<1'
+          python -m pip freeze > incremental-dependencies.txt
+      - name: Protect baseline originals, metadata and employee navigation
+        run: python scripts/verify_incremental_baseline.py
+      - name: Existing report and evidence regressions
+        run: python -m unittest discover -s .agents/skills/drug-research-report/tests -v
+      - name: WP2 faults, replay and actual full-corpus 400-to-401 experiment
+        env:
+          MATRIX_WP2_FULL_CORPUS: '1'
+        run: python -m pytest tests/unit/test_reference_incremental.py -q -o addopts='' --junitxml=incremental-results.xml
+      - name: Existing employee, library, translation and EMA regressions
+        run: >-
+          python -m pytest tests/unit/test_employee_navigation.py
+          tests/unit/test_reference_library.py tests/unit/test_translation_quality.py
+          tests/unit/test_chinese_report_integration.py tests/unit/test_ema_identity.py
+          -q -o addopts='' --junitxml=incremental-existing-results.xml
+      - name: Existing navigation remains reproducible
+        run: |
+          python scripts/build_reference_navigation.py --check
+          python scripts/verify_incremental_baseline.py
+          git diff --exit-code -- reference_data .agents sources
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incremental-candidate-test-evidence
+          path: |
+            incremental-results.xml
+            incremental-existing-results.xml
+            incremental-dependencies.txt
+            reference_library/incremental.py
+            tests/unit/test_reference_incremental.py
+            scripts/verify_incremental_baseline.py
+            docs/REFERENCE_INCREMENTAL.md
+          retention-days: 14

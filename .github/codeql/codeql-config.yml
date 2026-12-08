@@ -1,0 +1,49 @@
+name: PharmaIntel CodeQL Configuration
+
+paths:
+  - sources
+  - parser
+  - server.py
+  - main.py
+  - config.py
+  - report_generator.py
+  - llm_integration.py
+  - single_source_analyzer.py
+  - pharmaintel-ui/src
+
+paths-ignore:
+  - '**/tests/**'
+  - '**/__pycache__/**'
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/.venv/**'
+  - '**/cache/**'
+  - '**/output/**'
+  - '**/*.test.ts'
+  - '**/*.test.tsx'
+  - '**/setup.ts'
+
+query-filters:
+  - exclude:
+      id: py/unused-import
+  - exclude:
+      id: py/missing-parentheses-for-call-in-test
+
+query-suite: security-and-quality
+
+packs:
+  python:
+    - codeql/python-queries:CodeQL
+    - codeql/python-queries:Security
+  javascript:
+    - codeql/javascript-queries:CodeQL
+    - codeql/javascript-queries:Security
+
+trap-arguments:
+  python:
+    - --no-trap-arguments
+
+queries:
+  - uses: security-and-quality
+
+disable-default-excludes: false

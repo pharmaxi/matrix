@@ -1,0 +1,246 @@
+来源：https://www.fda.gov/regulatory-information/search-fda-guidance-documents/characterizing-collecting-and-reporting-immune-mediated-adverse-reactions-cancer-immunotherapeutic
+检索日期：2026-09-09
+
+Characterizing, Collecting, and Reporting Immune-Mediated Adverse Reactions in Cancer Immunotherapeutic Clinical Trials | FDA
+
+Skip to main content
+
+Skip to FDA Search
+
+Skip to in this section menu
+
+Skip to footer links
+
+					An official website of the United States government
+
+				    Here’s how you know  
+
+The .gov means it’s official.
+Federal government websites often end in .gov or .mil. Before sharing sensitive information, make sure you're on a federal government site.
+
+The site is secure.
+ The https:// ensures that you are connecting to the official website and that any information you provide is encrypted and transmitted securely.
+
+			    	Search
+
+                    Menu
+
+									Search FDA
+
+										Submit search
+
+Featured
+
+Report a Product Problem
+
+Contact FDA
+
+FDA Guidance Documents
+
+Recalls, Market Withdrawals and Safety Alerts
+
+Press Announcements
+
+Warning Letters
+
+Advisory Committees
+
+En Español
+
+Products
+
+Food
+
+Drugs
+
+Medical Devices
+
+Radiation-Emitting Products
+
+Vaccines, Blood, and Biologics
+
+Animal and Veterinary
+
+Cosmetics
+
+Tobacco Products
+
+Topics
+
+About FDA
+
+Combination Products
+
+Regulatory Information
+
+Safety
+
+Emergency Preparedness
+
+International Programs
+
+News and Events
+
+Training and Continuing Education
+
+Inspections and Compliance
+
+Science and Research
+
+Information For
+
+Consumers
+
+Patients
+
+Industry
+
+Health Professionals
+
+Federal, State and Local Officials
+
+                  Home
+
+                  Regulatory Information
+
+                  Search for FDA Guidance Documents
+
+                  Characterizing, Collecting, and Reporting Immune-Mediated Adverse Reactions in Cancer Immunotherapeutic Clinical Trials
+
+     Search for FDA Guidance Documents
+
+In this section
+
+                                        Search for FDA Guidance Documents
+
+Cross-cutting Guidance Documents
+
+Search General and Cross-Cutting Topics Guidance Documents
+
+Advisory Committee Guidance Documents
+
+Import and Export Guidance Documents
+
+Guidances
+
+GUIDANCE DOCUMENT
+
+Characterizing, Collecting, and Reporting Immune-Mediated Adverse Reactions in Cancer Immunotherapeutic Clinical Trials
+
+			Draft Guidance for Industry; Availability 
+
+		October 2022	
+
+	    	Download the  Draft  Guidance Document
+
+      	      		Read the Federal Register Notice
+
+    	    		Draft
+
+		    		Level 1 Guidance
+
+Not for implementation. Contains non-binding recommendations.
+
+ Search for FDA 
+Guidance Documents
+
+                                        Search for FDA Guidance Documents
+
+Cross-cutting Guidance Documents
+
+Search General and Cross-Cutting Topics Guidance Documents
+
+Advisory Committee Guidance Documents
+
+Import and Export Guidance Documents
+
+Guidances
+
+	  			  	Docket Number:
+		    FDA-2022-D-1744
+	    	    		    Issued by:
+
+Guidance Issuing Office
+
+Oncology Center of Excellence
+
+Center for Biologics Evaluation and Research
+
+Center for Drug Evaluation and Research
+
+Cancer immunotherapeutic drugs and biological products (hereafter referred to as cancer immunotherapeutic drugs) can modulate (i.e., stimulate or suppress) the endogenous immune system to produce an anticancer effect. Adverse events that are consistent with an autoimmune etiology should be evaluated as potential immune-mediated adverse reactions (imAR) to guide patient management and inform the drug labeling or investigator brochure, as applicable.
+
+For the purpose of this guidance, the term imAR refers to adverse reactions that occurred in the context of exposure to a cancer immunotherapeutic drug and are consistent with the development of an autoimmune reaction, and are not attributable to another cause (e.g., infection, trauma, other drugs). While corticosteroids and other immunosuppressive drugs are regularly used to manage imARs in cancer clinical trials, the absence of a history of immunosuppressive treatment for an adverse reaction does not preclude its characterization as an imAR, especially for low-grade imARs that result in dose interruption.
+
+This guidance is intended for sponsors of cancer immunotherapeutic drugs that modulate the endogenous immune system and may disrupt immunologic tolerance to normal organs and tissues. Examples of such cancer immunotherapeutic drugs include monoclonal antibodies, anticancer vaccines, and cytokines. Adoptively transferred cell-based cancer immunotherapeutics that target a tumor-associated antigen (TAA) and directly exert an anticancer effect (e.g., a TAA-directed genetically modified T-cell immunotherapy) are outside the scope of this guidance.
+
+This guidance provides recommendations regarding the data that should be collected and evaluated to assess whether adverse events qualify as imARs and the data on imARs that should be included in a new drug application (NDA) or biologics license application (BLA) for a cancer immunotherapeutic drug.
+
+Submit Comments
+
+					Submit Comments Online
+
+You can submit online or written comments on any guidance at any time (see 21 CFR 10.115(g)(5))
+
+If unable to submit comments online, please mail written comments to:
+
+							Dockets Management
+
+							Food and Drug Administration
+
+							5630 Fishers Lane, Rm 1061
+
+							Rockville, MD 20852
+
+							All written comments should be identified with this document's docket number: FDA-2022-D-1744.
+
+Content current as of:
+
+10/17/2022
+
+Regulated Product(s)
+
+Biologics
+
+Drugs
+
+Feedback
+
+FDA Archive
+
+About FDA
+
+Accessibility
+
+Visitor Information 
+
+Website Policies / Privacy
+
+No FEAR Act
+
+Vulnerability Disclosure Policy
+
+FOIA
+
+HHS.gov
+
+USA.gov
+
+      Contact FDA
+
+          Follow FDA on Facebook 
+
+        Follow FDA on X
+
+          Follow FDA on Instagram
+
+          Follow FDA on LinkedIn
+
+          View FDA videos on YouTube
+
+          Subscribe to FDA RSS feeds
+
+     Contact Number
+      1-888-INFO-FDA (1-888-463-6332)
+
+    Back to Top

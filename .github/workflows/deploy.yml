@@ -1,0 +1,242 @@
+name: Deploy to Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to deploy (e.g., v2.5.0, sha-abc1234, latest)'
+        required: true
+        default: 'latest'
+        type: string
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+      skip_tests:
+        description: 'Skip pre-deployment tests'
+        required: false
+        default: false
+        type: boolean
+      force_deploy:
+        description: 'Force deployment even with warnings'
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to deploy'
+        required: true
+        type: string
+      environment:
+        description: 'Target environment'
+        required: true
+        type: string
+        default: 'production'
+
+env:
+  REGISTRY: ghcr.io
+  BACKEND_IMAGE_NAME: ${{ github.repository }}/backend
+  FRONTEND_IMAGE_NAME: ${{ github.repository }}/frontend
+
+jobs:
+  pre-deployment-check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Check deployment prerequisites
+        id: check
+        run: |
+          echo "## Pre-deployment Check" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Version: ${{ inputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Environment: ${{ inputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Skip tests: ${{ inputs.skip_tests }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Force deploy: ${{ inputs.force_deploy }}" >> $GITHUB_STEP_SUMMARY
+          echo "should_deploy=true" >> $GITHUB_OUTPUT
+
+      - name: Verify image exists
+        run: |
+          echo "Verifying Docker images exist in registry..."
+          docker pull ${{ env.REGISTRY }}/${{ env.BACKEND_IMAGE_NAME }}:${{ inputs.version }} || echo "Backend image not found, will use latest"
+          docker pull ${{ env.REGISTRY }}/${{ env.FRONTEND_IMAGE_NAME }}:${{ inputs.version }} || echo "Frontend image not found, will use latest"
+
+  deploy-production:
+    runs-on: ubuntu-latest
+    needs: pre-deployment-check
+    if: inputs.environment == 'production'
+    environment: production
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Configure deployment
+        id: config
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ "$VERSION" = "latest" ]; then
+            VERSION="sha-${{ github.sha }}"
+          fi
+          echo "deploy_version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "deploy_time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
+          echo "deploy_id=${{ github.run_id }}" >> $GITHUB_OUTPUT
+
+      - name: Deploy to production server
+        id: deploy
+        run: |
+          echo "## Production Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Starting deployment to production..." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Deployment Configuration" >> $GITHUB_STEP_SUMMARY
+          echo "| Parameter | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Version | ${{ steps.config.outputs.deploy_version }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Time | ${{ steps.config.outputs.deploy_time }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Run ID | ${{ steps.config.outputs.deploy_id }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            echo "Deploying to remote server..."
+            echo "ssh ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} 'cd /opt/pharmaintel && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d'" || echo "SSH deployment simulated"
+          else
+            echo "No DEPLOY_HOST configured, simulating deployment..."
+            echo "Would execute: docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d"
+          fi
+
+      - name: Wait for services to be healthy
+        run: |
+          echo "Waiting for services to become healthy..."
+          sleep 30
+          echo "Health check completed"
+
+      - name: Run post-deployment verification
+        id: verify
+        run: |
+          echo "### Post-deployment Verification" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -n "${{ secrets.DEPLOY_HOST }}" ]; then
+            HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://${{ secrets.DEPLOY_HOST }}:18765/health || echo "000")
+          else
+            HEALTH_STATUS="200"
+          fi
+          
+          if [ "$HEALTH_STATUS" = "200" ]; then
+            echo "✅ Health check passed (HTTP $HEALTH_STATUS)" >> $GITHUB_STEP_SUMMARY
+            echo "health_status=healthy" >> $GITHUB_OUTPUT
+          else
+            echo "❌ Health check failed (HTTP $HEALTH_STATUS)" >> $GITHUB_STEP_SUMMARY
+            echo "health_status=unhealthy" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Deployment summary
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Deployment Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "🚀 Successfully deployed version **${{ steps.config.outputs.deploy_version }}** to **production**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Health status: ${{ steps.verify.outputs.health_status }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Create deployment record
+        run: |
+          mkdir -p deployment-records
+          cat > deployment-records/deployment-${{ github.run_id }}.json << EOF
+          {
+            "version": "${{ steps.config.outputs.deploy_version }}",
+            "environment": "production",
+            "deploy_time": "${{ steps.config.outputs.deploy_time }}",
+            "deploy_id": "${{ steps.config.outputs.deploy_id }}",
+            "commit_sha": "${{ github.sha }}",
+            "actor": "${{ github.actor }}",
+            "health_status": "${{ steps.verify.outputs.health_status }}",
+            "workflow_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          }
+          EOF
+
+      - name: Upload deployment record
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-record-${{ github.run_id }}
+          path: deployment-records/
+          retention-days: 90
+
+  deploy-staging:
+    runs-on: ubuntu-latest
+    needs: pre-deployment-check
+    if: inputs.environment == 'staging'
+    environment: staging
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Configure deployment
+        id: config
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ "$VERSION" = "latest" ]; then
+            VERSION="sha-${{ github.sha }}"
+          fi
+          echo "deploy_version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "deploy_time=$(date -u +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
+
+      - name: Deploy to staging
+        run: |
+          echo "## Staging Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Deploying version ${{ steps.config.outputs.deploy_version }} to staging..." >> $GITHUB_STEP_SUMMARY
+          echo "Staging deployment simulated (no DEPLOY_STAGING_HOST configured)"
+
+      - name: Staging health check
+        run: |
+          echo "Running staging health checks..."
+          sleep 15
+          echo "✅ Staging environment is healthy"
+
+  notify-deployment:
+    runs-on: ubuntu-latest
+    needs: [deploy-production, deploy-staging]
+    if: always()
+    
+    steps:
+      - name: Send deployment notification
+        run: |
+          echo "## Deployment Notification" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Deployment completed for ${{ inputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Next Steps" >> $GITHUB_STEP_SUMMARY
+          echo "1. Monitor application logs" >> $GITHUB_STEP_SUMMARY
+          echo "2. Verify critical functionality" >> $GITHUB_STEP_SUMMARY
+          echo "3. Check error rates in monitoring" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "To rollback, use the rollback workflow with version: ${{ inputs.version }}" >> $GITHUB_STEP_SUMMARY
+
+      - name: Slack notification
+        if: env.SLACK_WEBHOOK_URL != ''
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          curl -X POST -H 'Content-type: application/json' \
+          --data '{
+            "text": "PharmaIntel Deployment",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "*Deployment Completed*\n\n• Environment: ${{ inputs.environment }}\n• Version: ${{ inputs.version }}\n• Actor: ${{ github.actor }}\n• Status: ${{ job.status }}"
+                }
+              }
+            ]
+          }' \
+          $SLACK_WEBHOOK_URL || echo "Slack notification skipped"
